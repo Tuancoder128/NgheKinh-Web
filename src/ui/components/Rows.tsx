@@ -1,0 +1,145 @@
+import { useComputed } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
+import { catalogIndex } from '../../data/catalog';
+import type { Category, Track } from '../../data/model';
+import { favoriteSet, positions, toggleFavorite } from '../../data/userData';
+import { formatClock, formatLength } from '../../domain/text';
+import { currentTrack, isPlaying } from '../../player/engine';
+import { gradient } from '../colors';
+import { BodhiLeaf, Icon, TopicIcon } from '../Icon';
+import { PlayingBars, TrackArtwork } from './Artwork';
+import './Rows.css';
+
+interface ListItemCardProps {
+  onClick: () => void;
+  /** Tên đọc cho trình đọc màn hình khi chạm vào thẻ. */
+  label: string;
+  children: ComponentChildren;
+  /** Nút phụ ở cuối thẻ (như hình trái tim), bấm riêng không mở thẻ. */
+  trailing?: ComponentChildren;
+}
+
+/** Thẻ một dòng trong danh sách: nền hơi trong, viền mảnh, chạm cả thẻ để mở. */
+export function ListItemCard({ onClick, label, children, trailing }: ListItemCardProps) {
+  return (
+    <div class="list-card">
+      <button type="button" class="list-card__main" onClick={onClick} aria-label={label}>
+        {children}
+      </button>
+      {trailing}
+    </div>
+  );
+}
+
+interface TrackRowProps {
+  track: Track;
+  onClick: () => void;
+  /** Bấm hình trái tim; mặc định là lưu / bỏ lưu bài. */
+  onToggleFavorite?: () => void;
+}
+
+/** Một bài kinh: ảnh bìa (có vạch nhấp nhô khi đang phát), tên, người tụng, độ dài, chỗ nghe dở, nút lưu. */
+export function TrackRow({ track, onClick, onToggleFavorite }: TrackRowProps) {
+  const category = catalogIndex.value?.categoryById.get(track.categoryId);
+  // Mỗi dòng chỉ vẽ lại khi giá trị của chính nó đổi, không phải cả danh sách.
+  const isCurrent = useComputed(() => currentTrack.value?.id === track.id);
+  const playing = useComputed(() => isCurrent.value && isPlaying.value);
+  const favorite = useComputed(() => favoriteSet.value.has(track.id));
+  const resumeMs = useComputed(() => positions.value.get(track.id) ?? 0);
+  const meta = [track.reciter, formatLength(track.durationSec)].filter(Boolean).join(' · ');
+  return (
+    <ListItemCard
+      onClick={onClick}
+      label={track.title}
+      trailing={
+        <button
+          type="button"
+          class="icon-button pressable list-card__trailing"
+          onClick={onToggleFavorite ?? (() => toggleFavorite(track.id))}
+          aria-label={favorite.value ? 'Bỏ yêu thích' : 'Yêu thích'}
+          aria-pressed={favorite.value}
+          style={{ color: favorite.value ? 'var(--primary)' : 'var(--on-surface)' }}
+        >
+          <Icon name={favorite.value ? 'favorite' : 'favoriteBorder'} />
+        </button>
+      }
+    >
+      <span class="track-row__art">
+        <TrackArtwork category={category} size={56} />
+        {isCurrent.value && (
+          <span class="track-row__playing">
+            <PlayingBars isPlaying={playing.value} height={18} color="#fff" />
+          </span>
+        )}
+      </span>
+      <span class="track-row__text">
+        <span class="track-row__title clamp-3" style={{ color: isCurrent.value ? 'var(--primary)' : undefined }}>
+          {track.title}
+        </span>
+        {meta && <span class="track-row__meta t-body-large clamp-2">{meta}</span>}
+        {resumeMs.value > 0 && (
+          <span class="track-row__resume t-body-large">
+            <Icon name="schedule" size={18} />
+            Đang nghe dở · {formatClock(resumeMs.value)}
+          </span>
+        )}
+      </span>
+    </ListItemCard>
+  );
+}
+
+interface CategoryCardProps {
+  category: Category;
+  trackCount: number;
+  onClick: () => void;
+}
+
+/** Thẻ chủ đề màu ở hàng cuộn ngang: icon chủ đề mờ to ở góc, icon nhỏ trong vòng tròn, tên và số bài. */
+export function CategoryCard({ category, trackCount, onClick }: CategoryCardProps) {
+  const count = category.videos.length === 0 ? `${trackCount} bài` : `${trackCount} video`;
+  return (
+    <button type="button" class="category-card pressable" style={{ background: gradient(category.colors) }} onClick={onClick}>
+      <TopicIcon iconKey={category.icon} size={88} class="category-card__watermark" />
+      <span class="category-card__circle">
+        <TopicIcon iconKey={category.icon} size={30} />
+      </span>
+      <span class="category-card__text">
+        <span class="category-card__title t-title-large clamp-2">{category.title}</span>
+        <span class="t-label-large category-card__count">{count}</span>
+      </span>
+    </button>
+  );
+}
+
+interface SectionHeaderProps {
+  title: string;
+  subtitle?: string | null;
+  action?: string;
+  onAction?: () => void;
+}
+
+export function SectionHeader({ title, subtitle, action, onAction }: SectionHeaderProps) {
+  return (
+    <div class="section-header">
+      <div class="section-header__text">
+        <h2 class="t-title-large">{title}</h2>
+        {subtitle && <p class="t-body-medium section-header__subtitle">{subtitle}</p>}
+      </div>
+      {action && onAction && (
+        <button type="button" class="text-button pressable" onClick={onAction}>
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function EmptyState({ title, message }: { title: string; message: string }) {
+  return (
+    <div class="empty-state">
+      <BodhiLeaf size={72} class="empty-state__leaf" />
+      <p class="t-title-medium empty-state__title">{title}</p>
+      <p class="t-body-medium empty-state__message">{message}</p>
+    </div>
+  );
+}

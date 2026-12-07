@@ -1,0 +1,95 @@
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { catalogIndex } from '../data/catalog';
+import { CategoryScreen } from '../ui/screens/CategoryScreen';
+import { HomeScreen } from '../ui/screens/HomeScreen';
+import { LibraryScreen } from '../ui/screens/LibraryScreen';
+import { SearchScreen } from '../ui/screens/SearchScreen';
+import { SettingsScreen } from '../ui/screens/SettingsScreen';
+import { screens, tabReselect, type Route, type ScreenEntry } from './nav';
+
+/**
+ * Các màn hình đã mở, chồng lên nhau như back stack bên Android. Màn dưới vẫn giữ nguyên (chữ đang gõ, chỗ đang cuộn),
+ * chỉ ẩn đi; quay lại thì hiện đúng như lúc rời.
+ */
+export function ScreenStack() {
+  const list = screens.value;
+  const top = list[list.length - 1];
+  useEffect(() => {
+    document.title = top ? titleOf(top.route) : 'Nghe Kinh';
+  }, [top]);
+  return (
+    <main class="screens">
+      {list.map((entry) => (
+        <ScreenFrame key={entry.key} entry={entry} active={entry === top} />
+      ))}
+    </main>
+  );
+}
+
+function ScreenFrame({ entry, active }: { entry: ScreenEntry; active: boolean }) {
+  const frame = useRef<HTMLDivElement>(null);
+  // Chỗ đang cuộn: màn bị ẩn (display: none) thì trình duyệt có thể quên, nên tự nhớ để trả lại khi hiện.
+  const scrollTop = useRef(0);
+  const scroller = () => frame.current?.querySelector<HTMLElement>('.screen-scroll') ?? null;
+
+  useLayoutEffect(() => {
+    if (!active) return;
+    const element = scroller();
+    if (element && element.scrollTop !== scrollTop.current) element.scrollTop = scrollTop.current;
+  }, [active]);
+
+  // Bấm lại tab đang xem: cuộn về đầu.
+  const reselect = tabReselect.value;
+  const seenReselect = useRef(reselect.count);
+  useEffect(() => {
+    if (reselect.count === seenReselect.current) return;
+    seenReselect.current = reselect.count;
+    if (active && reselect.tab === entry.route.name) scroller()?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [reselect]);
+
+  return (
+    <div
+      ref={frame}
+      class="screen"
+      hidden={!active}
+      onScrollCapture={(event) => {
+        const target = event.target as HTMLElement;
+        if (active && target.classList?.contains('screen-scroll')) scrollTop.current = target.scrollTop;
+      }}
+    >
+      <RouteView route={entry.route} />
+    </div>
+  );
+}
+
+function RouteView({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'home':
+      return <HomeScreen />;
+    case 'search':
+      return <SearchScreen />;
+    case 'library':
+      return <LibraryScreen />;
+    case 'settings':
+      return <SettingsScreen />;
+    case 'category':
+      return <CategoryScreen id={route.id} />;
+  }
+}
+
+function titleOf(route: Route): string {
+  switch (route.name) {
+    case 'home':
+      return 'Nghe Kinh';
+    case 'search':
+      return 'Tìm kiếm · Nghe Kinh';
+    case 'library':
+      return 'Của tôi · Nghe Kinh';
+    case 'settings':
+      return 'Cài đặt · Nghe Kinh';
+    case 'category': {
+      const title = catalogIndex.value?.categoryById.get(route.id)?.title;
+      return title ? `${title} · Nghe Kinh` : 'Nghe Kinh';
+    }
+  }
+}

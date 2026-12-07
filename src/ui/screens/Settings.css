@@ -1,0 +1,201 @@
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 32px;
+}
+
+.settings p,
+.settings h2,
+.settings h3 {
+  margin: 0;
+}
+
+.settings__heading {
+  padding-top: 8px;
+}
+
+.settings__muted {
+  color: var(--on-surface-variant);
+}
+
+.settings__count {
+  color: var(--primary);
+}
+
+.settings__gap {
+  margin-top: 4px !important;
+}
+
+.settings-card {
+  padding: 16px;
+  border-radius: var(--shape-large);
+  background: var(--surface-low);
+}
+
+.settings-card__title {
+  margin-bottom: 8px !important;
+}
+
+.settings__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font: 500 0.875rem/1.25rem var(--sans);
+  letter-spacing: 0.007em;
+}
+
+.filter-chip--selected {
+  padding-left: 8px;
+  border-color: transparent;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.settings__license,
+.settings__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px !important;
+}
+
+.settings__license .icon {
+  margin-top: 1px;
+  color: var(--on-surface-variant);
+}
+
+.settings__license--missing {
+  color: var(--error);
+}
+
+.settings__note {
+  padding: 10px;
+  border-radius: var(--shape-small);
+  background: color-mix(in srgb, var(--error) 18%, var(--surface-low));
+  color: var(--on-surface);
+}
+
+.settings__note .icon {
+  margin-top: 1px;
+  color: var(--error);
+}
+
+.settings__links {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 -8px -12px;
+}
+
+.settings__links a {
+  text-decoration: none;
+}
+
+/* ---- Thẻ cỡ chữ: cỡ chữ trên thẻ này cố định (px), không to theo cỡ đang chọn. ---- */
+
+.text-size-card {
+  padding: 16px;
+  border-radius: var(--shape-large);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border: 2px solid var(--primary);
+}
+
+.text-size-card__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.text-size-card__badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: 700 24px/1 var(--serif);
+}
+
+.text-size-card__levels {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Một nấc: chữ "A" đứng cùng một đường với các nấc khác, như bậc thang. */
+.text-size-level {
+  flex: 1;
+  min-width: 0;
+  height: 64px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  border-radius: var(--shape-small);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  color: var(--on-surface);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.text-size-level--selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.text-size-card__steps {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0 10px;
+}
+
+.text-size-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 76px;
+  padding: 10px 8px;
+  border-radius: var(--shape-medium);
+  background: var(--surface);
+  color: var(--primary);
+  border: 2px solid var(--primary);
+}
+
+.text-size-step .t-title-medium {
+  font-weight: 700;
+}
+
+.text-size-step--filled {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.text-size-step:disabled {
+  opacity: 0.38;
+}
+
+.text-size-step__symbol {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  font-weight: 700;
+  line-height: 1;
+}

@@ -1,0 +1,228 @@
+import { computed, signal } from '@preact/signals';
+
+// Điều hướng như back stack bên Android (navigation/AppNavigation.kt), gắn với lịch sử của trình duyệt: mỗi màn hình,
+// mỗi lớp phủ (màn đang phát, bảng kéo lên) là một mục lịch sử, nên nút quay lại của điện thoại hay trình duyệt đóng
+// bảng trước, thu nhỏ màn đang phát, rồi mới về màn hình trước. Địa chỉ dùng dấu # (chạy được trên GitHub Pages).
+
+export type Route =
+  | { readonly name: 'home' }
+  | { readonly name: 'search' }
+  | { readonly name: 'library' }
+  | { readonly name: 'settings' }
+  | { readonly name: 'category'; readonly id: string };
+
+export type Tab = 'home' | 'search' | 'library' | 'settings';
+
+export interface ScreenEntry {
+  readonly kind: 'screen';
+  readonly key: number;
+  readonly route: Route;
+}
+
+interface OverlayEntry {
+  readonly kind: 'overlay';
+  readonly key: number;
+  readonly id: string;
+}
+
+type Entry = ScreenEntry | OverlayEntry;
+
+const HOME: Route = { name: 'home' };
+const STORAGE_KEY = 'nk.nav';
+
+/** Mọi mục đã mở, đánh số theo vị trí trong lịch sử trình duyệt (state.nk); [depth] là mục đang hiện. */
+const entries = signal<readonly Entry[]>([]);
+const depth = signal(0);
+let nextKey = 1;
+
+const visible = computed(() => entries.value.slice(0, depth.value + 1));
+
+/** Các màn hình đang mở, màn trên cùng ở cuối. Màn dưới vẫn giữ nguyên (chỗ đang cuộn, chữ đang gõ). */
+export const screens = computed(() => visible.value.filter((entry): entry is ScreenEntry => entry.kind === 'screen'));
+
+/** Các lớp phủ đang mở, lớp trên cùng ở cuối. */
+export const overlays = computed(() =>
+  visible.value.filter((entry): entry is OverlayEntry => entry.kind === 'overlay').map((entry) => entry.id),
+);
+
+/** Tab đang chọn: tab nằm gần đỉnh nhất. */
+export const currentTab = computed<Tab>(() => {
+  for (const entry of [...screens.value].reverse()) {
+    const name = entry.route.name;
+    if (name === 'home' || name === 'search' || name === 'library' || name === 'settings') return name;
+  }
+  return 'home';
+});
+
+/** Tăng mỗi lần bấm lại tab đang mở: màn hình đó cuộn về đầu. */
+export const tabReselect = signal({ tab: 'home' as Tab, count: 0 });
+
+export function hashOf(route: Route): string {
+  switch (route.name) {
+    case 'home':
+      return '#/';
+    case 'search':
+      return '#/tim-kiem';
+    case 'library':
+      return '#/cua-toi';
+    case 'settings':
+      return '#/cai-dat';
+    case 'category':
+      return `#/chu-de/${encodeURIComponent(route.id)}`;
+  }
+}
+
+function routeOf(hash: string): Route {
+  const path = hash.replace(/^#\/?/, '');
+  const [first, second] = path.split('/');
+  if (first === 'tim-kiem') return { name: 'search' };
+  if (first === 'cua-toi') return { name: 'library' };
+  if (first === 'cai-dat') return { name: 'settings' };
+  if (first === 'chu-de' && second) return { name: 'category', id: decodeURIComponent(second) };
+  return HOME;
+}
+
+const screenEntry = (route: Route): ScreenEntry => ({ kind: 'screen', key: nextKey++, route });
+
+function persist(): void {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ entries: entries.value, nextKey }));
+  } catch {
+    // Không lưu được thì tải lại trang sẽ về Trang chủ.
+  }
+}
+
+/** Đang chờ trình duyệt quay lại (history.go chạy không đồng bộ): bỏ qua lệnh bấm trùng. */
+let navigating = false;
+let navigatingTimer: number | undefined;
+/** Việc làm tiếp sau khi quay lại xong, như mở tab mới sau khi về Trang chủ. */
+let afterPop: (() => void) | null = null;
+
+function go(delta: number, then: (() => void) | null = null): void {
+  if (delta === 0) {
+    then?.();
+    return;
+  }
+  navigating = true;
+  afterPop = then;
+  window.clearTimeout(navigatingTimer);
+  navigatingTimer = window.setTimeout(() => {
+    navigating = false;
+  }, 1500);
+  history.go(delta);
+}
+
+function push(entry: Entry, url?: string): void {
+  const next = depth.value + 1;
+  entries.value = [...entries.value.slice(0, next), entry];
+  depth.value = next;
+  history.pushState({ nk: next }, '', url);
+  persist();
+}
+
+/** Mở màn hình mới chồng lên màn đang xem. */
+export function navigate(route: Route): void {
+  if (navigating) return;
+  push(screenEntry(route), hashOf(route));
+}
+
+/** Quay lại màn hình trước (nút ← trên thanh tiêu đề). */
+export function back(): void {
+  if (navigating || depth.value === 0) return;
+  go(-1);
+}
+
+/**
+ * Chuyển tab. Trang chủ luôn nằm dưới đáy, tab khác đặt ngay trên Trang chủ, nên bấm quay lại từ một tab sẽ về Trang
+ * chủ. Tab đó đang mở sẵn ngay trên Trang chủ thì giữ nguyên (chữ đang tìm, chỗ đang cuộn); bấm lại tab đang xem thì
+ * cuộn về đầu.
+ */
+export function selectTab(tab: Tab): void {
+  if (navigating) return;
+  const targetDepth = tab === 'home' ? 0 : 1;
+  const atTarget = entries.value[targetDepth];
+  const kept = tab === 'home' || (atTarget?.kind === 'screen' && atTarget.route.name === tab && depth.value >= 1);
+  if (kept) {
+    if (depth.value === targetDepth) tabReselect.value = { tab, count: tabReselect.value.count + 1 };
+    else go(targetDepth - depth.value);
+    return;
+  }
+  go(-depth.value, () => push(screenEntry({ name: tab }), hashOf({ name: tab })));
+}
+
+export function openOverlay(id: string): void {
+  if (navigating || overlays.value.includes(id)) return;
+  push({ kind: 'overlay', key: nextKey++, id });
+}
+
+/** Đóng lớp phủ [id] cùng mọi lớp mở chồng trên nó. */
+export function closeOverlay(id: string): void {
+  if (navigating) return;
+  const index = visible.value.findIndex((entry) => entry.kind === 'overlay' && entry.id === id);
+  if (index < 0) return;
+  go(index - 1 - depth.value);
+}
+
+function onPopState(event: PopStateEvent): void {
+  navigating = false;
+  window.clearTimeout(navigatingTimer);
+  const state: unknown = event.state;
+  const target = state && typeof state === 'object' && 'nk' in state && typeof state.nk === 'number' ? state.nk : null;
+  if (target == null) {
+    // Địa chỉ đổi bằng tay (hay bấm một liên kết #…): mở màn hình đó chồng lên.
+    const next = depth.value + 1;
+    entries.value = [...entries.value.slice(0, next), screenEntry(routeOf(location.hash))];
+    depth.value = next;
+    history.replaceState({ nk: next }, '');
+    persist();
+    return;
+  }
+  if (!entries.value[target]) {
+    // Mục không còn nhớ (hiếm gặp): dựng lại theo địa chỉ.
+    const filled = [...entries.value];
+    for (let i = 0; i < target; i++) filled[i] ??= screenEntry(HOME);
+    filled[target] = screenEntry(routeOf(location.hash));
+    entries.value = filled;
+  }
+  const forward = target > depth.value;
+  depth.value = target;
+  persist();
+  if (forward && entries.value[target].kind === 'overlay') {
+    // Lớp phủ không mở lại bằng nút tới của trình duyệt.
+    go(-1);
+    return;
+  }
+  const then = afterPop;
+  afterPop = null;
+  then?.();
+}
+
+/** Đọc lại các màn hình đã mở (tải lại trang), hay mở thẳng màn hình theo địa chỉ (liên kết chia sẻ). */
+export function startNavigation(): void {
+  history.scrollRestoration = 'manual';
+  window.addEventListener('popstate', onPopState);
+  const state: unknown = history.state;
+  const current = state && typeof state === 'object' && 'nk' in state && typeof state.nk === 'number' ? state.nk : null;
+  let saved: { entries: Entry[]; nextKey: number } | null = null;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null');
+  } catch {
+    saved = null;
+  }
+  if (saved && current != null && Array.isArray(saved.entries) && saved.entries[current]) {
+    entries.value = saved.entries;
+    nextKey = saved.nextKey;
+    // Lớp phủ không mở lại sau khi tải lại trang: về màn hình nằm dưới.
+    let screenIndex = current;
+    while (screenIndex > 0 && saved.entries[screenIndex].kind === 'overlay') screenIndex--;
+    depth.value = screenIndex;
+    if (screenIndex !== current) go(screenIndex - current);
+    return;
+  }
+  const route = routeOf(location.hash);
+  entries.value = [screenEntry(HOME)];
+  depth.value = 0;
+  history.replaceState({ nk: 0 }, '', '#/');
+  persist();
+  if (route.name !== 'home') navigate(route);
+}

@@ -1,0 +1,340 @@
+.card-arrow {
+  flex: none;
+  color: var(--on-surface-variant);
+}
+
+.net-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- Bài tụng ---- */
+
+.reading-card {
+  display: flex;
+  align-items: center;
+  width: calc(100% - 32px);
+  margin: 5px 16px;
+  padding: 14px 16px;
+  border-radius: var(--shape-large);
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+
+.reading-card__icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.reading-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 8px 0 14px;
+}
+
+.reading-card__subtitle {
+  color: var(--on-surface-variant);
+}
+
+/* ---- Văn khấn ---- */
+
+.prayer-card {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 32px);
+  margin: 6px 16px;
+  padding: 14px 8px 16px 16px;
+  border-radius: var(--shape-large);
+  /* Màu của bài loang nhẹ từ ô icon sang, nhạt dần về bên phải. */
+  background:
+    linear-gradient(90deg, var(--prayer-tint), transparent 60%),
+    var(--surface-high);
+  color: var(--on-surface);
+}
+
+.prayer-card__head {
+  display: flex;
+  align-items: center;
+}
+
+.prayer-card__icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  color: #fff;
+}
+
+.prayer-card__names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 8px 0 14px;
+}
+
+.prayer-card__place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--prayer-accent);
+}
+
+.prayer-card__place .t-title-small {
+  font-weight: 700;
+}
+
+.prayer-card__meaning {
+  margin: 12px 8px 0 0;
+}
+
+.prayer-card__occasion {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 8px 0 0;
+  color: var(--on-surface-variant);
+}
+
+.prayer-card__occasion .icon {
+  margin-top: 1px;
+}
+
+/* ---- Video nổi bật ---- */
+
+.highlight-card {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 32px);
+  margin: 22px 16px 6px;
+  padding: 16px;
+  border-radius: var(--shape-large);
+  color: #fff;
+}
+
+.highlight-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.highlight-card__names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.highlight-card__label {
+  margin-bottom: 4px;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 1.5px;
+}
+
+.highlight-card__thumb {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 116px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--shape-small);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.highlight-card__thumb-play {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.highlight-card__subtitle {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Trông như nút cho dễ thấy chỗ bấm; cả thẻ đã bấm được nên đây không phải nút riêng. */
+.highlight-card__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+}
+
+/* ---- Bìa chuyên đề ---- */
+
+.spotlight-banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 32px);
+  margin: 20px 16px 8px;
+  padding: 20px;
+  border-radius: var(--shape-large);
+  color: #fff;
+  overflow: hidden;
+}
+
+.spotlight-banner__leaf {
+  position: absolute;
+  top: 50%;
+  right: -40px;
+  transform: translateY(-50%);
+  color: rgba(255, 255, 255, 0.12);
+}
+
+.spotlight-banner__eyebrow {
+  position: relative;
+  color: rgba(255, 255, 255, 0.8);
+  letter-spacing: 2px;
+}
+
+.spotlight-banner__title {
+  position: relative;
+  margin-top: 6px;
+}
+
+.spotlight-banner__subtitle {
+  position: relative;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.spotlight-banner__foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.spotlight-banner__people {
+  flex: 1;
+  display: flex;
+}
+
+.spotlight-banner__more {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.person-avatar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  color: #fff;
+  /* Ảnh các vị theo thứ tự, gối lên nhau; viền trắng tách rõ các ảnh. */
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.person-avatar + .person-avatar {
+  margin-left: -10px;
+}
+
+.person-avatar__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+
+/* ---- Kênh YouTube ---- */
+
+.channel-header {
+  padding: 20px 20px 8px;
+}
+
+.channel-header h2,
+.channel-header p {
+  margin: 0;
+}
+
+.channel-header p {
+  color: var(--on-surface-variant);
+}
+
+.playlist-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 224px;
+  border-radius: var(--shape-medium);
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.playlist-card__thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--shape-medium);
+  overflow: hidden;
+  background: var(--surface-highest);
+}
+
+.playlist-card__play {
+  position: relative;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.playlist-card__count {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+}
+
+.playlist-card__title {
+  padding: 8px 2px 4px;
+}
+
+.playlist-card:active .playlist-card__thumb {
+  filter: brightness(0.9);
+}

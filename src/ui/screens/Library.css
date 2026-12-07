@@ -1,0 +1,17 @@
+.library {
+  padding-top: 4px;
+}
+
+.library__clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 32px);
+  min-height: 52px;
+  margin: 16px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  color: var(--primary);
+}

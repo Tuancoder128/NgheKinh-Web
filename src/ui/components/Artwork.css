@@ -1,0 +1,49 @@
+.track-art {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.track-art__halo {
+  position: absolute;
+  width: 74%;
+  height: 74%;
+  border-radius: 50%;
+  background: rgba(255, 233, 184, 0.133);
+}
+
+.track-art__leaf {
+  position: relative;
+  color: #fff3d6;
+}
+
+.playing-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+
+.playing-bars > span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(0.35);
+}
+
+.playing-bars--on > span {
+  animation: playing-bar 520ms ease-in-out infinite alternate both;
+}
+
+.playing-bars--on > span:nth-child(2) { animation-delay: 180ms; }
+.playing-bars--on > span:nth-child(3) { animation-delay: 360ms; }
+
+@keyframes playing-bar {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}

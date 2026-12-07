@@ -1,0 +1,83 @@
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { catalogError, catalogIndex } from '../data/catalog';
+import { AppBackdrop } from '../ui/components/AppBackdrop';
+import { BottomNavBar } from '../ui/components/BottomNavBar';
+import { MiniPlayer } from '../ui/components/MiniPlayer';
+import { NetworkBanner } from '../ui/components/NetworkBanner';
+import { ResumeToast } from '../ui/components/ResumeToast';
+import { SnackbarHost } from '../ui/components/Snackbar';
+import { BodhiLeaf } from '../ui/Icon';
+import { PlayerOverlay } from '../ui/player/PlayerScreen';
+import { ScreenStack } from './ScreenStack';
+import './App.css';
+
+/**
+ * Khung trang (AppRoot bên Android): ảnh nền nằm yên, các màn hình ở giữa, dưới đáy là thẻ báo mạng, thanh phát nhỏ
+ * và thanh điều hướng; màn đang phát trượt lên che tất cả; thông báo nổi trên cùng.
+ */
+export function App() {
+  const index = catalogIndex.value;
+  const error = catalogError.value;
+  useHideSplash(index != null || error != null);
+
+  if (!index) return error ? <CatalogError message={error} /> : null;
+  return (
+    <div class="app">
+      <AppBackdrop />
+      <ScreenStack />
+      <BottomChrome />
+      <PlayerOverlay />
+      <SnackbarHost />
+      <ResumeToast />
+    </div>
+  );
+}
+
+/** Đọc xong danh mục (hay đọc lỗi): màn chờ mờ đi (lá, chữ trước, rồi nền), như lúc rời màn chờ bên Android. */
+function useHideSplash(ready: boolean): void {
+  useEffect(() => {
+    if (!ready) return;
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+    splash.classList.add('leaving');
+    window.setTimeout(() => splash.remove(), 600);
+  }, [ready]);
+}
+
+/**
+ * Các thanh ở đáy: thẻ báo mạng, thanh phát nhỏ, thanh điều hướng. Chiều cao cả khối đo lúc chạy (biến
+ * --bottom-chrome), để màn hình dừng ngay trên khối này và thông báo nổi lên trên nó.
+ */
+function BottomChrome() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const root = document.documentElement.style;
+    const update = () => root.setProperty('--bottom-chrome', `${element.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div class="bottom-chrome" ref={ref}>
+      <NetworkBanner />
+      <MiniPlayer />
+      <BottomNavBar />
+    </div>
+  );
+}
+
+/** Lần đầu mở mà chưa đọc được danh mục kinh (chưa có bản lưu sẵn, lại mất mạng). */
+function CatalogError({ message }: { message: string }) {
+  return (
+    <div class="catalog-error" role="alert">
+      <BodhiLeaf size={72} class="catalog-error__leaf" />
+      <p class="t-title-medium">{message}</p>
+      <button type="button" class="filled-button pressable catalog-error__button" onClick={() => location.reload()}>
+        Tải lại trang
+      </button>
+    </div>
+  );
+}

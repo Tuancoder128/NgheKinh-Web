@@ -1,0 +1,127 @@
+/* Khung trang: các lớp chồng lên nhau theo thứ tự z-index. */
+
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Các màn hình: bắt đầu dưới thanh trạng thái, dừng ngay trên các thanh ở đáy. */
+.screens {
+  position: absolute;
+  top: var(--safe-top);
+  left: 0;
+  right: 0;
+  bottom: var(--bottom-chrome);
+  z-index: 1;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+/* Phần cuộn của một màn hình (thanh tiêu đề, ô tìm kiếm nằm ngoài, đứng yên). */
+.screen-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Nội dung giữ bề rộng như trên điện thoại khi mở trên máy tính bảng, máy tính. */
+.screen-content {
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.bottom-chrome {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+}
+
+.catalog-error {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+  background: var(--background);
+}
+
+.catalog-error p {
+  max-width: 420px;
+  margin: 0;
+}
+
+.catalog-error__leaf {
+  background-color: var(--primary);
+  opacity: 0.8;
+}
+
+.catalog-error__button {
+  min-height: 52px;
+}
+
+/* Hàng thẻ cuộn ngang (chủ đề, playlist). */
+.h-scroll {
+  display: flex;
+  gap: 12px;
+  padding: 0 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.h-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .h-scroll {
+    scrollbar-width: thin;
+    padding-bottom: 6px;
+  }
+  .h-scroll::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+}
+
+/* Thanh tiêu đề của màn hình con: nút quay lại và tên màn hình. */
+.top-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 0 8px 0 4px;
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+}
+
+.top-bar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}

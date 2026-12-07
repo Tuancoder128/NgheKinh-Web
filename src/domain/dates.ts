@@ -1,0 +1,53 @@
+import { dayOfWeek, today, type LocalDate } from './localDate';
+import { lunarYearName, toLunar, type LunarDate } from './lunar';
+
+const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
+
+/** "Thứ Tư, 28 tháng 10, 2026" */
+export function todayLabel(date: LocalDate = today()): string {
+  return `${WEEKDAYS[dayOfWeek(date) - 1]}, ${date.day} tháng ${date.month}, ${date.year}`;
+}
+
+/** "ngày 20 tháng 9 năm Bính Ngọ"; đầu tháng là "mùng", tháng 1 là "Giêng", tháng 12 là "Chạp", có ghi tháng nhuận. */
+export function lunarDateLabel(date: LocalDate = today()): string {
+  const lunar = toLunar(date);
+  const day = lunar.day <= 10 ? `mùng ${lunar.day}` : String(lunar.day);
+  return `ngày ${day} tháng ${monthLabel(lunar)} năm ${lunarYearName(lunar)}`;
+}
+
+/** "Mùng 1 tháng 10 · Bính Ngọ", "Ngày 20 tháng Chạp · Bính Ngọ": ngày âm lịch ngắn gọn cho thẻ "Hôm nay" ở Trang chủ. */
+export function lunarShortLabel(date: LocalDate = today()): string {
+  const lunar = toLunar(date);
+  const day = lunar.day <= 10 ? `Mùng ${lunar.day}` : `Ngày ${lunar.day}`;
+  return `${day} tháng ${monthLabel(lunar)} · ${lunarYearName(lunar)}`;
+}
+
+/** Tháng âm lịch: tháng 1 là "Giêng", tháng 12 là "Chạp", còn lại ghi số; có ghi tháng nhuận. */
+function monthLabel(lunar: LunarDate): string {
+  const month = lunar.month === 1 ? 'Giêng' : lunar.month === 12 ? 'Chạp' : String(lunar.month);
+  return lunar.isLeapMonth ? `${month} nhuận` : month;
+}
+
+/** Giờ nói như người Việt: "5 giờ sáng", "7 giờ 30 tối". */
+export function timeLabel(hour: number, minute: number): string {
+  const period =
+    hour === 0 || hour === 22 || hour === 23
+      ? 'đêm'
+      : hour <= 10
+        ? 'sáng'
+        : hour <= 12
+          ? 'trưa'
+          : hour <= 17
+            ? 'chiều'
+            : 'tối';
+  const clock = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+  return minute === 0 ? `${clock} giờ ${period}` : `${clock} giờ ${minute} ${period}`;
+}
+
+export function greeting(now: Date = new Date()): string {
+  const hour = now.getHours();
+  if (hour >= 4 && hour <= 10) return 'Chào buổi sáng';
+  if (hour >= 11 && hour <= 13) return 'Chào buổi trưa';
+  if (hour >= 14 && hour <= 17) return 'Chào buổi chiều';
+  return 'Chào buổi tối';
+}

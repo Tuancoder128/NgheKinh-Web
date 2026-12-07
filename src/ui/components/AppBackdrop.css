@@ -1,0 +1,29 @@
+.app-backdrop {
+  --backdrop-light: rgba(232, 194, 122, 0.07);
+  --backdrop-lotus: rgba(217, 178, 110, 0.28);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle min(95vw, 608px) at 50% var(--safe-top), var(--backdrop-light), transparent),
+    var(--background);
+}
+
+:root[data-theme='light'] .app-backdrop {
+  --backdrop-light: rgba(240, 214, 166, 0.35);
+  --backdrop-lotus: rgba(169, 119, 58, 0.32);
+}
+
+/* Rộng 60% màn hình, nhưng màn hình to (máy tính bảng, xoay ngang) thì không quá 280 px. */
+.app-backdrop__lotus {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom-chrome) + 12px);
+  width: min(60%, 280px);
+  height: auto;
+  aspect-ratio: 120 / 76;
+  transform: translateX(-50%);
+  color: var(--backdrop-lotus);
+  overflow: visible;
+}

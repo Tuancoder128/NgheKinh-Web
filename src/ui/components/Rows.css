@@ -1,0 +1,191 @@
+.list-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 5px 16px;
+  padding: 10px 12px;
+  border-radius: var(--shape-medium);
+  background: color-mix(in srgb, var(--surface-container) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--on-surface) 10%, transparent);
+  /* Danh sách dài (mọi bài kinh): trình duyệt bỏ qua vẽ các dòng ngoài màn hình. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+.list-card__main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 14px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Chạm chỗ nào trên thẻ cũng là chạm nút chính (trừ nút phụ ở cuối thẻ). */
+.list-card__main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.list-card__main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--shape-medium);
+  background: var(--on-surface);
+  opacity: 0;
+  transition: opacity 150ms;
+  pointer-events: none;
+}
+
+.list-card__main:active::after {
+  opacity: 0.1;
+}
+
+@media (hover: hover) {
+  .list-card__main:hover::after {
+    opacity: 0.05;
+  }
+}
+
+.list-card__trailing {
+  position: relative;
+  z-index: 1;
+}
+
+.track-row__art {
+  position: relative;
+  flex: none;
+}
+
+.track-row__playing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.track-row__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.track-row__title {
+  font: 500 1.25rem/1.625rem var(--sans);
+  letter-spacing: 0.009em;
+  color: var(--on-surface);
+}
+
+.track-row__meta {
+  color: var(--on-surface-variant);
+}
+
+.track-row__resume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.category-card {
+  position: relative;
+  flex: none;
+  width: 196px;
+  min-height: 140px;
+  padding: 14px;
+  border-radius: var(--shape-large);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  color: #fff;
+  text-align: left;
+}
+
+.category-card__watermark {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  color: rgba(255, 255, 255, 0.14);
+}
+
+.category-card__circle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.category-card__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.category-card__title {
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.category-card__count {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  padding: 20px 8px 6px 20px;
+}
+
+.section-header__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.section-header h2 {
+  margin: 0;
+}
+
+.section-header__subtitle {
+  margin: 0;
+  padding-right: 12px;
+  color: var(--on-surface-variant);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 32px;
+  text-align: center;
+}
+
+.empty-state__leaf {
+  color: color-mix(in srgb, var(--primary) 45%, transparent);
+  margin-bottom: 12px;
+}
+
+.empty-state__title {
+  margin: 0 0 4px;
+}
+
+.empty-state__message {
+  margin: 0;
+  color: var(--on-surface-variant);
+}

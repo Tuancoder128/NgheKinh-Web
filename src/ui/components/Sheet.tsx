@@ -1,0 +1,127 @@
+import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact/compat';
+import { useEffect, useRef } from 'preact/hooks';
+import { Icon } from '../Icon';
+import { useLatest, usePresence } from '../hooks';
+import './Sheet.css';
+
+interface SheetProps {
+  open: boolean;
+  onClose: () => void;
+  /** Tên của bảng cho trình đọc màn hình. */
+  label: string;
+  /** "player": bảng của màn đang phát, nền theo màu bài (biến --pl-*). */
+  variant?: 'app' | 'player';
+  /** Biến màu của màn đang phát (bảng nằm ngoài khung màn đó nên phải truyền vào). */
+  style?: Record<string, string>;
+  children: ComponentChildren;
+}
+
+const EXIT_MS = 260;
+
+/**
+ * Bảng kéo lên từ đáy (ModalBottomSheet bên Android): nền mờ phía sau, chạm nền mờ, bấm Esc, kéo thanh nắm xuống hay
+ * bấm nút đỏ "Đóng" đều đóng bảng.
+ */
+export function Sheet({ open, onClose, label, variant = 'app', style, children }: SheetProps) {
+  const { mounted, shown } = usePresence(open, EXIT_MS);
+  const panel = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ startY: number; pointerId: number } | null>(null);
+  const latestClose = useLatest(onClose);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        latestClose.current();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    const timer = window.setTimeout(() => panel.current?.focus({ preventScroll: true }), 30);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.clearTimeout(timer);
+      previous?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
+
+  if (!mounted) return null;
+
+  const onPointerDown = (event: PointerEvent) => {
+    drag.current = { startY: event.clientY, pointerId: event.pointerId };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    const state = drag.current;
+    if (!state || state.pointerId !== event.pointerId || !panel.current) return;
+    const dy = Math.max(0, event.clientY - state.startY);
+    panel.current.style.transition = 'none';
+    panel.current.style.transform = `translateY(${dy}px)`;
+  };
+  const onPointerUp = (event: PointerEvent) => {
+    const state = drag.current;
+    drag.current = null;
+    if (!state || !panel.current) return;
+    const dy = event.clientY - state.startY;
+    panel.current.style.transition = '';
+    panel.current.style.transform = '';
+    if (dy > 80) onClose();
+  };
+
+  return createPortal(
+    <div class={`sheet-layer${shown ? ' sheet-layer--shown' : ''}`} style={style}>
+      <div class="sheet-scrim" onClick={onClose} />
+      <div
+        ref={panel}
+        class={`sheet sheet--${variant}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        tabIndex={-1}
+      >
+        <div
+          class="sheet__handle-area"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <span class="sheet__handle" />
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+interface SheetHeaderProps {
+  title: string;
+  subtitle?: string | null;
+  onClose: () => void;
+}
+
+/** Tiêu đề bảng kéo lên, kèm nút đỏ "Đóng" (nút nào cũng có, dễ thấy chỗ bấm để đóng). */
+export function SheetHeader({ title, subtitle, onClose }: SheetHeaderProps) {
+  return (
+    <div class="sheet-header">
+      <div class="sheet-header__text">
+        <h2 class="t-title-large">{title}</h2>
+        {subtitle && <p class="t-body-large sheet-header__subtitle">{subtitle}</p>}
+      </div>
+      <SheetCloseButton onClick={onClose} />
+    </div>
+  );
+}
+
+/** Nút "✕ Đóng" màu đỏ son, chữ trắng đậm. */
+export function SheetCloseButton({ onClick, bordered = false }: { onClick: () => void; bordered?: boolean }) {
+  return (
+    <button type="button" class={`sheet-close pressable${bordered ? ' sheet-close--bordered' : ''}`} onClick={onClick}>
+      <Icon name="close" size={22} />
+      <span>Đóng</span>
+    </button>
+  );
+}

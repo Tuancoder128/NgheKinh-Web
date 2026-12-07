@@ -1,0 +1,74 @@
+# Nghe Kinh Web – quy tắc dự án
+
+Bản web (PWA) của Nghe Kinh Android (`../NgheKinh`). Giao diện, chữ và cách dùng làm theo bản Android; danh mục kinh
+dùng chung, chép sang bằng `npm run sync-android`. Việc đã xong và còn lại: xem README.md.
+
+## Tuyệt đối không có nội dung Làng Mai
+
+Trang **không bao giờ** được chứa nội dung của Làng Mai / Plum Village, dưới bất kỳ hình thức nào:
+
+- Không có audio, lời kinh, hình ảnh hay pháp thoại của Làng Mai, của Thiền sư Thích Nhất Hạnh, hoặc của các tu viện,
+  trung tâm thuộc truyền thống Làng Mai ở bất cứ đâu.
+- Không có link tới langmai.org, plumvillage.org, kênh YouTube hay ứng dụng của Làng Mai.
+- Không đề xuất thêm Làng Mai, kể cả theo cách xin phép hay chỉ để link. Khi tìm nguồn kinh mới, bỏ qua mọi kết quả
+  liên quan đến Làng Mai.
+- `scripts/sync-from-android.mjs` từ chối chép danh mục có nội dung Làng Mai.
+
+Kiểm tra (kết quả phải rỗng):
+
+```bash
+rg -i "làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh" public/data/catalog.json src
+```
+
+## Không viết test
+
+Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện test. Có thì xoá. Kiểm tra bằng
+`npm run build` (chạy cả `tsc`) và thử trên trình duyệt.
+
+## Chữ trên trang
+
+- Người nghe phần lớn là người lớn tuổi: lời ấm áp, cụ thể, gọi là "bác"; chữ to, nút to.
+- **Không bao giờ** dùng chữ "app" hay "ứng dụng" trong chữ hiện trên trang (tiêu đề, thông báo, nhãn đọc màn hình,
+  manifest). Nói "trang", "Nghe Kinh", hoặc nói thẳng việc cần làm.
+- Không chép nguyên câu bên Android có chữ "ứng dụng" (ví dụ "Chữ trong cả ứng dụng đổi ngay khi bấm.").
+
+## Bảng kéo lên
+
+Mọi bảng kéo lên đều có nút đỏ "✕ Đóng" (`SheetHeader` / `SheetCloseButton` trong `src/ui/components/Sheet.tsx`), kể
+cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đóng, chạm nền mờ, kéo xuống, phím Esc và nút quay lại.
+
+## Cách làm
+
+- Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).
+- Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`). Mỗi màn và mỗi lớp phủ (màn
+  đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại đóng đúng lớp trên cùng
+  (`src/app/nav.ts`, `useOverlay`).
+- Trình phát: một thẻ `<audio>` cho cả trang (`src/player/engine.ts`), điều khiển trên màn hình khoá qua Media Session
+  (`src/player/mediaSession.ts`).
+- Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
+  `untracked`), nếu không sẽ lỗi "Cycle detected".
+- Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được
+  làm, bác chờ ít hôm nữa nhé."
+- Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
+- Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, cài đặt) ở `localStorage` (`src/data/userData.ts`).
+
+## Lệnh
+
+```bash
+npm install
+npm run dev            # http://localhost:5173 (mở được cả từ điện thoại cùng mạng Wi-Fi)
+npm run build          # tsc + vite build ra dist/
+npm run preview        # xem bản build, có service worker
+npm run sync-android   # chép danh mục, lời kinh, ảnh, icon từ ../NgheKinh (hoặc: npm run sync-android -- <đường dẫn>)
+```
+
+Thử trên trình duyệt có khung bị ẩn thì `requestAnimationFrame` không chạy: bảng, thẻ báo trượt lên chậm hay đứng
+giữa chừng. Đó không phải lỗi của trang.
+
+## Git
+
+- Kho cá nhân https://github.com/Tuancoder128/NgheKinh-Web, chỉ dùng nhánh `main` (không tạo nhánh khác).
+- Tên và email đặt bằng `git config --local` (tài khoản Tuancoder128, email noreply của GitHub); không sửa cấu hình git
+  toàn máy. Máy ở công ty có Avast chặn TLS nên đặt thêm `git config --local http.sslBackend schannel`.
+- Chỉ commit, push khi được bảo ("Commit và push"). Lời commit viết tiếng Việt.
+- Không bật GitHub Pages hay để kho công khai khi chưa được đồng ý.

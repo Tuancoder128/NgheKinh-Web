@@ -1,0 +1,68 @@
+/* Mở ra, thu lại theo chiều cao (như expandVertically / shrinkVertically). */
+.net-banner {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 300ms ease;
+}
+
+.net-banner--shown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.net-banner__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.net-banner__card {
+  margin: 6px 10px;
+  border-radius: var(--shape-large);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.net-banner__offline {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 2px 12px 14px;
+}
+
+.net-banner__icon {
+  margin-top: 2px;
+}
+
+.net-banner__text {
+  flex: 1;
+  min-width: 0;
+  margin-left: 12px;
+  padding-top: 2px;
+}
+
+.net-banner__text p {
+  margin: 0;
+}
+
+.net-banner__title {
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+
+.net-banner__online {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+
+.net-banner__online .net-banner__title {
+  margin: 0;
+}
+
+.net-banner__online-icon {
+  color: var(--tertiary);
+}

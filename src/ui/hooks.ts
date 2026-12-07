@@ -1,0 +1,79 @@
+import type { RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { closeOverlay, openOverlay, overlays } from '../app/nav';
+
+/**
+ * Hiện / ẩn có hiệu ứng: [mounted] còn vẽ (kể cả lúc đang ẩn dần), [shown] là trạng thái đích để CSS chuyển dần.
+ * Mở thì vẽ trước ở trạng thái ẩn rồi mới bật [shown], để trình duyệt có cái mà chuyển.
+ */
+export function usePresence(open: boolean, exitMs: number): { mounted: boolean; shown: boolean } {
+  const [mounted, setMounted] = useState(open);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      let inner = 0;
+      const outer = requestAnimationFrame(() => {
+        inner = requestAnimationFrame(() => setShown(true));
+      });
+      return () => {
+        cancelAnimationFrame(outer);
+        cancelAnimationFrame(inner);
+      };
+    }
+    setShown(false);
+    const timer = window.setTimeout(() => setMounted(false), exitMs);
+    return () => window.clearTimeout(timer);
+  }, [open, exitMs]);
+  return { mounted: mounted || open, shown: shown && open };
+}
+
+/** Kích thước (px) của phần tử, đo lại mỗi khi đổi. */
+export function useElementSize<T extends Element>(): [RefObject<T>, { width: number; height: number }] {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const update = () => {
+      const rect = element.getBoundingClientRect();
+      setSize((old) => (old.width === rect.width && old.height === rect.height ? old : { width: rect.width, height: rect.height }));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, size];
+}
+
+/** Giờ hiện tại (Date.now()), cập nhật mỗi [intervalMs] khi [enabled]. */
+export function useNow(intervalMs: number, enabled: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!enabled) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(timer);
+  }, [intervalMs, enabled]);
+  return now;
+}
+
+/**
+ * Một lớp phủ (bảng kéo lên…) gắn với lịch sử trình duyệt: mở là thêm một mục lịch sử, nên nút quay lại của điện
+ * thoại đóng bảng trước.
+ */
+export function useOverlay(id: string): { open: boolean; show: () => void; hide: () => void } {
+  return {
+    open: overlays.value.includes(id),
+    show: () => openOverlay(id),
+    hide: () => closeOverlay(id),
+  };
+}
+
+/** Hàm gọi lại mới nhất, dùng trong hiệu ứng chỉ chạy một lần mà không giữ hàm cũ. */
+export function useLatest<T>(value: T): { readonly current: T } {
+  const ref = useRef(value);
+  ref.current = value;
+  return ref;
+}

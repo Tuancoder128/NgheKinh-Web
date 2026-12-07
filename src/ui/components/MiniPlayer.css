@@ -1,0 +1,78 @@
+.mini-player {
+  position: relative;
+  margin: 6px 10px;
+  border-radius: var(--shape-large);
+  background: var(--surface-high);
+  border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  color: var(--on-surface);
+}
+
+/* Chạm chỗ nào trên thẻ (trừ các nút) cũng mở màn đang phát. */
+.mini-player__open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.mini-player__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--on-surface);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.mini-player__open:active::after {
+  opacity: 0.08;
+}
+
+.mini-player__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  pointer-events: none;
+}
+
+.mini-player__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin-left: 12px;
+}
+
+.mini-player__title,
+.mini-player__subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-player__subtitle {
+  color: var(--on-surface-variant);
+}
+
+.mini-player__button {
+  pointer-events: auto;
+}
+
+.mini-player__close {
+  color: var(--on-surface-variant);
+}
+
+.mini-player__progress {
+  position: relative;
+  height: 2px;
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+}
+
+.mini-player__progress span {
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  transform-origin: left center;
+}

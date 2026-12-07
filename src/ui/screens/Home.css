@@ -1,0 +1,88 @@
+.home-hero {
+  position: relative;
+  height: 360px;
+  overflow: hidden;
+}
+
+/* Lấy phần từ tán cây tới tay Đức Phật (như BiasAlignment −0,45); đậm nguyên tới 72% chiều cao rồi mờ dần. */
+.home-hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 27.5%;
+  -webkit-mask-image: linear-gradient(#000 72%, transparent);
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+
+.home-hero__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), transparent 35%);
+}
+
+.home-hero__text {
+  position: relative;
+  padding: 16px 20px 0;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.home-hero__text p,
+.home-hero__text h1 {
+  margin: 0;
+}
+
+.home-hero__date {
+  margin-bottom: 4px !important;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.home-hero__tagline {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.today-panel {
+  margin: 6px 16px;
+  padding: 16px;
+  border-radius: var(--shape-large);
+  background: var(--surface-low);
+  border: 2px solid var(--primary);
+}
+
+.today-panel p,
+.today-panel h2 {
+  margin: 0;
+}
+
+.today-panel__lunar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+}
+
+.today-panel__title {
+  margin-top: 6px !important;
+  font-weight: 700;
+}
+
+.today-panel__suggestion {
+  margin-top: 2px !important;
+}
+
+.today-panel__chant {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+}
+
+.home__categories {
+  padding-bottom: 4px;
+}
+
+.home__sources {
+  margin: 8px 12px;
+  text-align: left;
+}
