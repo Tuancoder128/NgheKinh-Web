@@ -1,0 +1,45 @@
+# Đưa bản web lên GitHub Pages mỗi khi đẩy code lên nhánh main (hoặc bấm "Run workflow" ở tab Actions).
+# Cần bật một lần trong kho: Settings → Pages → Build and deployment → Source: GitHub Actions.
+# Địa chỉ trang: https://tuancoder128.github.io/NgheKinh-Web/
+name: Đưa lên GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Mỗi lúc chỉ một lần đưa lên; lần đang chạy dở thì để chạy xong.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # tsc kiểm tra kiểu rồi vite build ra dist/ (đường dẫn tương đối nên chạy được trong thư mục /NgheKinh-Web/).
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

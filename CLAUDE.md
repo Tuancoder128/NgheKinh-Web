@@ -62,8 +62,9 @@ npm run preview        # xem bản build, có service worker
 npm run sync-android   # chép danh mục, lời kinh, ảnh, icon từ ../NgheKinh (hoặc: npm run sync-android -- <đường dẫn>)
 ```
 
-Thử trên trình duyệt có khung bị ẩn thì `requestAnimationFrame` không chạy: bảng, thẻ báo trượt lên chậm hay đứng
-giữa chừng. Đó không phải lỗi của trang.
+Thử trên trình duyệt có khung bị ẩn thì trang không được vẽ lại: `requestAnimationFrame` không chạy (bảng, thẻ báo
+trượt lên chậm hay đứng giữa chừng) và sự kiện máy đổi sáng / tối chỉ đến khi trang được vẽ lại (chụp màn hình là vẽ
+lại). Đó không phải lỗi của trang: xem trạng thái trong DOM thay vì tin ảnh chụp.
 
 ## Git
 
@@ -71,4 +72,6 @@ giữa chừng. Đó không phải lỗi của trang.
 - Tên và email đặt bằng `git config --local` (tài khoản Tuancoder128, email noreply của GitHub); không sửa cấu hình git
   toàn máy. Máy ở công ty có Avast chặn TLS nên đặt thêm `git config --local http.sslBackend schannel`.
 - Chỉ commit, push khi được bảo ("Commit và push"). Lời commit viết tiếng Việt.
-- Không bật GitHub Pages hay để kho công khai khi chưa được đồng ý.
+- Mỗi lần đẩy lên `main` là trang trên GitHub Pages (https://tuancoder128.github.io/NgheKinh-Web/) được cập nhật,
+  ai cũng xem được: đẩy lên là đưa cho người dùng, nên `npm run build` phải chạy được trước khi push.
+- Không đổi chế độ công khai / riêng tư của kho hay cài đặt Pages khi chưa được đồng ý.
