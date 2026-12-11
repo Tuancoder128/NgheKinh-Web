@@ -55,6 +55,11 @@
   margin: 0 auto;
 }
 
+/* Màn đọc không có thanh điều hướng: thanh phát nhỏ (nếu có) đứng trên vùng vuốt của điện thoại. */
+.bottom-chrome--reading:not(:empty) {
+  padding-bottom: var(--safe-bottom);
+}
+
 .catalog-error {
   position: fixed;
   inset: 0;

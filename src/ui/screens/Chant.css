@@ -1,0 +1,261 @@
+/* Màn tụng kinh, mục lục và bảng tụng xong (ChantScreen.kt, ChantCompletion.kt bên Android). */
+
+.chant-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 8px 0;
+  text-align: center;
+}
+
+.chant-header p {
+  margin: 0;
+}
+
+.chant-header__heading {
+  margin: 0;
+  font: 600 calc(var(--rt) * 1.2) / calc(var(--rt) * 1.6) var(--serif);
+  color: var(--on-surface);
+}
+
+.chant-header__subtitle {
+  margin-top: 4px !important;
+  color: var(--primary);
+}
+
+.chant-header__source {
+  margin-top: 4px !important;
+  color: var(--on-surface-variant);
+}
+
+.chant-header__favorite {
+  margin-top: 10px;
+  min-height: 48px;
+  padding: 0 24px 0 16px;
+}
+
+.chant-header__hint {
+  margin-top: 8px !important;
+  color: var(--on-surface-variant);
+}
+
+.chant-header__divider {
+  align-self: stretch;
+  margin: 12px 0 4px;
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+}
+
+/* Hỏi tụng tiếp chỗ dở lần trước, ngay trên các nút cho chữ chạy. */
+.resume-card {
+  align-self: stretch;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border-radius: var(--shape-large);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 4px 8px 3px rgba(0, 0, 0, 0.15);
+}
+
+.resume-card p {
+  margin: 0;
+}
+
+.resume-card__excerpt {
+  margin-top: 2px !important;
+  font-style: italic;
+}
+
+/* Hai nút to, cùng cỡ; chữ phóng to thì tên nút xuống hàng, hai nút vẫn cao bằng nhau. */
+.resume-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.resume-card__actions > button {
+  min-height: 52px;
+  padding: 6px 12px;
+  text-align: center;
+}
+
+.resume-card__over {
+  border: 1.5px solid color-mix(in srgb, var(--on-secondary-container) 60%, transparent);
+  color: var(--on-secondary-container);
+}
+
+/* Dòng đánh dấu hết buổi tụng hôm nay. */
+.session-end {
+  margin: 12px 8px;
+  padding: 10px 14px;
+  border-radius: var(--shape-medium);
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+  text-align: center;
+}
+
+.session-end p {
+  margin: 0;
+}
+
+.session-end__title {
+  font-weight: 700;
+}
+
+/* Mục lục. */
+.contents-list {
+  padding-bottom: 24px;
+}
+
+.contents-daily {
+  padding: 8px 20px 0;
+}
+
+.contents-daily h3,
+.contents-daily p {
+  margin: 0;
+}
+
+.contents-daily__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.contents-chip {
+  min-height: 52px;
+}
+
+.contents-daily__session {
+  margin-top: 4px !important;
+  color: var(--primary);
+}
+
+.contents-daily__divider {
+  margin: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.contents-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 20px;
+  cursor: pointer;
+}
+
+.contents-row--chapter {
+  padding-left: 36px;
+}
+
+.contents-row--current {
+  background: color-mix(in srgb, var(--primary-container) 60%, transparent);
+}
+
+.contents-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.contents-row__text p {
+  margin: 0;
+}
+
+.contents-row--volume .contents-row__title {
+  font-weight: 700;
+}
+
+.contents-row--before .contents-row__title {
+  color: var(--on-surface-variant);
+}
+
+.contents-row__detail {
+  color: var(--on-surface-variant);
+}
+
+.contents-row--current .contents-row__detail {
+  color: var(--primary);
+}
+
+.contents-row__button {
+  flex: none;
+  min-height: 52px;
+  padding: 0 20px 0 14px;
+}
+
+/* Bảng tụng xong: bài hồi hướng, lịch công phu, nút "Xong". */
+.completion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px 20px 24px;
+}
+
+.dedication {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  border-radius: var(--shape-large);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.dedication h3,
+.dedication p {
+  margin: 0;
+}
+
+.dedication__bell {
+  color: var(--tertiary);
+}
+
+.dedication__title {
+  font-weight: 700;
+}
+
+.dedication__verse {
+  margin-top: 8px !important;
+  font-family: var(--serif);
+  font-weight: 600;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.dedication__field {
+  align-self: stretch;
+  margin-top: 12px;
+}
+
+.dedication .field-input__box {
+  color: var(--on-secondary-container);
+  border-color: color-mix(in srgb, var(--on-secondary-container) 50%, transparent);
+}
+
+.dedication__chips {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dedication__chip {
+  min-height: 44px;
+  color: var(--on-secondary-container);
+  border-color: color-mix(in srgb, var(--on-secondary-container) 35%, transparent);
+}
+
+.dedication__chip.filter-chip--selected {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.completion-body__done {
+  min-height: 52px;
+}

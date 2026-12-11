@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { playAndOpen } from '../../app/actions';
+import { openChant, openPrayer, playAndOpen } from '../../app/actions';
 import { catalogIndex } from '../../data/catalog';
 import { showComingSoon } from '../../data/messages';
 import type { Track } from '../../data/model';
@@ -137,7 +137,14 @@ export function SearchScreen() {
                 <>
                   <SectionHeader title={`Bài tụng (${results.chants.length})`} />
                   {results.chants.map((chant) => (
-                    <ChantCard key={chant.id} chant={chant} onClick={showComingSoon} />
+                    <ChantCard
+                      key={chant.id}
+                      chant={chant}
+                      onClick={() => {
+                        hideKeyboard();
+                        openChant(chant.id);
+                      }}
+                    />
                   ))}
                 </>
               )}
@@ -145,7 +152,14 @@ export function SearchScreen() {
                 <>
                   <SectionHeader title={`Văn khấn (${results.prayers.length})`} />
                   {results.prayers.map((prayer) => (
-                    <PrayerCard key={prayer.id} prayer={prayer} onClick={showComingSoon} />
+                    <PrayerCard
+                      key={prayer.id}
+                      prayer={prayer}
+                      onClick={() => {
+                        hideKeyboard();
+                        openPrayer(prayer.id);
+                      }}
+                    />
                   ))}
                 </>
               )}

@@ -1,16 +1,30 @@
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import { catalogIndex } from '../../data/catalog';
 import type { Source, YouTubeChannel } from '../../data/model';
 import {
   APP_TEXT_SIZES,
   appTextSize,
+  prayerProfile,
   setAppTextSize,
   setThemeMode,
   themeMode,
+  updatePrayerProfile,
   type AppTextSize,
   type ThemeMode,
 } from '../../data/userData';
 import { parseIsoDate } from '../../domain/localDate';
+import {
+  OPTIONAL_PERSON_FIELDS,
+  PERSON_FIELDS,
+  PrayerFieldSheet,
+  profileField,
+  profileFieldTitle,
+  withProfileField,
+  type FieldRequest,
+  type ProfileBlank,
+} from '../reading/PrayerFieldSheet';
+import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import './Settings.css';
 
@@ -32,7 +46,8 @@ const THEME_MODES: readonly [ThemeMode, string][] = [
 
 /**
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
- * diện sáng / tối; danh mục kinh; nguồn nội dung và bản quyền. Nhắc tụng kinh, họ tên điền văn khấn sẽ có ở đợt sau.
+ * diện sáng / tối; người tụng, người khấn (họ tên, năm sinh, nơi ở điền sẵn vào văn khấn); danh mục kinh; nguồn nội
+ * dung và bản quyền. Nhắc tụng kinh sẽ có ở đợt sau.
  */
 export function SettingsScreen() {
   const index = catalogIndex.value;
@@ -73,6 +88,7 @@ export function SettingsScreen() {
             })}
           </div>
         </SettingsCard>
+        <PrayerProfileCard />
         <SettingsCard title="Danh mục kinh">
           <p class="t-body-medium">
             {catalog.tracks.length} bài · {catalog.categories.length} chủ đề
@@ -149,6 +165,57 @@ function SettingsCard({ title, children }: { title: string; children: ComponentC
       <h2 class="t-title-medium settings-card__title">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/**
+ * Người tụng, người khấn: họ tên, năm sinh, nơi ở (cùng pháp danh, thầy chủ lễ không bắt buộc) điền sẵn vào văn khấn và
+ * các chỗ trống trong lời kinh. Chạm vào một dòng để nói (hay gõ) điều đó, hay bấm "Nói lần lượt" để được hỏi từng điều
+ * như ở văn khấn; chưa có thì trong bài là ô vàng nhắc tự đọc.
+ */
+function PrayerProfileCard() {
+  const profile = prayerProfile.value;
+  const sheet = useOverlay('settings-prayer-field');
+  const [request, setRequest] = useState<FieldRequest | null>(null);
+  const open = (start: ProfileBlank, guided: boolean) => {
+    // Pháp danh, thầy chủ lễ: bảng một bước; họ tên, năm sinh, nơi ở: bảng ba bước.
+    setRequest({ id: Date.now(), fields: PERSON_FIELDS.includes(start) ? PERSON_FIELDS : [start], start, guided });
+    sheet.show();
+  };
+  return (
+    <SettingsCard title="Người tụng, người khấn">
+      <p class="t-body-medium settings__muted">
+        Họ tên, năm sinh, nơi ở lưu ở đây sẽ có sẵn trong các bài văn khấn và bài sám. Chưa lưu thì trong bài là chỗ tô
+        vàng để bác tự đọc.
+      </p>
+      {[...PERSON_FIELDS, ...OPTIONAL_PERSON_FIELDS].map((field) => {
+        const value = profileField(profile, field);
+        const optional = OPTIONAL_PERSON_FIELDS.includes(field);
+        return (
+          <button key={field} type="button" class="profile-row pressable" onClick={() => open(field, false)}>
+            <span class="profile-row__text">
+              <span class="t-body-large">
+                {profileFieldTitle(field)}
+                {optional ? ' (không bắt buộc)' : ''}
+              </span>
+              <span class={value ? 't-title-medium' : 't-title-medium settings__muted'}>{value || 'Chưa có'}</span>
+            </span>
+            <span class="t-label-large profile-row__action">{value ? 'Sửa' : 'Thêm'}</span>
+          </button>
+        );
+      })}
+      <button type="button" class="outlined-button pressable profile-card__guided" onClick={() => open(PERSON_FIELDS[0], true)}>
+        <Icon name="mic" size={18} />
+        <span>Nói lần lượt từng điều</span>
+      </button>
+      <PrayerFieldSheet
+        open={sheet.open}
+        request={request}
+        value={(field) => profileField(prayerProfile.value, field)}
+        onSave={(field, value) => updatePrayerProfile((old) => withProfileField(old, field, value))}
+        onClose={sheet.hide}
+      />
+    </SettingsCard>
   );
 }
 

@@ -1,8 +1,17 @@
-import { playAndOpen } from '../../app/actions';
+import { openChant, playAndOpen } from '../../app/actions';
 import { catalogIndex } from '../../data/catalog';
 import { showUnfavorited } from '../../data/messages';
-import type { Track } from '../../data/model';
-import { clearRecents, favoriteSet, positions, recents, toggleFavorite } from '../../data/userData';
+import type { Chant, Track } from '../../data/model';
+import {
+  chantProgress,
+  clearRecents,
+  favoriteChantSet,
+  favoriteSet,
+  positions,
+  recents,
+  toggleFavorite,
+} from '../../data/userData';
+import { ChantCard } from '../components/Cards';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, SectionHeader, TrackRow } from '../components/Rows';
 import { useOverlay } from '../hooks';
@@ -14,9 +23,13 @@ const MAX_LISTENING = 10;
 const CONFIRM_CLEAR = 'confirm-clear-recents';
 
 /**
- * "Của tôi" (LibraryScreen.kt bên Android): một trang cuộn, mỗi mục một tiêu đề to, xếp theo việc hay cần nhất: đang
- * nghe dở (chạm là nghe tiếp), bài nghe đã lưu, nghe gần đây, cuối cùng là nút xoá danh sách nghe gần đây (có hỏi lại).
- * Mục nào chưa có bài thì không hiện. Bài tụng dở, bài tụng đã lưu sẽ có khi bản web có phần tụng theo lời.
+ * "Của tôi" (LibraryScreen.kt bên Android): một trang cuộn, không chia tab con (người lớn tuổi hay không để ý hàng tab
+ * nhỏ trên đầu), mỗi mục một tiêu đề to, xếp theo việc hay cần nhất, từ trên xuống:
+ * 1. Đang tụng dở: chạm là tụng tiếp ngay đúng chỗ dở, không hỏi lại.
+ * 2. Đang nghe dở: chạm là nghe tiếp.
+ * 3. Bài tụng đã lưu, 4. Bài nghe đã lưu.
+ * 5. Nghe gần đây, cuối cùng là nút xoá danh sách này (có hỏi lại, vì chạm nhầm là mất cả danh sách).
+ * Mục nào chưa có bài thì không hiện.
  */
 export function LibraryScreen() {
   const index = catalogIndex.value;
@@ -30,7 +43,13 @@ export function LibraryScreen() {
     }
     return tracks;
   };
-  // Chỗ nghe dở lưu theo thứ tự mới nhất trước.
+  // Chỗ tụng dở, chỗ nghe dở đều lưu theo thứ tự mới nhất trước. Lời gắn với audio thì tụng ở màn đang phát.
+  const chanting: Chant[] = [];
+  for (const id of chantProgress.value.keys()) {
+    const chant = index.chantById.get(id);
+    if (chant && chant.trackIds.length === 0) chanting.push(chant);
+  }
+  const savedChants = index.standaloneChants.filter((chant) => favoriteChantSet.value.has(chant.id));
   const listening = pick(positions.value.keys()).slice(0, MAX_LISTENING);
   const listeningIds = new Set(listening.map((track) => track.id));
   const favorites = index.catalog.tracks.filter((track) => favoriteSet.value.has(track.id));
@@ -43,22 +62,44 @@ export function LibraryScreen() {
     if (wasFavorite) showUnfavorited(track.id, track.title);
   };
 
-  if (listening.length === 0 && favorites.length === 0 && recent.length === 0) {
+  const empty =
+    chanting.length === 0 &&
+    listening.length === 0 &&
+    savedChants.length === 0 &&
+    favorites.length === 0 &&
+    recent.length === 0;
+  if (empty) {
     return (
       <EmptyState
         title="Chưa có bài nào ở đây"
-        message="Bài bác đang nghe dở và các bài bác đã lưu sẽ hiện ở đây, để mở lại cho nhanh. Muốn lưu một bài kinh, bác chạm vào hình trái tim bên cạnh bài."
+        message="Bài bác đang tụng dở, đang nghe dở và các bài bác đã lưu sẽ hiện ở đây, để mở lại cho nhanh. Muốn lưu một bài kinh, bác chạm vào hình trái tim bên cạnh bài, hoặc nút “Lưu vào Của tôi” ở đầu bài tụng."
       />
     );
   }
   return (
     <div class="screen-scroll">
       <div class="screen-content library">
+        {chanting.length > 0 && (
+          <>
+            <SectionHeader title="Đang tụng dở" subtitle="Chạm vào bài để tụng tiếp đúng chỗ đang dở" />
+            {chanting.map((chant) => (
+              <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id, true)} />
+            ))}
+          </>
+        )}
         {listening.length > 0 && (
           <>
             <SectionHeader title="Đang nghe dở" subtitle="Chạm vào bài để nghe tiếp" />
             {listening.map((track, i) => (
               <TrackRow key={track.id} track={track} onClick={() => playAndOpen(listening, i)} onToggleFavorite={toggle(track)} />
+            ))}
+          </>
+        )}
+        {savedChants.length > 0 && (
+          <>
+            <SectionHeader title="Bài tụng đã lưu" />
+            {savedChants.map((chant) => (
+              <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
             ))}
           </>
         )}

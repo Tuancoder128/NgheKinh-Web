@@ -19,7 +19,9 @@ Sửa danh mục hay ảnh bên Android thì chép lại sang: `npm run sync-and
 1. **Đợt 1 (xong, còn thử trên điện thoại thật):** khung trang PWA, Trang chủ, Chủ đề, Tìm kiếm (gõ không dấu, nói bằng giọng), màn Đang phát
    (lặp lại, tốc độ, hẹn giờ tắt, danh sách bài, thông tin bài, màn hình khoá), thanh phát nhỏ, thẻ "Nghe tiếp từ…".
    Làm sớm thêm: Của tôi (phần bài nghe) và Cài đặt (cỡ chữ, giao diện, nguồn nội dung).
-2. **Đợt 2:** Tụng theo lời, văn khấn, tiếng chuông, lịch công phu, phần tụng trong Của tôi, phần còn lại của Cài đặt.
+2. **Đợt 2 (xong, còn thử trên điện thoại thật):** tụng theo lời (chữ tự chạy theo nhịp hay sang từng câu, mục lục,
+   số phút tụng mỗi ngày, tụng tiếp chỗ dở, hồi hướng khi tụng xong), văn khấn, tiếng chuông, lịch công phu, phần tụng
+   ở Trang chủ và Của tôi, thẻ "Người tụng, người khấn" trong Cài đặt.
 3. **Đợt 3:** YouTube, chuyên đề và tiểu sử các thầy, nghe khi không có mạng, sao lưu dữ liệu, file nhắc lịch `.ics`.
 
 ## Đưa lên mạng
@@ -57,5 +59,39 @@ hệt bản Android. Nếu muốn hiện đủ thì nên sửa cả ba bản cù
 Khác bản Android, có chủ ý, đến khi làm các đợt sau:
 
 - Chủ đề của các thầy vẫn hiện ở Trang chủ (chưa có trang chuyên đề); chủ đề nghe xếp trước chủ đề video.
-- Trang chủ chưa có dòng số phút đã tụng.
-- Bài tụng, văn khấn, video, chuyên đề, kênh YouTube: bấm vào thì báo "Phần này đang được làm…".
+- Video, chuyên đề, kênh YouTube: bấm vào thì báo "Phần này đang được làm…".
+
+## Đợt 2: đã thử và còn lại
+
+Đã thử trên trình duyệt (khổ điện thoại, giao diện tối và sáng), chạy đúng:
+
+- Màn Tụng kinh: lời các bộ kinh dài được chia dòng ở luồng nền (`src/reading/chantWorker.ts`), trang không bị đứng;
+  Lương Hoàng Sám (5.746 dòng) mở được cả ở bản build theo đường dẫn của GitHub Pages.
+- Mục lục: thời gian tụng từng phần, nút "Tụng" / "Tụng tiếp", chọn số phút tụng mỗi ngày; dòng "Hết buổi tụng hôm
+  nay" đặt đúng cuối phần, tụng tới đó thì chữ dừng và hiện bảng "Xong buổi tụng hôm nay"; tụng hết bài ngắn thì hiện
+  "Tụng xong …".
+- Bảng tụng xong: bài kệ hồi hướng, ô "Hồi hướng cho" và bốn gợi ý (thêm, bỏ, lưu lại cho lần sau), lịch công phu.
+- Thẻ "Lần trước tụng tới …" với hai nút "Tụng từ đầu" / "Tụng tiếp"; chỗ dở lưu lại đúng dòng sau nhiều lần mở rồi
+  quay ra.
+- Trang chủ: hàng "Tụng tiếp chỗ đang dở" (mở là tụng tiếp ngay, không hỏi lại), hàng số ngày tụng liên tiếp mở lịch
+  công phu tháng này; thẻ bài tụng ghi thời gian tụng và phần đã tụng (cả ở Tìm kiếm, Của tôi).
+- Của tôi: "Đang tụng dở" và "Bài tụng đã lưu" (nút "Lưu vào Của tôi" ở đầu bài tụng).
+- Cài đặt: thẻ "Người tụng, người khấn" (chạm từng dòng để nói hay gõ, nút "Nói lần lượt từng điều").
+
+Còn lại:
+
+- [ ] Thử trên điện thoại thật: chữ tự chạy khi màn hình bật lâu, tiếng chuông, nói họ tên bằng giọng nói, lịch công
+  phu sau vài ngày tụng.
+
+Giống hệt bản Android (nếu muốn khác thì nên sửa cả ba bản cùng lúc):
+
+- Thẻ "Lần trước tụng tới 14%" và hàng "Tụng tiếp" ở Trang chủ tính phần đã tụng theo số dòng, còn đầu màn Tụng kinh
+  tính theo số chữ (cùng chỗ đó ghi "Đã tụng 19%").
+- Trước khi bấm "Tự chạy" hay "Câu tiếp", buổi tụng hôm nay tính từ dòng đang xem, nên cuộn bài thì dòng "Hết buổi tụng
+  hôm nay" dời theo.
+- Màn tụng mở là đếm vào lịch công phu, kể cả khi chỉ đọc lướt (chữ chạy, hay có cuộn bài trong hai phút vừa qua).
+
+Khác bản Android:
+
+- Màn Đang phát chưa có lời kinh chạy theo tiếng tụng. Danh mục hiện chưa có bài nghe nào kèm lời, nên chưa thấy khác.
+- Hàng chú thích dưới lịch công phu ("Đã tụng · Hôm nay · Chưa tụng") xuống hai hàng khi màn hình hẹp.

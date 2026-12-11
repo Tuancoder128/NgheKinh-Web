@@ -8,8 +8,11 @@ export default defineConfig({
   base: './',
   esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
   build: { target: 'es2022', assetsInlineLimit: 0 },
-  // Số phiên bản ghi cuối tab Cài đặt.
-  define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
+  // Số phiên bản ghi cuối tab Cài đặt; và lần build, để biết bản trang đã đổi (độ dài bài tụng đã đếm thì đếm lại).
+  define: {
+    __APP_VERSION__: JSON.stringify(packageJson.version),
+    __BUILD_ID__: JSON.stringify(new Date().toISOString()),
+  },
   server: { port: 5173 },
   plugins: [
     VitePWA({

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { catalogError, catalogIndex } from '../data/catalog';
+import { chantingNow } from '../reading/practice';
 import { AppBackdrop } from '../ui/components/AppBackdrop';
 import { BottomNavBar } from '../ui/components/BottomNavBar';
 import { MiniPlayer } from '../ui/components/MiniPlayer';
@@ -8,6 +9,7 @@ import { ResumeToast } from '../ui/components/ResumeToast';
 import { SnackbarHost } from '../ui/components/Snackbar';
 import { BodhiLeaf } from '../ui/Icon';
 import { PlayerOverlay } from '../ui/player/PlayerScreen';
+import { screens } from './nav';
 import { ScreenStack } from './ScreenStack';
 import './App.css';
 
@@ -46,7 +48,9 @@ function useHideSplash(ready: boolean): void {
 
 /**
  * Các thanh ở đáy: thẻ báo mạng, thanh phát nhỏ, thanh điều hướng. Chiều cao cả khối đo lúc chạy (biến
- * --bottom-chrome), để màn hình dừng ngay trên khối này và thông báo nổi lên trên nó.
+ * --bottom-chrome), để màn hình dừng ngay trên khối này và thông báo nổi lên trên nó. Màn đọc văn khấn, bài tụng
+ * chiếm cả màn hình như bên Android: không có thanh điều hướng, thẻ báo mạng; đang tụng thì thanh phát nhỏ cũng ẩn,
+ * cho người lớn tuổi khỏi bấm nhầm.
  */
 function BottomChrome() {
   const ref = useRef<HTMLDivElement>(null);
@@ -60,11 +64,14 @@ function BottomChrome() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  const list = screens.value;
+  const top = list[list.length - 1]?.route.name;
+  const reading = top === 'prayer' || top === 'chant';
   return (
-    <div class="bottom-chrome" ref={ref}>
-      <NetworkBanner />
-      <MiniPlayer />
-      <BottomNavBar />
+    <div class={reading ? 'bottom-chrome bottom-chrome--reading' : 'bottom-chrome'} ref={ref}>
+      {!reading && <NetworkBanner />}
+      {!chantingNow.value && <MiniPlayer />}
+      {!reading && <BottomNavBar />}
     </div>
   );
 }

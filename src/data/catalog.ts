@@ -1,5 +1,5 @@
 import { computed, signal } from '@preact/signals';
-import { normalizeCatalog, type Catalog, type Category, type Chant, type Source, type Track } from './model';
+import { normalizeCatalog, type Catalog, type Category, type Chant, type Prayer, type Source, type Track } from './model';
 
 /** Danh mục kèm bảng tra theo mã, dựng một lần sau khi đọc. */
 export interface CatalogIndex {
@@ -8,6 +8,7 @@ export interface CatalogIndex {
   readonly categoryById: ReadonlyMap<string, Category>;
   readonly sourceById: ReadonlyMap<string, Source>;
   readonly chantById: ReadonlyMap<string, Chant>;
+  readonly prayerById: ReadonlyMap<string, Prayer>;
   tracksIn(categoryId: string): Track[];
   /** Bài tụng thành bài riêng: lời gắn với audio thì thuộc về bài audio đó. */
   readonly standaloneChants: readonly Chant[];
@@ -21,6 +22,7 @@ function indexCatalog(catalog: Catalog): CatalogIndex {
     categoryById: byId(catalog.categories),
     sourceById: byId(catalog.sources),
     chantById: byId(catalog.chants),
+    prayerById: byId(catalog.prayers),
     tracksIn: (categoryId) => catalog.tracks.filter((track) => track.categoryId === categoryId),
     standaloneChants: catalog.chants.filter((chant) => chant.trackIds.length === 0),
   };

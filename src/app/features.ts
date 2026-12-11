@@ -4,9 +4,9 @@
  */
 export const FEATURES = {
   /** Tụng theo lời (màn tụng, bài tụng dở, lịch công phu): đợt 2. */
-  chant: false,
+  chant: true,
   /** Đọc văn khấn: đợt 2. */
-  prayer: false,
+  prayer: true,
   /** Xem video YouTube (chủ đề video, video nổi bật, playlist): đợt 3. */
   video: false,
   /** Trang chuyên đề và tiểu sử các vị: đợt 3. */

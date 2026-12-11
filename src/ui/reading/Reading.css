@@ -1,0 +1,862 @@
+/* Màn hình đọc văn khấn, bài tụng (ReadingScreen.kt bên Android). Cỡ chữ đọc đặt bằng --rt (rem, to theo cỡ chữ của
+   trang) và --rt-px (px, cho khoảng cách); nền đọc đổi các biến màu ngay trên khung đọc. */
+
+.reading {
+  /* Vùng vuốt ở đáy điện thoại; thanh phát nhỏ đang hiện bên dưới thì nó đã chừa chỗ rồi. */
+  --reading-safe: var(--safe-bottom);
+  --lh: 1.55;
+  --read-pct: 45%;
+  --prompt-bg: #5c4700;
+  --on-prompt: #ffe6a0;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--on-background);
+}
+
+.reading--chrome-below {
+  --reading-safe: 0px;
+}
+
+.reading--light {
+  --read-pct: 70%;
+  --prompt-bg: #ffe07a;
+  --on-prompt: #3a2a00;
+}
+
+.reading--wide {
+  --lh: 1.9;
+}
+
+/* Giấy kem như sách kinh in: chữ nâu sẫm; màu nhấn nâu đỏ đậm. */
+.reading--paper {
+  color-scheme: light;
+  --primary: #6e3609;
+  --on-primary: #ffffff;
+  --primary-container: #e9cfa3;
+  --on-primary-container: #2e1804;
+  --secondary: #6e4a2a;
+  --secondary-container: #e5d3b3;
+  --on-secondary-container: #2e1d0c;
+  --tertiary-container: #d9e3c7;
+  --on-tertiary-container: #1e2b16;
+  --background: #f3e7cf;
+  --on-background: #2a1c0f;
+  --surface: #f3e7cf;
+  --on-surface: #2a1c0f;
+  --on-surface-variant: #5e4830;
+  --surface-low: #efe1c5;
+  --surface-container: #ebdcbe;
+  --surface-high: #e6d5b5;
+  --surface-highest: #e0cda9;
+  --outline-variant: #d2bd98;
+}
+
+/* Chữ đen trên nền trắng; câu đang đọc tô vàng như bút đánh dấu, chữ đã đọc màu xanh đậm. */
+.reading--high-contrast {
+  color-scheme: light;
+  --primary: #0b3d91;
+  --on-primary: #ffffff;
+  --primary-container: #ffe47a;
+  --on-primary-container: #000000;
+  --secondary: #1a1a1a;
+  --secondary-container: #e8e8e8;
+  --on-secondary-container: #000000;
+  --tertiary-container: #e3f0da;
+  --on-tertiary-container: #000000;
+  --background: #ffffff;
+  --on-background: #000000;
+  --surface: #ffffff;
+  --on-surface: #000000;
+  --on-surface-variant: #262626;
+  --surface-low: #f7f7f7;
+  --surface-container: #f0f0f0;
+  --surface-high: #e8e8e8;
+  --surface-highest: #e0e0e0;
+  --outline-variant: #8c8c8c;
+}
+
+/* Nền đen, chữ vàng ấm: đọc trong phòng tối, đỡ chói mắt. */
+.reading--night {
+  color-scheme: dark;
+  --primary: #ffb547;
+  --on-primary: #2b1700;
+  --primary-container: #4a3310;
+  --on-primary-container: #ffe3a3;
+  --secondary: #f0c987;
+  --secondary-container: #2c2316;
+  --on-secondary-container: #f5ddb5;
+  --tertiary-container: #22301f;
+  --on-tertiary-container: #d6e8cc;
+  --background: #000000;
+  --on-background: #ffe3a3;
+  --surface: #000000;
+  --on-surface: #ffe3a3;
+  --on-surface-variant: #cbb487;
+  --surface-low: #0f0c08;
+  --surface-container: #16120c;
+  --surface-high: #1e1911;
+  --surface-highest: #262017;
+  --outline-variant: #4b4030;
+}
+
+/* Phần đầu: nút quay lại, tên bài, A−, A+, Aa, Mục lục; dưới là dòng tiến độ. */
+.reading-header {
+  flex: none;
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+}
+
+.reading-header__row {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 8px 0 4px;
+  gap: 4px;
+}
+
+.reading-header__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0 4px 0 0;
+  font: 600 1.25rem/1.75rem var(--serif);
+}
+
+/* Nút tròn nền nhạt (FilledTonalIconButton), 44 px như bên Android. */
+.reading-tonal {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.reading-tonal:disabled {
+  background: color-mix(in srgb, var(--on-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--on-surface) 38%, transparent);
+}
+
+.reading-aa {
+  font: 700 18px/1 var(--serif);
+}
+
+.text-size-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.text-size-buttons__label {
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reading-header__progress {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 16px 4px 56px;
+  color: var(--primary);
+  text-align: left;
+}
+
+.reading-progress {
+  height: 4px;
+  margin: 2px 16px 6px;
+  border-radius: 2px;
+  background: var(--secondary-container);
+  overflow: hidden;
+}
+
+.reading-progress span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+  transform-origin: left center;
+  transition: transform 300ms ease;
+}
+
+/* Vùng chữ, có các nút cho chữ chạy nổi ở đáy. */
+.reading-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Vòng xoay khi bộ kinh dài đang được chia dòng; bài ngắn xong ngay thì không kịp hiện. */
+.reading-loading {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding-top: 25vh;
+  animation: reading-loading-in 200ms 300ms both;
+}
+
+@keyframes reading-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.reading-scroll,
+.reading-single {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  /* Hai ngón tay chụm, mở là đổi cỡ chữ, không phóng to cả trang. */
+  touch-action: pan-y;
+}
+
+.reading-content {
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  /* Chừa chỗ dưới cùng cho các nút cho chữ chạy, để dòng cuối không bị che. */
+  padding: 8px 12px 280px;
+}
+
+/* Khối dòng ở xa chỗ đang xem thì trình duyệt khỏi phải xếp chữ (bài sám có hàng nghìn dòng). */
+.rl-chunk {
+  content-visibility: auto;
+}
+
+.reading-single__content {
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  padding: 24px 12px 240px;
+  animation: reading-fade-in 200ms ease;
+}
+
+.reading-single--tappable {
+  cursor: pointer;
+}
+
+.reading-single__previous {
+  opacity: 0.7;
+}
+
+.reading-single__next {
+  opacity: 0.8;
+}
+
+@keyframes reading-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Một dòng của bài đọc. */
+.rl-line {
+  position: relative;
+  isolation: isolate;
+  margin-top: calc(var(--rt-px) * 0.35);
+  padding: 4px 12px;
+  border-radius: 16px;
+  color: var(--on-surface);
+  font-family: var(--sans);
+  font-size: var(--rt);
+  font-weight: 400;
+  line-height: calc(var(--rt) * var(--lh));
+  letter-spacing: 0.03rem;
+  overflow-wrap: anywhere;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.reading--serif .rl-line {
+  font-family: var(--serif);
+}
+
+.reading--bold .rl-line {
+  font-weight: 600;
+}
+
+/* Thẻ câu đang tụng: màu nhấn dịu đậm bên trái nhạt dần sang phải như ánh nến, viền mảnh, vạch màu nhấn ở mép trái. */
+.rl-line::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, var(--primary) 5px, transparent 5px),
+    linear-gradient(90deg, var(--primary-container), color-mix(in srgb, var(--primary-container) 40%, var(--background)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.rl-line--current::before {
+  opacity: 1;
+}
+
+.reading-scroll--selectable .rl-line {
+  cursor: pointer;
+}
+
+.rl-text {
+  margin: 0;
+}
+
+.rl-line--heading {
+  margin-top: calc(var(--rt-px) * 1.1);
+  color: var(--secondary);
+  font-size: calc(var(--rt) * 0.9);
+  font-weight: 700;
+  text-align: center;
+}
+
+.rl-line--after-heading {
+  margin-top: calc(var(--rt-px) * 0.2);
+}
+
+.reading--bold .rl-line--heading {
+  font-weight: 700;
+}
+
+.rl-line--invocation {
+  color: var(--primary);
+  font-weight: 600;
+  text-align: center;
+}
+
+.reading--bold .rl-line--invocation {
+  font-weight: 700;
+}
+
+/* Câu niệm đang tụng: phần chưa tụng màu chữ thường, để chữ đã tụng (màu nhấn) hiện rõ từng chữ. */
+.rl-line--invocation.rl-line--current {
+  color: var(--on-surface);
+}
+
+.rl-line--note {
+  color: var(--on-surface-variant);
+  font-size: calc(var(--rt) * 0.85);
+  font-style: italic;
+  text-align: center;
+}
+
+/* Dòng thứ hai trở đi của một ý liệt kê thụt vào thẳng hàng với chữ, không nằm dưới dấu gạch. */
+.rl-line--list-item .rl-text {
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+
+/* Câu đã tụng mờ hẳn đi, để mắt tìm ngay câu đang tụng. */
+.rl-line--read {
+  color: color-mix(in srgb, var(--on-surface-variant) var(--read-pct), transparent);
+}
+
+/* Chỗ trang đã điền (như tên người khấn) nền màu nhạt; lời nhắc tự nói (như "tự xưng họ tên mình") nền vàng như bút
+   đánh dấu, chữ nghiêng. Dòng đã đọc qua thì nền mờ đi, chữ theo màu của dòng. */
+.rl-mark {
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.rl-mark--filled {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.rl-mark--prompt {
+  background: var(--prompt-bg);
+  color: var(--on-prompt);
+  font-style: italic;
+}
+
+.rl-mark--read {
+  color: inherit;
+}
+
+.rl-mark--filled.rl-mark--read {
+  background: color-mix(in srgb, var(--secondary-container) 40%, transparent);
+}
+
+.rl-mark--prompt.rl-mark--read {
+  background: color-mix(in srgb, var(--prompt-bg) 40%, transparent);
+}
+
+.rl-mark--editable {
+  cursor: pointer;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* Ghi chú trong dòng như "(3 lần)": chữ nghiêng, nhỏ và nhạt hơn. */
+.rl-note {
+  color: var(--on-surface-variant);
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+/* Phần đã đọc chỉ đổi màu, không đổi độ đậm: chữ đậm rộng hơn, câu sẽ nhảy hàng giữa lúc đang tụng. */
+.rl-read {
+  color: var(--primary);
+}
+
+/* Chữ đang tụng: ô bo tròn màu nhấn, chữ màu trên nền nhấn. */
+.rl-word {
+  margin: 0 -0.14em;
+  padding: 0.06em 0.14em 0.1em;
+  border-radius: 0.32em;
+  background: var(--primary);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.rl-word .rl-read,
+.rl-word .rl-mark {
+  color: var(--on-primary);
+  background: none;
+}
+
+.rl-tail {
+  white-space: nowrap;
+}
+
+/* "Lần 2/3": câu phải tụng nhiều lần đang tụng lần thứ mấy, như lần chuỗi hạt. */
+.rl-round {
+  padding: 0 0.25em;
+  border: 1.5px solid var(--primary);
+  border-radius: 0.32em;
+  color: var(--primary);
+  font-size: 0.9em;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.rl-bells {
+  color: var(--on-surface-variant);
+}
+
+.rl-bell {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+
+/* Đếm ngược trước khi chữ tự chạy. */
+.reading-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  color: var(--on-surface);
+  text-align: center;
+}
+
+.reading-countdown p {
+  margin: 0;
+}
+
+.reading-countdown__number {
+  color: var(--primary);
+  font: 700 96px/1.2 var(--sans);
+}
+
+/* Các nút cho chữ chạy, nổi ở đáy vùng chữ. */
+.reading-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 16px calc(16px + var(--reading-safe));
+  pointer-events: none;
+}
+
+.reading-controls > * {
+  pointer-events: auto;
+}
+
+.reading-body:has(+ .pacing-slot) .reading-controls {
+  padding-bottom: 16px;
+}
+
+.follow-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+
+.follow-controls__undo {
+  margin-bottom: 10px;
+}
+
+.follow-controls__finished {
+  margin: 0 0 10px;
+  padding: 8px 14px;
+  border-radius: var(--shape-medium);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.follow-controls__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.follow-controls__step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Nút nổi có chữ (ExtendedFloatingActionButton). */
+.reading-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 20px 0 16px;
+  border-radius: 16px;
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.2),
+    0 6px 10px rgba(0, 0, 0, 0.14);
+}
+
+.reading-fab--pace {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.reading-fab--step {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.reading-step-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Nút nền nhạt có chữ (FilledTonalButton). */
+.tonal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 24px 0 16px;
+  border-radius: 999px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+/* Hàng nút khi chữ đang tự chạy, sát đáy màn hình, dưới vùng chữ. */
+.pacing-slot {
+  flex: none;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 250ms ease,
+    opacity 250ms ease;
+}
+
+.pacing-slot--shown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.pacing-slot__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pacing-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  padding: 10px 12px calc(8px + var(--reading-safe));
+  border-radius: 24px 24px 0 0;
+  background: var(--surface-high);
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.pacing-bar__speeds {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--surface-highest);
+}
+
+.pacing-speed {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px;
+  border-radius: 22px;
+  color: var(--on-surface);
+  font: 500 1rem/1.25rem var(--sans);
+  text-align: center;
+}
+
+.pacing-speed--selected {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+.pacing-bar__actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pacing-stop {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--vermilion);
+  color: #fff;
+  font: 700 1.25rem/1.5rem var(--sans);
+}
+
+.bell-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 6px 18px 6px 14px;
+  border-radius: 28px;
+  border: 1.5px solid var(--outline);
+  color: var(--on-surface-variant);
+}
+
+.bell-toggle--on {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.bell-toggle__text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.bell-toggle__state {
+  font: 700 1rem/1.5rem var(--sans);
+}
+
+/* Bảng "Cách hiện chữ". */
+.appearance-sheet {
+  padding: 4px 20px 28px;
+}
+
+.appearance-sheet__views {
+  display: flex;
+  gap: 10px;
+}
+
+.view-choice {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 88px;
+  padding: 10px 12px;
+  border-radius: var(--shape-medium);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+
+.view-choice--selected {
+  border: 3px solid var(--primary);
+  padding: 8px 10px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.view-choice--selected .view-choice__label {
+  font-weight: 700;
+}
+
+.view-choice__description {
+  color: var(--on-surface-variant);
+}
+
+.view-choice--selected .view-choice__description {
+  color: var(--on-primary-container);
+}
+
+.appearance-sheet__title {
+  margin: 20px 0 16px;
+}
+
+.appearance-sheet__themes {
+  display: flex;
+  gap: 10px;
+}
+
+.theme-choice {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-radius: var(--shape-medium);
+}
+
+.theme-choice__page {
+  width: 100%;
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--shape-medium);
+  border: 1px solid var(--outline);
+}
+
+.theme-choice--selected .theme-choice__page {
+  border: 3px solid var(--primary);
+}
+
+.theme-choice__aa {
+  font: 700 22px/1 var(--sans);
+}
+
+.theme-choice__sample {
+  width: 40px;
+  height: 9px;
+  border-radius: 4px;
+}
+
+.theme-choice__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.theme-choice--selected .theme-choice__label {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.appearance-sheet__themes + .switch-row {
+  margin-top: 12px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border-radius: var(--shape-small);
+}
+
+.switch-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.switch-row__description {
+  color: var(--on-surface-variant);
+}
+
+/* Công tắc (Switch) như Material 3. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  border: 2px solid var(--outline);
+  background: var(--surface-highest);
+  transition: background 150ms ease;
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--outline);
+  transform: translateY(-50%);
+  transition:
+    left 150ms ease,
+    width 150ms ease,
+    height 150ms ease,
+    background 150ms ease;
+}
+
+.switch--on {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.switch--on .switch__thumb {
+  left: 22px;
+  width: 24px;
+  height: 24px;
+  background: var(--on-primary);
+}
+
+.appearance-sheet__done {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+  font: 500 1rem/1.5rem var(--sans);
+}

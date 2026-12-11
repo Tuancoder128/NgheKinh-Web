@@ -10,6 +10,7 @@ import { startPlaybackWiring } from './app/playbackWiring';
 import { loadCatalog } from './data/catalog';
 import { startNetworkMonitor } from './data/network';
 import { startMediaSession } from './player/mediaSession';
+import { startChantLengths } from './reading/chantLines';
 
 startAppearance();
 startNavigation();
@@ -17,6 +18,7 @@ startNetworkMonitor();
 startMediaSession();
 startPlaybackWiring();
 void loadCatalog();
+startChantLengths();
 
 render(<App />, document.getElementById('app')!);
 

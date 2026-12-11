@@ -39,6 +39,15 @@ import timer from '@material-design-icons/svg/round/timer.svg?raw';
 import videoLibrary from '@material-design-icons/svg/round/video_library.svg?raw';
 import wifi from '@material-design-icons/svg/round/wifi.svg?raw';
 import wifiOff from '@material-design-icons/svg/round/wifi_off.svg?raw';
+import arrowDownward from '@material-design-icons/svg/round/arrow_downward.svg?raw';
+import arrowUpward from '@material-design-icons/svg/round/arrow_upward.svg?raw';
+import keyboard from '@material-design-icons/svg/round/keyboard.svg?raw';
+import list from '@material-design-icons/svg/round/list.svg?raw';
+import notificationsActive from '@material-design-icons/svg/round/notifications_active.svg?raw';
+import notificationsNone from '@material-design-icons/svg/round/notifications_none.svg?raw';
+import notificationsOff from '@material-design-icons/svg/round/notifications_off.svg?raw';
+import stop from '@material-design-icons/svg/round/stop.svg?raw';
+import undo from '@material-design-icons/svg/round/undo.svg?raw';
 import infoOutlined from '@material-design-icons/svg/outlined/info.svg?raw';
 import dharmaWheel from '../assets/vectors/dharma-wheel.svg?raw';
 import incense from '../assets/vectors/incense.svg?raw';
@@ -59,7 +68,9 @@ const inner = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<
 
 const MATERIAL = {
   arrowBack,
+  arrowDownward,
   arrowForward,
+  arrowUpward,
   autoStories,
   calendarMonth,
   check,
@@ -75,11 +86,16 @@ const MATERIAL = {
   home,
   info,
   infoOutlined,
+  keyboard,
   keyboardArrowDown,
   keyboardArrowRight,
   link,
+  list,
   menuBook,
   mic,
+  notificationsActive,
+  notificationsNone,
+  notificationsOff,
   pause,
   person,
   place,
@@ -96,7 +112,9 @@ const MATERIAL = {
   skipNext,
   skipPrevious,
   speed,
+  stop,
   timer,
+  undo,
   videoLibrary,
   wifi,
   wifiOff,

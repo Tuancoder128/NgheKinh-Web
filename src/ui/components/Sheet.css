@@ -44,6 +44,16 @@
   color: var(--on-surface);
 }
 
+/* Bảng chỉ chứa lịch công phu: cùng màu nâu trầm với lịch, thanh nắm vàng mờ. */
+.sheet--practice {
+  background: #21160e;
+  color: #f5e9d6;
+}
+
+.sheet--practice .sheet__handle {
+  background: rgba(242, 194, 90, 0.5);
+}
+
 .sheet__handle-area {
   flex: none;
   display: flex;

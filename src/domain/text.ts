@@ -43,6 +43,11 @@ export function readableTitle(text: string): string {
     .join(' · ');
 }
 
+/** Viết hoa chữ đầu: "còn khoảng 5 phút" -> "Còn khoảng 5 phút". */
+export function capitalized(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('vi') + text.slice(1);
+}
+
 /** 0.423 -> "42%". */
 export function percentLabel(fraction: number): string {
   return `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%`;

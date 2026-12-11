@@ -10,6 +10,10 @@ import {
   type Spotlight,
   type YouTubePlaylist,
 } from '../../data/model';
+import { chantProgress, progressFraction } from '../../data/userData';
+import { approxDurationLabel } from '../../domain/durations';
+import { percentLabel } from '../../domain/text';
+import { chantMinutesOf } from '../../reading/chantLines';
 import { endColor, gradient, startColor } from '../colors';
 import { BodhiLeaf, Icon, TopicIcon } from '../Icon';
 import './Cards.css';
@@ -18,9 +22,13 @@ const NO_BREAK_SPACE = ' ';
 
 /**
  * Thẻ một bài tụng (ChantCard bên Android): tên bài chữ to, rõ cho người lớn tuổi dễ nhìn; người soạn dịch hay lời giới
- * thiệu ngắn ở dòng dưới. Bấm vào đâu trên thẻ cũng mở bài.
+ * thiệu ngắn ở dòng dưới, kèm thời gian tụng ước tính (khi đã đếm xong số chữ của bài). Bài đang tụng dở thì có thêm
+ * phần đã tụng, để biết mở ra là tụng tiếp được. Bấm vào đâu trên thẻ cũng mở bài.
  */
 export function ChantCard({ chant, onClick }: { chant: Chant; onClick: () => void }) {
+  const minutes = chantMinutesOf(chant.id);
+  const saved = chantProgress.value.get(chant.id);
+  const progress = saved ? progressFraction(saved) : null;
   return (
     <button type="button" class="reading-card pressable" onClick={onClick}>
       <span class="reading-card__icon">
@@ -29,6 +37,15 @@ export function ChantCard({ chant, onClick }: { chant: Chant; onClick: () => voi
       <span class="reading-card__text">
         <span class="t-title-large">{chant.title}</span>
         {chant.subtitle && <span class="t-body-large reading-card__subtitle">{chant.subtitle}</span>}
+        {minutes != null && <span class="t-body-medium reading-card__subtitle">Tụng {approxDurationLabel(minutes)}</span>}
+        {progress != null && (
+          <>
+            <span class="t-label-large reading-card__progress-label">Đang tụng dở · {percentLabel(progress)}</span>
+            <span class="reading-card__progress" aria-hidden="true">
+              <span style={{ width: `${progress * 100}%` }} />
+            </span>
+          </>
+        )}
       </span>
       <Icon name="keyboardArrowRight" class="card-arrow" />
     </button>

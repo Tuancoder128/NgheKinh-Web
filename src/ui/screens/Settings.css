@@ -43,26 +43,6 @@
   gap: 8px;
 }
 
-.filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: 1px solid var(--outline-variant);
-  color: var(--on-surface-variant);
-  font: 500 0.875rem/1.25rem var(--sans);
-  letter-spacing: 0.007em;
-}
-
-.filter-chip--selected {
-  padding-left: 8px;
-  border-color: transparent;
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-}
-
 .settings__license,
 .settings__note {
   display: flex;
@@ -100,6 +80,35 @@
 
 .settings__links a {
   text-decoration: none;
+}
+
+/* ---- Người tụng, người khấn: mỗi điều một hàng, chạm vào để nói hay gõ. ---- */
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.profile-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.profile-row__action {
+  flex: none;
+  color: var(--primary);
+}
+
+.profile-card__guided {
+  margin-top: 4px;
 }
 
 /* ---- Thẻ cỡ chữ: cỡ chữ trên thẻ này cố định (px), không to theo cỡ đang chọn. ---- */

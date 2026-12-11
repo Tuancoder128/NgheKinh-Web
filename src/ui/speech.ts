@@ -49,8 +49,21 @@ export interface SpeechCallbacks {
   onError: (message: string) => void;
 }
 
+/**
+ * Lời báo khi không nghe được, theo việc đang nói: [say] là việc phải nói lại ("nói tên bài"), [instead] là việc làm
+ * thay khi không nói được ("gõ chữ để tìm"), [feature] là tên việc nghe giọng nói ("Tìm bằng giọng nói").
+ */
+export interface SpeechWording {
+  readonly say: string;
+  readonly instead: string;
+  readonly feature: string;
+}
+
+/** Lời báo của ô tìm kiếm. */
+const SEARCH_WORDING: SpeechWording = { say: 'nói tên bài', instead: 'gõ chữ để tìm', feature: 'Tìm bằng giọng nói' };
+
 /** Bắt đầu nghe; trả về hàm dừng nghe (bỏ dở, không báo gì nữa). */
-export function listen(callbacks: SpeechCallbacks): () => void {
+export function listen(callbacks: SpeechCallbacks, wording: SpeechWording = SEARCH_WORDING): () => void {
   if (!RecognitionClass) {
     callbacks.onError(NO_VOICE_MESSAGE);
     return () => {};
@@ -81,20 +94,20 @@ export function listen(callbacks: SpeechCallbacks): () => void {
   recognition.onerror = (event) => {
     if (done) return;
     done = true;
-    callbacks.onError(errorMessage(event.error));
+    callbacks.onError(errorMessage(event.error, wording));
   };
   recognition.onend = () => {
     if (done) return;
     done = true;
     // Hết lượt nghe mà chưa xong câu: lấy chữ đã nghe được, không có thì báo chưa nghe rõ.
     if (heard.trim()) callbacks.onFinal(heard);
-    else callbacks.onError(errorMessage('no-speech'));
+    else callbacks.onError(errorMessage('no-speech', wording));
   };
   try {
     recognition.start();
   } catch {
     done = true;
-    callbacks.onError(errorMessage(''));
+    callbacks.onError(errorMessage('', wording));
   }
   return () => {
     if (done) return;
@@ -105,19 +118,19 @@ export function listen(callbacks: SpeechCallbacks): () => void {
 
 export const NO_VOICE_MESSAGE = 'Máy này chưa nghe được giọng nói, bác gõ chữ nhé.';
 
-function errorMessage(error: string): string {
+function errorMessage(error: string, { say, instead, feature }: SpeechWording): string {
   switch (error) {
     case 'no-speech':
     case 'aborted':
-      return 'Chưa nghe rõ tiếng bác. Bác bấm “Nói lại” rồi nói tên bài nhé.';
+      return `Chưa nghe rõ tiếng bác. Bác bấm “Nói lại” rồi ${say} nhé.`;
     case 'audio-capture':
-      return 'Chưa mở được micro của máy. Bác gõ chữ để tìm nhé.';
+      return `Chưa mở được micro của máy. Bác ${instead} nhé.`;
     case 'not-allowed':
     case 'service-not-allowed':
-      return 'Trình duyệt chưa được phép dùng micro. Bác cho phép dùng micro rồi bấm “Nói lại”, hoặc gõ chữ để tìm nhé.';
+      return `Trình duyệt chưa được phép dùng micro. Bác cho phép dùng micro rồi bấm “Nói lại”, hoặc ${instead} nhé.`;
     case 'network':
-      return 'Tìm bằng giọng nói cần có mạng. Bác bật Wi-Fi hoặc 4G rồi bấm “Nói lại”, hoặc gõ chữ để tìm nhé.';
+      return `${feature} cần có mạng. Bác bật Wi-Fi hoặc 4G rồi bấm “Nói lại”, hoặc ${instead} nhé.`;
     default:
-      return 'Chưa nghe được. Bác bấm “Nói lại”, hoặc gõ chữ để tìm nhé.';
+      return `Chưa nghe được. Bác bấm “Nói lại”, hoặc ${instead} nhé.`;
   }
 }

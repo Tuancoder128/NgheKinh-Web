@@ -1,4 +1,5 @@
 import { computed, signal, type Signal } from '@preact/signals';
+import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
 
 // Dữ liệu người nghe, lưu trong trình duyệt (localStorage), như DataStore bên Android (UserDataRepository.kt).
 // Mỗi khoá một giá trị JSON; mở nhiều thẻ cùng lúc thì thẻ này đổi, thẻ kia đọc lại ngay (sự kiện "storage").
@@ -16,6 +17,12 @@ export const MIN_RESUME_MS = 15_000;
 /** Còn chừng này nữa là hết bài thì coi như đã nghe hết. */
 const END_MARGIN_MS = 20_000;
 const MAX_PRACTICE_DAYS = 400;
+/** Mới ở vài dòng đầu bài thì chưa cần nhớ chỗ tụng dở. */
+const MIN_RESUME_LINE = 3;
+const MAX_CHANT_PROGRESS = 50;
+/** Ô "Hồi hướng cho" giữ nhiều nhất chừng này ký tự. */
+export const MAX_DEDICATION_LENGTH = 200;
+export const MAX_PRAYER_FIELD_LENGTH = 150;
 
 const PREFIX = 'nk.';
 
@@ -46,11 +53,10 @@ const isPositions = (value: unknown): value is [string, number][] =>
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const isTheme = (value: unknown): value is ThemeMode => value === 'SYSTEM' || value === 'LIGHT' || value === 'DARK';
 const isTextSize = (value: unknown): value is AppTextSize => typeof value === 'string' && value in APP_TEXT_SIZES;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
 const isRecord = (value: unknown): value is Record<string, number> =>
-  !!value &&
-  typeof value === 'object' &&
-  !Array.isArray(value) &&
-  Object.values(value).every((item) => typeof item === 'number');
+  isObject(value) && Object.values(value).every((item) => typeof item === 'number');
 
 interface Stored<T> {
   readonly key: string;
@@ -91,6 +97,110 @@ export const appTextSize = persisted('textSize', 'NORMAL' as AppTextSize, isText
 
 /** Nhật ký công phu: ngày "yyyy-mm-dd" -> số giây đã tụng, đọc. */
 export const practiceLog = persisted('practice', {} as Record<string, number>, isRecord);
+
+/** Cỡ chữ (px, như sp bên Android) khi đọc văn khấn, bài tụng: to hơn chữ thường để người lớn tuổi dễ đọc. */
+export const DEFAULT_READING_TEXT_SIZE = 22;
+export const MIN_READING_TEXT_SIZE = 16;
+export const MAX_READING_TEXT_SIZE = 44;
+export const READING_TEXT_SIZE_STEP = 2;
+export const readingTextSize = persisted('readingTextSize', DEFAULT_READING_TEXT_SIZE, isNumber);
+
+/** Nền của màn hình đọc: theo trang, giấy kem, rõ nét (trắng đen), nền đen chữ vàng ấm. */
+export type ReadingTheme = 'APP' | 'PAPER' | 'HIGH_CONTRAST' | 'NIGHT';
+export const READING_THEMES: readonly ReadingTheme[] = ['APP', 'PAPER', 'HIGH_CONTRAST', 'NIGHT'];
+
+/** Nền và kiểu chữ chọn bằng nút "Aa", dùng chung cho văn khấn và bài tụng. */
+export interface ReadingAppearance {
+  readonly theme: ReadingTheme;
+  readonly bold: boolean;
+  /** Chữ có chân (serif) như sách in. */
+  readonly serif: boolean;
+  /** Các hàng chữ cách xa nhau hơn, mắt kém đỡ nhìn nhầm hàng. */
+  readonly wideSpacing: boolean;
+}
+
+const DEFAULT_APPEARANCE: ReadingAppearance = { theme: 'APP', bold: false, serif: false, wideSpacing: false };
+const isAppearance = (value: unknown): value is ReadingAppearance =>
+  isObject(value) &&
+  READING_THEMES.includes(value.theme as ReadingTheme) &&
+  typeof value.bold === 'boolean' &&
+  typeof value.serif === 'boolean' &&
+  typeof value.wideSpacing === 'boolean';
+export const readingAppearance = persisted('readingAppearance', DEFAULT_APPEARANCE, isAppearance);
+
+const isPace = (value: unknown): value is ChantPace =>
+  isObject(value) && isPaceSpeed(value.speed) && typeof value.bell === 'boolean';
+/** Nhịp chữ tự chạy và tiếng chuông khi tụng, đọc văn khấn. */
+export const chantPace = persisted('chantPace', DEFAULT_PACE, isPace);
+
+/** Số phút tụng mỗi ngày (buổi tụng hôm nay dừng ở cuối phẩm gần đủ số phút này); 0 là không giới hạn. */
+export const dailyChantMinutes = persisted('dailyChantMinutes', 0, isNumber);
+
+/** Bài tụng đã lưu vào "Của tôi" (Chant.id), theo thứ tự lưu. */
+export const favoriteChants = persisted('favoriteChants', [] as string[], isStringArray);
+export const favoriteChantSet = computed(() => new Set(favoriteChants.value));
+
+/** Chỗ đang tụng dở một bài tụng: dòng đang tụng, trên tổng số dòng của bài lúc lưu. */
+export interface ReadingProgress {
+  readonly line: number;
+  readonly lineCount: number;
+}
+
+/** Phần đã tụng, từ 0 đến 1. */
+export function progressFraction(progress: ReadingProgress): number {
+  return progress.lineCount <= 1 ? 0 : Math.min(1, Math.max(0, progress.line / (progress.lineCount - 1)));
+}
+
+const isProgressList = (value: unknown): value is [string, number, number][] =>
+  Array.isArray(value) &&
+  value.every(
+    (item) =>
+      Array.isArray(item) && typeof item[0] === 'string' && typeof item[1] === 'number' && typeof item[2] === 'number',
+  );
+/** Chỗ tụng dở của từng bài, bài tụng gần nhất trước. */
+const chantProgressList = persisted('chantProgress', [] as [string, number, number][], isProgressList);
+export const chantProgress = computed(
+  () => new Map(chantProgressList.value.map(([id, line, lineCount]) => [id, { line, lineCount } as ReadingProgress])),
+);
+
+/** Người được hồi hướng công đức khi tụng xong, như "ông bà, cha mẹ"; rỗng khi chưa ghi. */
+export const dedication = persisted('dedication', '', (value): value is string => typeof value === 'string');
+
+/**
+ * Người tụng, người khấn: thông tin tự điền vào văn khấn và các chỗ trống trong lời kinh, chỉ lưu trong trình duyệt
+ * này, không gửi đi đâu. Chuỗi rỗng là chưa ghi: bài để lời nhắc người đọc tự nói.
+ *
+ * @param wishes điều cầu nguyện chọn lần trước, như ["Bình an", "Sức khỏe"]; rỗng thì cầu bình an
+ * @param askDismissed đã bấm "Để sau" ở thẻ hỏi tên đầu bài: thẻ không hiện nữa
+ */
+export interface PrayerProfile {
+  readonly name: string;
+  readonly birthYear: string;
+  readonly address: string;
+  readonly dharmaName: string;
+  readonly master: string;
+  readonly shrine: string;
+  readonly wishes: readonly string[];
+  readonly askDismissed: boolean;
+}
+
+export const EMPTY_PROFILE: PrayerProfile = {
+  name: '',
+  birthYear: '',
+  address: '',
+  dharmaName: '',
+  master: '',
+  shrine: '',
+  wishes: [],
+  askDismissed: false,
+};
+
+const isProfile = (value: unknown): value is PrayerProfile =>
+  isObject(value) &&
+  ['name', 'birthYear', 'address', 'dharmaName', 'master', 'shrine'].every((key) => typeof value[key] === 'string') &&
+  isStringArray(value.wishes) &&
+  typeof value.askDismissed === 'boolean';
+export const prayerProfile = persisted('prayerProfile', EMPTY_PROFILE, isProfile);
 
 export function isFavorite(trackId: string): boolean {
   return favoriteSet.value.has(trackId);
@@ -138,9 +248,60 @@ export function setAppTextSize(size: AppTextSize): void {
 
 /** Cộng thêm [seconds] giây tụng, đọc vào ngày [isoDate] của nhật ký công phu. */
 export function addPractice(isoDate: string, seconds: number): void {
+  if (seconds <= 0) return;
   const log = { ...practiceLog.peek(), [isoDate]: (practiceLog.peek()[isoDate] ?? 0) + seconds };
   const kept = Object.keys(log).sort().reverse().slice(0, MAX_PRACTICE_DAYS);
   save(practiceLog, 'practice', Object.fromEntries(kept.map((key) => [key, log[key]])));
+}
+
+export function setReadingTextSize(size: number): void {
+  save(readingTextSize, 'readingTextSize', Math.min(MAX_READING_TEXT_SIZE, Math.max(MIN_READING_TEXT_SIZE, size)));
+}
+
+export function setReadingAppearance(appearance: ReadingAppearance): void {
+  save(readingAppearance, 'readingAppearance', appearance);
+}
+
+export function setChantPace(pace: ChantPace): void {
+  save(chantPace, 'chantPace', pace);
+}
+
+export function setDailyChantMinutes(minutes: number): void {
+  save(dailyChantMinutes, 'dailyChantMinutes', Math.max(0, Math.round(minutes)));
+}
+
+export function toggleFavoriteChant(chantId: string): void {
+  const list = favoriteChants.peek();
+  save(favoriteChants, 'favoriteChants', list.includes(chantId) ? list.filter((id) => id !== chantId) : [...list, chantId]);
+}
+
+/** Nhớ chỗ tụng dở của bài [chantId]; mới ở vài dòng đầu hay đã tới dòng cuối thì bỏ nhớ. */
+export function saveChantProgress(chantId: string, line: number, lineCount: number): void {
+  const rest = chantProgressList.peek().filter(([id]) => id !== chantId);
+  const keep = line >= MIN_RESUME_LINE && line < lineCount - 1;
+  if (!keep && rest.length === chantProgressList.peek().length) return;
+  const next = keep ? [[chantId, line, lineCount] as [string, number, number], ...rest] : rest;
+  save(chantProgressList, 'chantProgress', next.slice(0, MAX_CHANT_PROGRESS));
+}
+
+export function setDedication(names: string): void {
+  save(dedication, 'dedication', names.slice(0, MAX_DEDICATION_LENGTH));
+}
+
+/** Đổi thông tin người khấn; mỗi ô giữ nhiều nhất 150 ký tự. */
+export function updatePrayerProfile(transform: (profile: PrayerProfile) => PrayerProfile): void {
+  const profile = transform(prayerProfile.peek());
+  const field = (text: string) => text.slice(0, MAX_PRAYER_FIELD_LENGTH);
+  save(prayerProfile, 'prayerProfile', {
+    name: field(profile.name),
+    birthYear: field(profile.birthYear),
+    address: field(profile.address),
+    dharmaName: field(profile.dharmaName),
+    master: field(profile.master),
+    shrine: field(profile.shrine),
+    wishes: [...profile.wishes],
+    askDismissed: profile.askDismissed,
+  });
 }
 
 // Thẻ khác của trình duyệt vừa ghi: đọc lại khoá đó.

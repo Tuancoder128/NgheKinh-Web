@@ -44,6 +44,8 @@
   --on-secondary-container: #f6dec6;
   --tertiary: #a9c8a3;
   --on-tertiary: #173519;
+  --tertiary-container: #2e3d2b;
+  --on-tertiary-container: #d6e8cc;
   --background: #201a15;
   --on-background: #f4ece1;
   --surface: #201a15;
@@ -76,6 +78,8 @@
   --on-secondary-container: #2e1a09;
   --tertiary: #5e7b5a;
   --on-tertiary: #ffffff;
+  --tertiary-container: #dfe9d6;
+  --on-tertiary-container: #1e2b16;
   --background: #fbf6ee;
   --on-background: #221a13;
   --surface: #fbf6ee;
@@ -265,6 +269,47 @@ img {
   color: var(--primary);
   font: 500 0.875rem/1.25rem var(--sans);
   letter-spacing: 0.007em;
+}
+
+.filled-button:disabled {
+  background: color-mix(in srgb, var(--on-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--on-surface) 38%, transparent);
+}
+
+/* Nút có viền (OutlinedButton). */
+.outlined-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  color: var(--primary);
+  font: 500 0.875rem/1.25rem var(--sans);
+  letter-spacing: 0.007em;
+}
+
+/* Nút chọn (FilterChip). */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font: 500 0.875rem/1.25rem var(--sans);
+  letter-spacing: 0.007em;
+}
+
+.filter-chip--selected {
+  padding-left: 8px;
+  border-color: transparent;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
 }
 
 @media (prefers-reduced-motion: reduce) {

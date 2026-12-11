@@ -10,8 +10,11 @@ interface SheetProps {
   onClose: () => void;
   /** Tên của bảng cho trình đọc màn hình. */
   label: string;
-  /** "player": bảng của màn đang phát, nền theo màu bài (biến --pl-*). */
-  variant?: 'app' | 'player';
+  /**
+   * "player": bảng của màn đang phát, nền theo màu bài (biến --pl-*); "practice": bảng lịch công phu, nền nâu trầm
+   * cùng màu lịch.
+   */
+  variant?: 'app' | 'player' | 'practice';
   /** Biến màu của màn đang phát (bảng nằm ngoài khung màn đó nên phải truyền vào). */
   style?: Record<string, string>;
   children: ComponentChildren;

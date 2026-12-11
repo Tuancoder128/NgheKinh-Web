@@ -1,22 +1,21 @@
-import { playAndOpen } from '../../app/actions';
+import { openChant, openPrayer, playAndOpen } from '../../app/actions';
 import { FEATURES } from '../../app/features';
 import { navigate, selectTab } from '../../app/nav';
 import { catalogIndex, type CatalogIndex } from '../../data/catalog';
 import { showComingSoon } from '../../data/messages';
 import type { Category } from '../../data/model';
 import { positions, recents } from '../../data/userData';
-import { greeting, lunarShortLabel, todayLabel } from '../../domain/dates';
+import { greeting, todayLabel } from '../../domain/dates';
 import { today } from '../../domain/localDate';
-import { nextMoonDayLabel, specialDayOf, suggestedChantId } from '../../domain/specialDays';
 import { ChantCard, HighlightCard, PlaylistRow, PrayerCard, SpotlightBanner, YouTubeChannelHeader } from '../components/Cards';
 import { CategoryCard, SectionHeader, TrackRow } from '../components/Rows';
 import { useNow } from '../hooks';
-import { Icon } from '../Icon';
+import { TodayPanel } from './HomeToday';
 import './Home.css';
 
 /**
  * Trang chủ (HomeScreen.kt bên Android): việc của hôm nay và kho kinh để chọn, từ trên xuống:
- * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch và bài nên tụng.
+ * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở và công phu.
  * 2. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
  * 3. Đọc và tụng theo lời: bài tụng, văn khấn.
  * 4. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
@@ -52,7 +51,7 @@ export function HomeScreen() {
           <>
             <SectionHeader title="Tụng kinh" />
             {index.standaloneChants.map((chant) => (
-              <ChantCard key={chant.id} chant={chant} onClick={showComingSoon} />
+              <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
             ))}
           </>
         )}
@@ -60,7 +59,7 @@ export function HomeScreen() {
           <>
             <SectionHeader title="Văn khấn" subtitle="Chọn bài theo nơi lễ, bấm vào để đọc" />
             {catalog.prayers.map((prayer) => (
-              <PrayerCard key={prayer.id} prayer={prayer} onClick={showComingSoon} />
+              <PrayerCard key={prayer.id} prayer={prayer} onClick={() => openPrayer(prayer.id)} />
             ))}
           </>
         )}
@@ -147,29 +146,3 @@ function HomeHero() {
   );
 }
 
-/** Thẻ "Hôm nay": ngày âm lịch, ngày rằm / mùng 1 sắp tới hay ngày lễ hôm nay, và bài nên tụng hôm nay. */
-function TodayPanel({ index }: { index: CatalogIndex }) {
-  const date = today(new Date(useNow(60_000, true)));
-  const special = specialDayOf(date);
-  const chant = special ? index.standaloneChants.find((item) => item.id === suggestedChantId(special)) : undefined;
-  return (
-    <section class="today-panel">
-      <p class="today-panel__lunar">
-        <Icon name="calendarMonth" size={20} />
-        <span class="t-title-small">{lunarShortLabel(date)}</span>
-      </p>
-      <h2 class="t-title-large today-panel__title">{special?.title ?? nextMoonDayLabel(date)}</h2>
-      {special && chant && (
-        <>
-          <p class="t-body-large today-panel__suggestion">
-            Nên tụng {chant.title}, {special.reason}.
-          </p>
-          <button type="button" class="filled-button pressable today-panel__chant" onClick={showComingSoon}>
-            <Icon name="playArrow" size={18} />
-            <span class="t-title-medium">Tụng ngay</span>
-          </button>
-        </>
-      )}
-    </section>
-  );
-}

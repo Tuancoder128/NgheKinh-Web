@@ -1,0 +1,99 @@
+/* Phần đầu bài văn khấn và các nút riêng của văn khấn (PrayerScreen.kt bên Android). */
+
+.prayer-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 0;
+  text-align: center;
+}
+
+.prayer-header p {
+  margin: 0;
+}
+
+.prayer-header__heading {
+  margin: 0;
+  font: 600 calc(var(--rt) * 1.2) / calc(var(--rt) * 1.6) var(--serif);
+  color: var(--on-surface);
+}
+
+.prayer-header__place {
+  color: var(--primary);
+}
+
+.prayer-header__hint {
+  margin-top: 4px !important;
+  color: var(--on-surface-variant);
+}
+
+.prayer-header__prompt-hint {
+  margin-top: 0 !important;
+}
+
+.prayer-header__divider {
+  align-self: stretch;
+  margin: 12px 0 4px;
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+}
+
+/* Thẻ hỏi họ tên, năm sinh, nơi ở ở đầu bài. */
+.ask-name {
+  margin: 8px;
+  padding: 16px;
+  border-radius: var(--shape-large);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.ask-name p {
+  margin: 0;
+}
+
+.ask-name__title {
+  margin-bottom: 4px !important;
+  font-family: var(--sans);
+  font-size: calc(var(--rt) * 0.95);
+  line-height: calc(var(--rt) * 1.35);
+  letter-spacing: 0.03rem;
+}
+
+.ask-name__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.ask-name__actions > button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 12px;
+}
+
+.ask-name .outlined-button {
+  color: var(--on-primary-container);
+  border-color: color-mix(in srgb, var(--on-primary-container) 45%, transparent);
+}
+
+/* Các nút chọn điều cầu nguyện, ngay dưới câu "nguyện được …". */
+.wish-choices {
+  padding: 6px 8px;
+}
+
+.wish-choices__title {
+  margin: 0 0 4px;
+  color: var(--on-surface-variant);
+}
+
+.wish-choices__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wish-chip {
+  min-height: 48px;
+}

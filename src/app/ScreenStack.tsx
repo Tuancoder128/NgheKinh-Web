@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { catalogIndex } from '../data/catalog';
 import { CategoryScreen } from '../ui/screens/CategoryScreen';
+import { ChantScreen } from '../ui/screens/ChantScreen';
 import { HomeScreen } from '../ui/screens/HomeScreen';
 import { LibraryScreen } from '../ui/screens/LibraryScreen';
+import { PrayerScreen } from '../ui/screens/PrayerScreen';
 import { SearchScreen } from '../ui/screens/SearchScreen';
 import { SettingsScreen } from '../ui/screens/SettingsScreen';
 import { screens, tabReselect, type Route, type ScreenEntry } from './nav';
@@ -57,12 +59,12 @@ function ScreenFrame({ entry, active }: { entry: ScreenEntry; active: boolean })
         if (active && target.classList?.contains('screen-scroll')) scrollTop.current = target.scrollTop;
       }}
     >
-      <RouteView route={entry.route} />
+      <RouteView route={entry.route} screenKey={entry.key} active={active} />
     </div>
   );
 }
 
-function RouteView({ route }: { route: Route }) {
+function RouteView({ route, screenKey, active }: { route: Route; screenKey: number; active: boolean }) {
   switch (route.name) {
     case 'home':
       return <HomeScreen />;
@@ -74,6 +76,10 @@ function RouteView({ route }: { route: Route }) {
       return <SettingsScreen />;
     case 'category':
       return <CategoryScreen id={route.id} />;
+    case 'prayer':
+      return <PrayerScreen id={route.id} screenKey={screenKey} active={active} />;
+    case 'chant':
+      return <ChantScreen id={route.id} resume={route.resume ?? false} screenKey={screenKey} active={active} />;
   }
 }
 
@@ -90,6 +96,14 @@ function titleOf(route: Route): string {
     case 'category': {
       const title = catalogIndex.value?.categoryById.get(route.id)?.title;
       return title ? `${title} · Nghe Kinh` : 'Nghe Kinh';
+    }
+    case 'prayer': {
+      const title = catalogIndex.value?.prayerById.get(route.id)?.title;
+      return title ? `${title} · Nghe Kinh` : 'Văn khấn · Nghe Kinh';
+    }
+    case 'chant': {
+      const title = catalogIndex.value?.chantById.get(route.id)?.title;
+      return title ? `${title} · Nghe Kinh` : 'Tụng kinh · Nghe Kinh';
     }
   }
 }

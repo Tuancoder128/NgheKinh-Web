@@ -48,6 +48,27 @@
   color: var(--on-surface-variant);
 }
 
+.reading-card__progress-label {
+  margin-top: 6px;
+  color: var(--primary);
+}
+
+/* Thanh phần đã tụng của bài đang tụng dở. */
+.reading-card__progress {
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.reading-card__progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
 /* ---- Văn khấn ---- */
 
 .prayer-card {

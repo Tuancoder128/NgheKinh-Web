@@ -78,6 +78,150 @@
   margin-top: 12px;
 }
 
+.today-panel__divider {
+  margin: 14px 0 4px;
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+}
+
+/* Hàng "Tụng tiếp chỗ đang dở": nền đậm hơn thẻ Hôm nay một chút cho nổi. */
+.resume-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--shape-medium);
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.resume-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.resume-row__label {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.resume-row__detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  color: var(--on-surface-variant);
+}
+
+/* Cả hàng chữ trên một dòng, ẩn đi, chỉ để đo xem có vừa không. */
+.resume-row__probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Nút phát giữa vòng tròn tiến độ. */
+.progress-play {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  color: var(--primary);
+}
+
+.progress-play svg {
+  position: absolute;
+  inset: 0;
+}
+
+.progress-play__fill {
+  fill: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.progress-play__track,
+.progress-play__arc {
+  fill: none;
+  stroke-width: 4;
+}
+
+.progress-play__track {
+  stroke: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.progress-play__arc {
+  stroke: var(--primary);
+  stroke-linecap: round;
+}
+
+/* Hàng công phu cuối thẻ Hôm nay. */
+.practice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border-radius: var(--shape-medium);
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.practice-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.practice-row__title {
+  font-weight: 600;
+}
+
+.practice-row__status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--on-surface-variant);
+}
+
+.practice-row__status .icon {
+  flex: none;
+}
+
+.practice-row__done {
+  color: var(--tertiary);
+}
+
+/* Số ngày tụng liên tiếp trong ô tròn; có chuỗi ngày thì ô vàng như ô ngày đã tụng của lịch công phu. */
+.streak-badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 22px;
+  background: var(--surface-highest);
+  color: var(--on-surface-variant);
+  font: 700 1.375rem/1.75rem var(--serif);
+}
+
+.streak-badge--active {
+  background: #f2c25a;
+  color: #3a2208;
+}
+
 .home__categories {
   padding-bottom: 4px;
 }

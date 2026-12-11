@@ -1,0 +1,319 @@
+/*
+ * Lịch công phu (PracticeCalendar.kt bên Android): nâu trầm, vàng kim, chữ trắng kem, giữ nguyên ở cả giao diện sáng
+ * lẫn tối.
+ */
+.practice-calendar {
+  --practice-gold: #f2c25a;
+  --practice-cream: #f5e9d6;
+  --practice-cream-muted: #cdb89b;
+  --practice-on-gold: #3a2208;
+  --practice-done: linear-gradient(#ffe08a, #e9a73b);
+  --practice-cell: linear-gradient(#4a3527, #3a281c);
+  --practice-today-fill: #2b1c12;
+  container: practice / inline-size;
+  padding: 14px 16px 18px;
+  border-radius: var(--shape-large);
+  background: #21160e;
+  color: var(--practice-cream);
+}
+
+.practice-calendar p,
+.practice-calendar h2 {
+  margin: 0;
+}
+
+/* Đầu lịch: tên lịch ở giữa có đường hoa văn bên dưới, nút "✕ Đóng" bên phải (khi lịch nằm riêng trong bảng). */
+.practice-calendar__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.practice-calendar__heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.practice-calendar__title {
+  font: 400 1.375rem/1.75rem var(--serif);
+  font-weight: 600;
+  color: #f8e2ae;
+  text-align: center;
+  text-shadow: 0 0 9px rgba(242, 194, 90, 0.45);
+}
+
+.practice-ornament {
+  display: flex;
+  align-items: center;
+  width: 85%;
+}
+
+.practice-ornament__line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--practice-gold));
+}
+
+.practice-ornament__line--end {
+  background: linear-gradient(to right, var(--practice-gold), transparent);
+}
+
+.practice-ornament .golden-lotus {
+  margin: 0 6px;
+  flex: none;
+}
+
+/* Thanh thứ trong tuần bo tròn, tách riêng khỏi các ô ngày; Chủ nhật chữ vàng, có gạch chân. */
+.practice-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 16px;
+  padding: 10px 0 4px;
+  border: 1px solid rgba(242, 194, 90, 0.28);
+  border-radius: 999px;
+  background: #2d1f15;
+}
+
+.practice-weekday {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font: 500 1rem/1.5rem var(--sans);
+  letter-spacing: 0.009em;
+}
+
+/* Thứ nào cũng có chỗ cho gạch chân để các chữ thẳng hàng; chỉ Chủ nhật tô vàng. */
+.practice-weekday::after {
+  content: '';
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.practice-weekday--sunday {
+  font-weight: 700;
+  color: var(--practice-gold);
+}
+
+.practice-weekday--sunday::after {
+  background: var(--practice-gold);
+}
+
+.practice-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px 6px;
+  margin-top: 10px;
+  padding: 0 3px;
+}
+
+/* Một ngày: đã tụng thì nền vàng, hôm nay thì viền vàng có quầng sáng, chưa tụng thì nền nâu. */
+.practice-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border-radius: 14px;
+  background: var(--practice-cell);
+  border: 1px solid rgba(242, 194, 90, 0.12);
+  font: 500 1.125rem/1.5rem var(--sans);
+  white-space: nowrap;
+}
+
+.practice-day--blank {
+  visibility: hidden;
+}
+
+.practice-day--done {
+  background: var(--practice-done);
+  border-color: transparent;
+  color: var(--practice-on-gold);
+  font-weight: 700;
+  box-shadow:
+    0 0 0 1px rgba(242, 194, 90, 0.07),
+    0 0 0 2px rgba(242, 194, 90, 0.07),
+    0 0 0 3px rgba(242, 194, 90, 0.07),
+    0 0 0 4px rgba(242, 194, 90, 0.07);
+}
+
+.practice-day--today {
+  background: var(--practice-today-fill);
+  border: 2.5px solid var(--practice-gold);
+  font-weight: 700;
+  box-shadow:
+    0 0 0 1px rgba(242, 194, 90, 0.16),
+    0 0 0 2px rgba(242, 194, 90, 0.16),
+    0 0 0 3px rgba(242, 194, 90, 0.16),
+    0 0 0 4px rgba(242, 194, 90, 0.16);
+}
+
+/* Hôm nay đã tụng thì nền vàng như các ngày đã tụng, viền đổi sang màu kem cho khác các ngày ấy. */
+.practice-day--today.practice-day--done {
+  background: var(--practice-done);
+  border-color: #fff5dc;
+}
+
+/* Chú thích ba màu ô: khung bo tròn viền vàng, hai bên có đường lượn vàng mờ trang trí. */
+.practice-legend {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.practice-legend__waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.practice-legend__box {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 10px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid rgba(242, 194, 90, 0.4);
+  border-radius: 24px;
+  background: #281b12;
+}
+
+.practice-legend__divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(242, 194, 90, 0.35);
+}
+
+/* Lịch hẹp (hay chữ phóng to) không đủ chỗ cho ba mục trên một hàng: xuống hàng, bỏ vạch ngăn. */
+@container practice (max-width: 21em) {
+  .practice-legend__box {
+    column-gap: 16px;
+  }
+
+  .practice-legend__divider {
+    display: none;
+  }
+}
+
+.practice-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.practice-legend__swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.practice-legend__swatch--done {
+  background: var(--practice-done);
+}
+
+.practice-legend__swatch--today {
+  background: var(--practice-today-fill);
+  border: 2.5px solid var(--practice-gold);
+}
+
+.practice-legend__swatch--none {
+  background: var(--practice-cell);
+  border: 1px solid rgba(242, 194, 90, 0.2);
+}
+
+/* Thẻ tổng kết: tờ lịch có đồng hồ, số ngày và thời gian đã tụng chữ vàng to, chuỗi ngày liên tiếp; hoa sen mờ ở góc. */
+.practice-summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1.5px solid rgba(242, 194, 90, 0.8);
+  border-radius: 20px;
+  background: #2a1c12;
+}
+
+.practice-summary__lotus {
+  position: absolute;
+  right: -14px;
+  bottom: -16px;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.practice-summary__icon {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: var(--practice-gold);
+}
+
+/* Nền tròn cùng màu thẻ che bớt góc tờ lịch, cho đồng hồ nổi rõ. */
+.practice-summary__clock {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2a1c12;
+}
+
+.practice-summary__divider {
+  flex: none;
+  width: 1px;
+  height: 56px;
+  background: rgba(242, 194, 90, 0.55);
+}
+
+.practice-summary__text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.practice-summary__total {
+  font: 700 1.375rem/1.75rem var(--sans);
+  color: var(--practice-gold);
+}
+
+.practice-summary__streak {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px !important;
+  color: var(--practice-cream-muted);
+}
+
+.practice-summary__streak .icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* Lịch nằm riêng trong bảng kéo lên: bảng đã có nền nâu, lịch khỏi bo góc riêng. */
+.practice-sheet {
+  padding-bottom: 8px;
+}
+
+.practice-sheet .practice-calendar {
+  border-radius: 0;
+  padding-top: 0;
+}

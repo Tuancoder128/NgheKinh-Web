@@ -1,0 +1,229 @@
+/* Bảng "Thông tin người khấn" (PrayerFieldSheet.kt bên Android). */
+
+.field-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 0 20px 24px;
+}
+
+.field-sheet p {
+  margin: 0;
+}
+
+.field-sheet__title {
+  margin: 0;
+}
+
+.field-sheet__muted {
+  color: var(--on-surface-variant);
+}
+
+.field-sheet__step {
+  margin-top: 16px !important;
+  color: var(--primary);
+}
+
+.field-sheet__question strong {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.field-sheet__question {
+  margin-bottom: 4px !important;
+}
+
+.field-sheet__error {
+  margin-top: 8px !important;
+  color: var(--error);
+}
+
+.field-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0 4px;
+}
+
+.field-sheet__saved-value {
+  font-family: var(--sans);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Nút micro thật to, cả bề ngang. */
+.field-sheet__big {
+  width: 100%;
+  min-height: 76px;
+  gap: 12px;
+  padding: 8px 20px;
+}
+
+.field-sheet__big .t-title-large,
+.field-sheet__confirm .t-title-large {
+  font-family: var(--sans);
+}
+
+.field-sheet__row {
+  display: flex;
+  gap: 12px;
+}
+
+.field-sheet__row:empty {
+  display: none;
+}
+
+.field-sheet__row > .outlined-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 12px;
+}
+
+.field-sheet__wide {
+  width: 100%;
+  min-height: 56px;
+}
+
+.field-sheet__clear {
+  min-height: 52px;
+  margin-top: -8px;
+  color: var(--error);
+}
+
+.field-sheet__confirm {
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 20px;
+}
+
+.field-sheet__heard {
+  margin-bottom: -4px !important;
+}
+
+/* Nút đỏ "Đóng" cả bề ngang ở cuối bảng. */
+.field-sheet__close .sheet-close {
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+}
+
+/* Hàng ô các điều cần nói: "1 Họ tên · 2 Năm sinh · 3 Nơi ở". */
+.field-steps {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.field-step {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+  border-radius: var(--shape-medium);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+
+.field-step--current {
+  border: 2px solid var(--primary);
+  padding: 7px 5px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.field-step__number {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.field-step__number .t-title-medium {
+  font-weight: 700;
+}
+
+.field-step__done {
+  color: var(--primary);
+}
+
+.field-step--current .field-step__title {
+  font-weight: 700;
+}
+
+/* Đang nghe: micro nhấp nháy, chữ nghe được hiện dần. */
+.field-listening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.field-listening__mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  animation: field-listening-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes field-listening-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 16px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+.field-listening__heard {
+  min-height: 1.75rem;
+  font-family: var(--sans);
+  overflow-wrap: anywhere;
+}
+
+/* Ô chữ để gõ (OutlinedTextField). */
+.field-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-input__label {
+  color: var(--primary);
+}
+
+.field-input__box {
+  width: 100%;
+  min-height: 60px;
+  padding: 14px 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--shape-small);
+  background: transparent;
+  color: var(--on-surface);
+  font-family: var(--sans);
+  resize: none;
+  field-sizing: content;
+  max-height: calc(3 * 1.75rem + 30px);
+}
+
+.field-input__box::placeholder {
+  color: var(--on-surface-variant);
+  opacity: 0.8;
+}
+
+.field-input__box:focus {
+  outline: none;
+  border: 2px solid var(--primary);
+  padding: 13px 15px;
+}

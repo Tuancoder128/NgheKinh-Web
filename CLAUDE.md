@@ -40,9 +40,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 ## Cách làm
 
 - Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).
-- Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`). Mỗi màn và mỗi lớp phủ (màn
-  đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại đóng đúng lớp trên cùng
-  (`src/app/nav.ts`, `useOverlay`).
+- Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`, `#/van-khan/<id>`,
+  `#/tung-kinh/<id>`). Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay
+  lại của điện thoại đóng đúng lớp trên cùng (`src/app/nav.ts`, `useOverlay`).
 - Trình phát: một thẻ `<audio>` cho cả trang (`src/player/engine.ts`), điều khiển trên màn hình khoá qua Media Session
   (`src/player/mediaSession.ts`).
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
@@ -50,7 +50,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được
   làm, bác chờ ít hôm nữa nhé."
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
-- Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, cài đặt) ở `localStorage` (`src/data/userData.ts`).
+- Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, chỗ tụng dở, lịch công phu, hồi hướng, người tụng, cài
+  đặt) ở `localStorage` (`src/data/userData.ts`).
+- Lời bài tụng chia dòng ở luồng nền (`src/reading/chantWorker.ts`, gọi qua `src/reading/chantLines.ts`); trình duyệt
+  không chạy được luồng nền thì chia ngay trên trang. Số chữ, số phút của từng bài đếm một lần rồi lưu
+  (`nk.chantLengths`), đếm lại mỗi lần build mới.
 
 ## Lệnh
 
