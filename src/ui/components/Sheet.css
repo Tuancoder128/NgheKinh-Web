@@ -19,7 +19,6 @@
 .sheet {
   position: relative;
   width: 100%;
-  max-width: var(--app-max-width);
   max-height: calc(100dvh - var(--safe-top) - 48px);
   display: flex;
   flex-direction: column;

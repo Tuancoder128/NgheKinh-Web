@@ -406,7 +406,7 @@ function ReadingAllLines({
   };
 
   const readLine = position?.line ?? -1;
-  const width = Math.min(window.innerWidth, 640) - 48;
+  const width = window.innerWidth - 48;
   const chunks: number[] = [];
   for (let start = 0; start < lines.length; start += CHUNK_LINES) chunks.push(start);
   return (

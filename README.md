@@ -42,7 +42,7 @@ chỉ bật được Pages cho kho công khai (public).
 - Của tôi (lưu, bỏ lưu, "Lấy lại", hộp hỏi xoá "Nghe gần đây"); Tìm kiếm (gõ không dấu, không thấy bài, phần chưa làm,
   nút xoá chữ giữ con trỏ trong ô).
 - Cài đặt: giao diện Sáng / Tối / Theo máy (máy đổi sáng tối thì trang đổi theo ngay), năm mức cỡ chữ và nút A− / A+.
-- Giao diện sáng ở mọi trang; cỡ chữ lớn nhất; khổ điện thoại 375 px và máy tính 1280 px (trang giữ cột giữa 640 px).
+- Giao diện sáng ở mọi trang; cỡ chữ lớn nhất; khổ điện thoại 375 px và máy tính 1280 px.
 - Bản build (`npm run build && npm run preview`): service worker lưu sẵn trang, danh mục, lời kinh, ảnh, phông chữ;
   tắt máy chủ rồi tải lại trang vẫn mở đủ.
 - Không có nội dung Làng Mai; chữ trên trang không có "app" / "ứng dụng".
@@ -60,6 +60,20 @@ Khác bản Android, có chủ ý, đến khi làm các đợt sau:
 
 - Chủ đề của các thầy vẫn hiện ở Trang chủ (chưa có trang chuyên đề); chủ đề nghe xếp trước chủ đề video.
 - Video, chuyên đề, kênh YouTube: bấm vào thì báo "Phần này đang được làm…".
+
+## Màn hình rộng
+
+Trang trải hết bề ngang ở mọi máy: điện thoại (cả khi xoay ngang), máy tính bảng, máy tính, như bản Android. Đã thử
+ở khổ 375, 900, 1000 và 1440 px: Trang chủ, Chủ đề, Tìm kiếm, Của tôi, Cài đặt, màn Đang phát, thanh phát nhỏ, màn
+Tụng kinh, màn Văn khấn.
+
+Khác bản Android:
+
+- Ảnh bìa Trang chủ cao 360 px như bên Android, nhưng màn hình rộng thì cao thêm (tối đa 600 px) và dời ảnh lên cho
+  thấy trọn mặt Đức Phật; nếu không, ảnh dọc phóng to theo bề ngang chỉ còn thấy tán cây và đỉnh đầu.
+- Bảng kéo lên (Mục lục, Tốc độ, Hẹn giờ…) cũng trải hết bề ngang; bên Android, trên máy tính bảng bảng kéo lên chỉ
+  rộng tối đa 640 dp. Ô ngày trong lịch công phu thì rộng tối đa 64 px, nằm giữa cột, để lịch không dãn thành thanh dài.
+- Hộp hỏi (như hỏi xoá "Nghe gần đây") vẫn là hộp nhỏ ở giữa màn hình, như bên Android.
 
 ## Đợt 2: đã thử và còn lại
 

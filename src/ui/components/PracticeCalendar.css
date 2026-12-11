@@ -107,16 +107,22 @@
 .practice-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
   gap: 8px 6px;
   margin-top: 10px;
   padding: 0 3px;
 }
 
-/* Một ngày: đã tụng thì nền vàng, hôm nay thì viền vàng có quầng sáng, chưa tụng thì nền nâu. */
+/*
+ * Một ngày: đã tụng thì nền vàng, hôm nay thì viền vàng có quầng sáng, chưa tụng thì nền nâu. Bảng trải hết bề ngang
+ * máy tính bảng, máy tính thì ô không dãn dài theo cột: rộng tối đa 64 px, nằm giữa cột, thẳng hàng với tên thứ.
+ */
 .practice-day {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  max-width: 64px;
   min-height: 40px;
   border-radius: 14px;
   background: var(--practice-cell);

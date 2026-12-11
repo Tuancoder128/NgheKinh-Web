@@ -21,8 +21,6 @@
   --shape-medium: 16px;
   --shape-large: 24px;
   --shape-xl: 32px;
-  /* Bề rộng tối đa của trang trên máy tính bảng, máy tính: giữ bố cục như trên điện thoại. */
-  --app-max-width: 640px;
   /* Chiều cao các thanh ở đáy (thẻ báo mạng, thanh phát nhỏ, thanh điều hướng), đo lúc chạy. */
   --bottom-chrome: 0px;
   --text-scale: 1;

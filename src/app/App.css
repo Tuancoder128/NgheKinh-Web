@@ -37,11 +37,9 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* Nội dung giữ bề rộng như trên điện thoại khi mở trên máy tính bảng, máy tính. */
+/* Nội dung trải hết bề ngang màn hình, cả trên máy tính bảng, máy tính. */
 .screen-content {
   width: 100%;
-  max-width: var(--app-max-width);
-  margin: 0 auto;
   padding-bottom: 24px;
 }
 
@@ -51,8 +49,6 @@
   right: 0;
   bottom: 0;
   z-index: 10;
-  max-width: var(--app-max-width);
-  margin: 0 auto;
 }
 
 /* Màn đọc không có thanh điều hướng: thanh phát nhỏ (nếu có) đứng trên vùng vuốt của điện thoại. */
@@ -121,8 +117,6 @@
   min-height: 64px;
   padding: 0 8px 0 4px;
   width: 100%;
-  max-width: var(--app-max-width);
-  margin: 0 auto;
 }
 
 .top-bar__title {

@@ -12,7 +12,7 @@
   --nav-glow-core: #fff4dc;
   --nav-shadow: none;
   /* Bề rộng một mục, để thu nhỏ tên mục khi chữ phóng to không vừa (như fittedLabelStyle). */
-  --nav-item: calc((min(100vw, var(--app-max-width)) - 22px) / 4);
+  --nav-item: calc((100vw - 22px) / 4);
   position: relative;
   padding: 4px 10px calc(8px + var(--safe-bottom));
 }

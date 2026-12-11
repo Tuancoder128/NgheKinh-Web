@@ -49,6 +49,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được
   làm, bác chờ ít hôm nữa nhé."
+- Trang trải hết bề ngang ở mọi máy, không giữ cột giữa như trên điện thoại, kể cả bảng kéo lên (người dùng chọn thế;
+  bên Android bảng kéo lên trên máy tính bảng chỉ rộng tối đa 640 dp). Làm phần mới thì thử cả khổ máy tính bảng, máy
+  tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
 - Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, chỗ tụng dở, lịch công phu, hồi hướng, người tụng, cài
   đặt) ở `localStorage` (`src/data/userData.ts`).
