@@ -1,0 +1,523 @@
+/* Chuyên đề và tiểu sử các vị (SpotlightScreen.kt, BiographyScreen.kt bên Android). */
+
+/* Lá Bồ-đề mờ trang trí ở bên phải thẻ màu (LeafWatermark bên Android). */
+.leaf-watermark {
+  position: absolute;
+  top: 50%;
+  right: -40px;
+  transform: translateY(-50%);
+  color: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+/* Số thứ tự trong vòng tròn: đời thứ 1, 2, 3… */
+.ordinal-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.ordinal-badge--glass {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* Chữ đọc dài: to hơn chữ thường, giãn dòng rộng cho dễ đọc. */
+.bio-text {
+  margin: 0;
+  font: 400 1rem/1.625rem var(--sans);
+  letter-spacing: 0.031em;
+}
+
+.bio-lead {
+  margin: 0;
+  padding: 0 20px;
+  font: 400 1.125rem/1.75rem var(--sans);
+  letter-spacing: 0.031em;
+}
+
+/* Nhãn nhỏ phía trên một hàng thẻ (Nghe audio, Video kênh…). */
+.row-caption {
+  margin: 0;
+  padding: 12px 20px 8px;
+  color: var(--on-surface-variant);
+}
+
+/* ---- Chuyên đề ---- */
+
+/*
+ * Phần trượt trang trên nền màu của chuyên đề. Trải hết bề ngang: trên máy tính bảng, máy tính ảnh mỗi vị rộng tối đa
+ * 416 px (như bên Android) và hiện được cả ảnh các vị hai bên.
+ */
+.spotlight-stage {
+  position: relative;
+  container-type: inline-size;
+  margin: 4px 12px;
+  padding: 16px 0;
+  border-radius: var(--shape-xl);
+  color: #fff;
+  overflow: hidden;
+}
+
+.spotlight-stage > *:not(.leaf-watermark) {
+  position: relative;
+}
+
+.spotlight-stage__head {
+  padding: 0 20px;
+}
+
+.spotlight-stage__head p {
+  margin: 0;
+}
+
+.spotlight-stage__eyebrow {
+  color: rgba(255, 255, 255, 0.8);
+  letter-spacing: 2px;
+}
+
+.spotlight-stage__subtitle {
+  margin-top: 2px !important;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/*
+ * Hàng chọn trang: các nút số thứ tự nối nhau bằng một vạch mờ, đoạn từ vị đầu tới vị đang xem sáng lên. Trên màn hình
+ * rộng thì hàng này không dãn ra quá 720 px.
+ */
+.spotlight-timeline {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+  max-width: 720px;
+  margin: 12px auto 0;
+  padding: 0 8px;
+}
+
+.spotlight-timeline::before,
+.spotlight-timeline::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 22px;
+  left: calc(8px + (100% - 16px) / var(--steps) / 2);
+  height: 2px;
+}
+
+.spotlight-timeline::before {
+  right: calc(8px + (100% - 16px) / var(--steps) / 2);
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.spotlight-timeline::after {
+  width: calc((100% - 16px) / var(--steps) * var(--progress));
+  background: #fff;
+  transition: width 300ms ease;
+}
+
+.spotlight-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: var(--shape-medium);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.spotlight-step--selected {
+  color: #fff;
+}
+
+.spotlight-step__badge {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  transition: background-color 300ms, color 300ms;
+}
+
+.spotlight-step__title {
+  max-width: 100%;
+  font-weight: 500;
+}
+
+.spotlight-step--selected .spotlight-step__title {
+  font-weight: 700;
+}
+
+.spotlight-step:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* Hàng ảnh trượt ngang: dừng đúng một vị ở giữa, hé ảnh vị trước và vị sau ở hai bên. */
+.spotlight-pager {
+  --page-w: min(100cqw - 80px, 416px);
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 calc((100cqw - var(--page-w)) / 2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.spotlight-pager::-webkit-scrollbar {
+  display: none;
+}
+
+.spotlight-page {
+  flex: none;
+  width: var(--page-w);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.spotlight-portrait {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 0.82;
+  border-radius: var(--shape-xl);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-align: left;
+}
+
+.spotlight-portrait:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -5px;
+}
+
+.spotlight-portrait__leaf {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255, 255, 255, 0.3);
+}
+
+/* Ảnh chưa dừng ở giữa thì phóng nhẹ; dừng lại thì thu về đúng cỡ, như ảnh vừa hiện ra. */
+.spotlight-portrait__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  opacity: 0;
+  transform: scale(1.08);
+  transform-origin: 50% 30%;
+  transition: opacity 300ms, transform 900ms ease;
+}
+
+.spotlight-portrait__photo--loaded {
+  opacity: 1;
+}
+
+.spotlight-page--settled .spotlight-portrait__photo {
+  transform: none;
+}
+
+/* Nền tối dần ở chân ảnh để chữ trắng luôn rõ, dù ảnh sáng hay tối. */
+.spotlight-portrait__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60%;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.82));
+}
+
+/* Nhãn ở góc ảnh: vị này có bài giảng nghe được trong Nghe Kinh. */
+.listen-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+
+.spotlight-portrait__text {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.spotlight-portrait__rank {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.spotlight-portrait__name {
+  margin-bottom: 4px;
+}
+
+.spotlight-portrait__meta {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.spotlight-page__credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+}
+
+/* Ghi nguồn ảnh: bấm để mở trang gốc của ảnh. */
+.photo-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+}
+
+.photo-credit .icon {
+  flex: none;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Phần dưới ảnh đổi theo vị đang xem; chữ trượt vào cùng chiều với ảnh. */
+.spotlight-details {
+  padding-top: 16px;
+}
+
+.spotlight-details--next {
+  animation: spotlight-details-from-right 300ms ease-out;
+}
+
+.spotlight-details--previous {
+  animation: spotlight-details-from-left 300ms ease-out;
+}
+
+@keyframes spotlight-details-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(20%);
+  }
+}
+
+@keyframes spotlight-details-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-details--next,
+  .spotlight-details--previous {
+    animation: none;
+  }
+}
+
+.spotlight-details__bio {
+  margin: 16px 20px 0;
+}
+
+.spotlight-details__teacher {
+  padding: 28px 20px 0;
+}
+
+.spotlight-details__teacher h2,
+.spotlight-details__teacher p {
+  margin: 0;
+}
+
+.spotlight-details__teacher p {
+  color: var(--on-surface-variant);
+}
+
+/* Lời giới thiệu chuyên đề, ở cuối trang. */
+.spotlight-intro {
+  margin: 28px 16px 0;
+  padding: 16px;
+  border-radius: var(--shape-large);
+  background: var(--surface-low);
+}
+
+.spotlight-intro h2 {
+  margin: 0 0 6px;
+}
+
+/* ---- Tiểu sử ---- */
+
+.bio-header {
+  position: relative;
+  margin: 8px 16px;
+  padding: 20px;
+  border-radius: var(--shape-large);
+  color: #fff;
+  overflow: hidden;
+}
+
+.bio-header > *:not(.leaf-watermark) {
+  position: relative;
+  margin: 0;
+}
+
+.bio-header__rank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.bio-header__badge {
+  width: 36px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.bio-header__name {
+  margin: 12px 0 6px !important;
+}
+
+.bio-header__meta {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.bio-summary {
+  padding-top: 16px;
+  padding-bottom: 8px;
+}
+
+/* Bảng thông tin chính: mỗi dòng một nhãn nhỏ và nội dung, để đọc lướt nhanh. */
+.bio-facts {
+  margin: 8px 16px;
+  padding: 12px 16px;
+  border-radius: var(--shape-large);
+  background: var(--surface-low);
+}
+
+.bio-facts h2,
+.bio-facts dl {
+  margin: 0;
+}
+
+.bio-fact {
+  padding: 10px 0;
+}
+
+.bio-fact + .bio-fact {
+  border-top: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+}
+
+.bio-fact dt {
+  color: var(--primary);
+}
+
+.bio-fact dd {
+  margin: 2px 0 0;
+}
+
+.bio-section {
+  padding: 16px 20px 0;
+}
+
+.bio-section h2 {
+  margin: 0;
+}
+
+.bio-section .bio-text {
+  margin-top: 8px;
+}
+
+.bio-teacher {
+  padding-top: 28px;
+}
+
+.bio-teacher > h2 {
+  margin: 0;
+  padding: 0 20px;
+}
+
+.bio-references {
+  padding: 24px 20px 8px;
+}
+
+.bio-references h2 {
+  margin: 0;
+}
+
+.bio-references__note {
+  margin: 0 0 4px;
+  color: var(--on-surface-variant);
+}
+
+.bio-reference {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-radius: var(--shape-small);
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.bio-reference .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Nút sang vị đời trước, đời kế tiếp. */
+.bio-neighbors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+}
+
+.bio-neighbor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--shape-medium);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.bio-neighbor--next {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.bio-neighbor__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  color: var(--primary);
+}
+
+.bio-neighbor__name {
+  color: var(--on-surface-variant);
+}

@@ -189,3 +189,50 @@
   margin: 0;
   color: var(--on-surface-variant);
 }
+
+/* Một video YouTube: ảnh 16:9, độ dài ở góc như cách YouTube hiển thị. */
+.video-row__thumb {
+  position: relative;
+  flex: none;
+  width: 128px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--shape-small);
+  overflow: hidden;
+  background: var(--surface-highest);
+}
+
+.video-row__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-row__playing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.video-row__duration {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+}
+
+.video-row__title {
+  font: 500 1.125rem/1.5rem var(--sans);
+  letter-spacing: 0.009em;
+  color: var(--on-surface);
+}
+
+.video-row__uploader {
+  color: var(--on-surface-variant);
+}

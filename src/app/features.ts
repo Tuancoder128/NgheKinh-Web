@@ -8,7 +8,7 @@ export const FEATURES = {
   /** Đọc văn khấn: đợt 2. */
   prayer: true,
   /** Xem video YouTube (chủ đề video, video nổi bật, playlist): đợt 3. */
-  video: false,
+  video: true,
   /** Trang chuyên đề và tiểu sử các vị: đợt 3. */
-  spotlight: false,
+  spotlight: true,
 } as const;

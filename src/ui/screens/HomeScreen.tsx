@@ -1,8 +1,7 @@
-import { openChant, openPrayer, playAndOpen } from '../../app/actions';
+import { openCategory, openChant, openPrayer, openSpotlight, openVideos, playAndOpen } from '../../app/actions';
 import { FEATURES } from '../../app/features';
-import { navigate, selectTab } from '../../app/nav';
-import { catalogIndex, type CatalogIndex } from '../../data/catalog';
-import { showComingSoon } from '../../data/messages';
+import { selectTab } from '../../app/nav';
+import { catalogIndex, categoryCount, type CatalogIndex } from '../../data/catalog';
 import type { Category } from '../../data/model';
 import { positions, recents } from '../../data/userData';
 import { greeting, todayLabel } from '../../domain/dates';
@@ -42,7 +41,7 @@ export function HomeScreen() {
             <CategoryCard
               key={category.id}
               category={category}
-              trackCount={category.videos.length > 0 ? category.videos.length : index.tracksIn(category.id).length}
+              trackCount={categoryCount(index, category)}
               onClick={() => openCategory(category)}
             />
           ))}
@@ -64,7 +63,7 @@ export function HomeScreen() {
           </>
         )}
         {catalog.highlights.map((highlight) => (
-          <HighlightCard key={highlight.id} highlight={highlight} onClick={showComingSoon} />
+          <HighlightCard key={highlight.id} highlight={highlight} onClick={() => openVideos(highlight.id)} />
         ))}
         {featured.length > 0 && (
           <>
@@ -75,12 +74,12 @@ export function HomeScreen() {
           </>
         )}
         {spotlights.map((spotlight) => (
-          <SpotlightBanner key={spotlight.id} spotlight={spotlight} onClick={showComingSoon} />
+          <SpotlightBanner key={spotlight.id} spotlight={spotlight} onClick={() => openSpotlight(spotlight.id)} />
         ))}
         {channels.map((channel) => (
           <div key={channel.id}>
             <YouTubeChannelHeader name={channel.name} />
-            <PlaylistRow playlists={channel.playlists} onOpen={showComingSoon} />
+            <PlaylistRow playlists={channel.playlists} onOpen={openVideos} />
           </div>
         ))}
         <button type="button" class="text-button pressable home__sources" onClick={() => selectTab('settings')}>
@@ -113,12 +112,6 @@ function homeChannels(index: CatalogIndex) {
     ? new Set(spotlightTeachers(index).flatMap((teacher) => teacher.youtubeChannelIds))
     : new Set<string>();
   return index.catalog.youtubeChannels.filter((channel) => !hidden.has(channel.id));
-}
-
-/** Chủ đề gồm bài nghe thì mở danh sách bài; chủ đề gồm video thì xem video (chưa có ở bản web). */
-function openCategory(category: Category): void {
-  if (category.videos.length === 0) navigate({ name: 'category', id: category.id });
-  else showComingSoon();
 }
 
 /**

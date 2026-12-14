@@ -1,5 +1,5 @@
 import { showComingSoon, type UserMessage } from '../data/messages';
-import type { Track } from '../data/model';
+import type { Category, Track } from '../data/model';
 import { favoriteSet, toggleFavorite } from '../data/userData';
 import * as player from '../player/engine';
 import { playTracks } from '../player/playTracks';
@@ -21,6 +21,30 @@ export function openChant(id: string, resume = false): void {
 /** Mở bài văn khấn [id] để đọc. */
 export function openPrayer(id: string): void {
   if (FEATURES.prayer) navigate({ name: 'prayer', id });
+  else showComingSoon();
+}
+
+/** Mở một chủ đề: chủ đề gồm bài nghe thì mở danh sách bài; chủ đề gồm video thì xem video. */
+export function openCategory(category: Category): void {
+  if (category.videos.length === 0) navigate({ name: 'category', id: category.id });
+  else openVideos(category.id);
+}
+
+/** Mở chuyên đề [id] (như "Các đời Đức Pháp chủ"). */
+export function openSpotlight(id: string): void {
+  if (FEATURES.spotlight) navigate({ name: 'spotlight', id });
+  else showComingSoon();
+}
+
+/** Mở tiểu sử một vị trong chuyên đề. */
+export function openBiography(id: string): void {
+  if (FEATURES.spotlight) navigate({ name: 'biography', id });
+  else showComingSoon();
+}
+
+/** Xem video: playlist của kênh hay của một vị thầy, chủ đề gồm video, video nổi bật (YouTubePlaylistKey bên Android). */
+export function openVideos(id: string): void {
+  if (FEATURES.video) navigate({ name: 'videos', id });
   else showComingSoon();
 }
 

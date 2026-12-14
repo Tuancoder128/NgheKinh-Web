@@ -1,4 +1,4 @@
-import { openChant, playAndOpen } from '../../app/actions';
+import { openChant, openVideos, playAndOpen } from '../../app/actions';
 import { catalogIndex } from '../../data/catalog';
 import { showUnfavorited } from '../../data/messages';
 import type { Chant, Track } from '../../data/model';
@@ -8,12 +8,17 @@ import {
   favoriteChantSet,
   favoriteSet,
   positions,
+  recentVideoKey,
+  recentVideos,
   recents,
   toggleFavorite,
+  videoIdOfRecent,
+  type RecentVideo,
 } from '../../data/userData';
 import { ChantCard } from '../components/Cards';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, SectionHeader, TrackRow } from '../components/Rows';
+import { VideoRow } from '../components/VideoRow';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import './Library.css';
@@ -28,7 +33,7 @@ const CONFIRM_CLEAR = 'confirm-clear-recents';
  * 1. Đang tụng dở: chạm là tụng tiếp ngay đúng chỗ dở, không hỏi lại.
  * 2. Đang nghe dở: chạm là nghe tiếp.
  * 3. Bài tụng đã lưu, 4. Bài nghe đã lưu.
- * 5. Nghe gần đây, cuối cùng là nút xoá danh sách này (có hỏi lại, vì chạm nhầm là mất cả danh sách).
+ * 5. Nghe gần đây (cả video đã xem), cuối cùng là nút xoá danh sách này (có hỏi lại, vì chạm nhầm là mất cả danh sách).
  * Mục nào chưa có bài thì không hiện.
  */
 export function LibraryScreen() {
@@ -53,7 +58,16 @@ export function LibraryScreen() {
   const listening = pick(positions.value.keys()).slice(0, MAX_LISTENING);
   const listeningIds = new Set(listening.map((track) => track.id));
   const favorites = index.catalog.tracks.filter((track) => favoriteSet.value.has(track.id));
-  const recent = pick(recents.value).filter((track) => !listeningIds.has(track.id));
+  // "Nghe gần đây" đúng thứ tự đã nghe, gồm bài kinh và video; bài không còn trong danh mục thì bỏ qua.
+  const recent: ({ kind: 'track'; track: Track } | { kind: 'video'; video: RecentVideo })[] = [];
+  for (const key of recents.value) {
+    const videoId = videoIdOfRecent(key);
+    const video = videoId ? recentVideos.value[videoId] : undefined;
+    const track = videoId ? undefined : index.trackById.get(key);
+    if (video) recent.push({ kind: 'video', video });
+    else if (track && !listeningIds.has(track.id)) recent.push({ kind: 'track', track });
+  }
+  const recentTracks = recent.flatMap((entry) => (entry.kind === 'track' ? [entry.track] : []));
 
   // Bỏ lưu thì báo kèm nút "Lấy lại", vì bài biến mất khỏi "Bài nghe đã lưu" ngay.
   const toggle = (track: Track) => () => {
@@ -114,9 +128,23 @@ export function LibraryScreen() {
         {recent.length > 0 && (
           <>
             <SectionHeader title="Nghe gần đây" />
-            {recent.map((track, i) => (
-              <TrackRow key={track.id} track={track} onClick={() => playAndOpen(recent, i)} onToggleFavorite={toggle(track)} />
-            ))}
+            {recent.map((entry) =>
+              entry.kind === 'track' ? (
+                <TrackRow
+                  key={entry.track.id}
+                  track={entry.track}
+                  onClick={() => playAndOpen(recentTracks, recentTracks.indexOf(entry.track))}
+                  onToggleFavorite={toggle(entry.track)}
+                />
+              ) : (
+                <VideoRow
+                  key={recentVideoKey(entry.video.id)}
+                  video={entry.video}
+                  showUploader
+                  onClick={() => openVideos(recentVideoKey(entry.video.id))}
+                />
+              ),
+            )}
             <button type="button" class="library__clear pressable" onClick={confirm.show}>
               <Icon name="deleteOutline" size={22} />
               <span class="t-title-medium">Xoá danh sách nghe gần đây</span>

@@ -1,5 +1,6 @@
 import { useRef } from 'preact/hooks';
 import { closeNetworkNotice, networkNotice, type NetworkNotice } from '../../data/network';
+import { cachedAudio } from '../../player/audioCache';
 import { usePresence } from '../hooks';
 import { Icon } from '../Icon';
 import './NetworkBanner.css';
@@ -33,7 +34,11 @@ function OfflineContent() {
       <Icon name="wifiOff" size={28} class="net-banner__icon" />
       <div class="net-banner__text">
         <p class="t-title-medium net-banner__title">Điện thoại đang không có mạng</p>
-        <p class="t-body-large">Muốn nghe kinh thì bác bật Wi-Fi hoặc 4G nhé.</p>
+        <p class="t-body-large">
+          {Object.keys(cachedAudio.value).length > 0
+            ? 'Bác vẫn tụng kinh, đọc văn khấn và nghe lại các bài đã nghe được. Muốn nghe bài khác, xem video thì bật Wi-Fi hoặc 4G nhé.'
+            : 'Bác vẫn tụng kinh, đọc văn khấn được. Muốn nghe kinh, xem video thì bật Wi-Fi hoặc 4G nhé.'}
+        </p>
       </div>
       <button type="button" class="icon-button pressable" onClick={closeNetworkNotice} aria-label="Đóng thông báo">
         <Icon name="close" size={26} />

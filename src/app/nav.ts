@@ -13,7 +13,13 @@ export type Route =
   /** Đọc một bài văn khấn. */
   | { readonly name: 'prayer'; readonly id: string }
   /** Tụng một bài theo lời; [resume] thì tụng tiếp ngay chỗ dở, không hỏi (bấm "Tụng tiếp" ở Trang chủ). */
-  | { readonly name: 'chant'; readonly id: string; readonly resume?: boolean };
+  | { readonly name: 'chant'; readonly id: string; readonly resume?: boolean }
+  /** Chuyên đề, như "Các đời Đức Pháp chủ". */
+  | { readonly name: 'spotlight'; readonly id: string }
+  /** Tiểu sử một vị trong chuyên đề. */
+  | { readonly name: 'biography'; readonly id: string }
+  /** Xem video YouTube: playlist của kênh, playlist tự chọn, chủ đề gồm video, hay video nổi bật. */
+  | { readonly name: 'videos'; readonly id: string };
 
 export type Tab = 'home' | 'search' | 'library' | 'settings';
 
@@ -77,6 +83,12 @@ export function hashOf(route: Route): string {
       return `#/van-khan/${encodeURIComponent(route.id)}`;
     case 'chant':
       return `#/tung-kinh/${encodeURIComponent(route.id)}`;
+    case 'spotlight':
+      return `#/chuyen-de/${encodeURIComponent(route.id)}`;
+    case 'biography':
+      return `#/tieu-su/${encodeURIComponent(route.id)}`;
+    case 'videos':
+      return `#/video/${encodeURIComponent(route.id)}`;
   }
 }
 
@@ -89,6 +101,9 @@ function routeOf(hash: string): Route {
   if (first === 'chu-de' && second) return { name: 'category', id: decodeURIComponent(second) };
   if (first === 'van-khan' && second) return { name: 'prayer', id: decodeURIComponent(second) };
   if (first === 'tung-kinh' && second) return { name: 'chant', id: decodeURIComponent(second) };
+  if (first === 'chuyen-de' && second) return { name: 'spotlight', id: decodeURIComponent(second) };
+  if (first === 'tieu-su' && second) return { name: 'biography', id: decodeURIComponent(second) };
+  if (first === 'video' && second) return { name: 'videos', id: decodeURIComponent(second) };
   return HOME;
 }
 
@@ -134,6 +149,19 @@ function push(entry: Entry, url?: string): void {
 export function navigate(route: Route): void {
   if (navigating) return;
   push(screenEntry(route), hashOf(route));
+}
+
+/**
+ * Thay màn hình đang xem bằng [route], không thêm mục lịch sử: sang vị trước, vị sau trong tiểu sử, để nút quay lại về
+ * thẳng màn chuyên đề (bên Android: backStack[lastIndex] = BiographyKey(id)).
+ */
+export function replace(route: Route): void {
+  if (navigating) return;
+  const top = entries.value[depth.value];
+  if (top?.kind !== 'screen') return;
+  entries.value = [...entries.value.slice(0, depth.value), screenEntry(route)];
+  history.replaceState({ nk: depth.value }, '', hashOf(route));
+  persist();
 }
 
 /** Quay lại màn hình trước (nút ← trên thanh tiêu đề). */

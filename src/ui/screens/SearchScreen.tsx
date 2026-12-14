@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { openChant, openPrayer, playAndOpen } from '../../app/actions';
+import { openBiography, openChant, openPrayer, openSpotlight, openVideos, playAndOpen } from '../../app/actions';
 import { catalogIndex } from '../../data/catalog';
-import { showComingSoon } from '../../data/messages';
 import type { Track } from '../../data/model';
 import { isNotFound, SearchIndex, type SearchLink, type TrackGroup } from '../../domain/search';
 import { ChantCard, PrayerCard } from '../components/Cards';
@@ -54,9 +53,21 @@ export function SearchScreen() {
     hideKeyboard();
     playAndOpen(tracks, i);
   };
-  const openLink = (_link: SearchLink) => {
+  const openLink = (link: SearchLink) => {
     hideKeyboard();
-    showComingSoon();
+    switch (link.kind) {
+      case 'spotlight':
+        openSpotlight(link.id);
+        break;
+      case 'biography':
+        openBiography(link.id);
+        break;
+      case 'topicVideos':
+      case 'highlight':
+      case 'playlist':
+        openVideos(link.id);
+        break;
+    }
   };
 
   // Nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).

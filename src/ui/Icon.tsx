@@ -8,10 +8,12 @@ import clear from '@material-design-icons/svg/round/clear.svg?raw';
 import copyright from '@material-design-icons/svg/round/copyright.svg?raw';
 import close from '@material-design-icons/svg/round/close.svg?raw';
 import deleteOutline from '@material-design-icons/svg/round/delete_outline.svg?raw';
+import download from '@material-design-icons/svg/round/download.svg?raw';
 import favorite from '@material-design-icons/svg/round/favorite.svg?raw';
 import favoriteBorder from '@material-design-icons/svg/round/favorite_border.svg?raw';
 import formatListBulleted from '@material-design-icons/svg/round/format_list_bulleted.svg?raw';
 import forward10 from '@material-design-icons/svg/round/forward_10.svg?raw';
+import headphones from '@material-design-icons/svg/round/headphones.svg?raw';
 import home from '@material-design-icons/svg/round/home.svg?raw';
 import info from '@material-design-icons/svg/round/info.svg?raw';
 import keyboardArrowDown from '@material-design-icons/svg/round/keyboard_arrow_down.svg?raw';
@@ -19,8 +21,10 @@ import keyboardArrowRight from '@material-design-icons/svg/round/keyboard_arrow_
 import link from '@material-design-icons/svg/round/link.svg?raw';
 import menuBook from '@material-design-icons/svg/round/menu_book.svg?raw';
 import mic from '@material-design-icons/svg/round/mic.svg?raw';
+import openInNew from '@material-design-icons/svg/round/open_in_new.svg?raw';
 import pause from '@material-design-icons/svg/round/pause.svg?raw';
 import person from '@material-design-icons/svg/round/person.svg?raw';
+import photoCamera from '@material-design-icons/svg/round/photo_camera.svg?raw';
 import place from '@material-design-icons/svg/round/place.svg?raw';
 import playArrow from '@material-design-icons/svg/round/play_arrow.svg?raw';
 import playCircleFilled from '@material-design-icons/svg/round/play_circle_filled.svg?raw';
@@ -31,6 +35,7 @@ import replay from '@material-design-icons/svg/round/replay.svg?raw';
 import replay10 from '@material-design-icons/svg/round/replay_10.svg?raw';
 import schedule from '@material-design-icons/svg/round/schedule.svg?raw';
 import search from '@material-design-icons/svg/round/search.svg?raw';
+import settingsBackupRestore from '@material-design-icons/svg/round/settings_backup_restore.svg?raw';
 import settings from '@material-design-icons/svg/round/settings.svg?raw';
 import skipNext from '@material-design-icons/svg/round/skip_next.svg?raw';
 import skipPrevious from '@material-design-icons/svg/round/skip_previous.svg?raw';
@@ -79,10 +84,12 @@ const MATERIAL = {
   close,
   copyright,
   deleteOutline,
+  download,
   favorite,
   favoriteBorder,
   formatListBulleted,
   forward10,
+  headphones,
   home,
   info,
   infoOutlined,
@@ -96,8 +103,10 @@ const MATERIAL = {
   notificationsActive,
   notificationsNone,
   notificationsOff,
+  openInNew,
   pause,
   person,
+  photoCamera,
   place,
   playArrow,
   playCircleFilled,
@@ -109,6 +118,7 @@ const MATERIAL = {
   schedule,
   search,
   settings,
+  settingsBackupRestore,
   skipNext,
   skipPrevious,
   speed,

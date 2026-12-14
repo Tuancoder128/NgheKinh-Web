@@ -39,8 +39,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Lưu sẵn cả trang, danh mục, lời kinh và ảnh để mở được khi không có mạng. Audio thì nghe qua mạng.
+        // Lưu sẵn cả trang, danh mục, lời kinh và ảnh để mở được khi không có mạng. Audio đã nghe thì trang tự cất
+        // (src/player/audioCache.ts) và audio-sw.js trả bài từ máy.
         globPatterns: ['**/*.{js,css,html,svg,webp,woff2,json,txt}', 'icons/favicon-48.png'],
+        importScripts: ['audio-sw.js'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // Bản mới dùng ngay khi tải xong, nhưng không tự tải lại trang: đang nghe kinh thì không bị ngắt.

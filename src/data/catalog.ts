@@ -1,5 +1,17 @@
 import { computed, signal } from '@preact/signals';
-import { normalizeCatalog, type Catalog, type Category, type Chant, type Prayer, type Source, type Track } from './model';
+import {
+  normalizeCatalog,
+  type Biography,
+  type Catalog,
+  type Category,
+  type Chant,
+  type Prayer,
+  type Source,
+  type Spotlight,
+  type Teacher,
+  type Track,
+  type YouTubePlaylist,
+} from './model';
 
 /** Danh mục kèm bảng tra theo mã, dựng một lần sau khi đọc. */
 export interface CatalogIndex {
@@ -9,7 +21,16 @@ export interface CatalogIndex {
   readonly sourceById: ReadonlyMap<string, Source>;
   readonly chantById: ReadonlyMap<string, Chant>;
   readonly prayerById: ReadonlyMap<string, Prayer>;
+  readonly spotlightById: ReadonlyMap<string, Spotlight>;
+  readonly teacherById: ReadonlyMap<string, Teacher>;
   tracksIn(categoryId: string): Track[];
+  /**
+   * Playlist YouTube theo mã (của một kênh, playlist tự chọn của một vị thầy, chủ đề gồm video tự chọn, hay video nổi
+   * bật ở Trang chủ), kèm tên kênh hay tên vị thầy (Catalog.youtubePlaylist bên Android).
+   */
+  youtubePlaylist(id: string): { readonly ownerName: string; readonly playlist: YouTubePlaylist } | null;
+  /** Tiểu sử theo mã, kèm chuyên đề chứa nó và thứ tự trong chuyên đề (0, 1, 2…). */
+  biography(id: string): { readonly spotlight: Spotlight; readonly person: Biography; readonly index: number } | null;
   /** Bài tụng thành bài riêng: lời gắn với audio thì thuộc về bài audio đó. */
   readonly standaloneChants: readonly Chant[];
 }
@@ -23,9 +44,77 @@ function indexCatalog(catalog: Catalog): CatalogIndex {
     sourceById: byId(catalog.sources),
     chantById: byId(catalog.chants),
     prayerById: byId(catalog.prayers),
+    spotlightById: byId(catalog.spotlights),
+    teacherById: byId(catalog.teachers),
     tracksIn: (categoryId) => catalog.tracks.filter((track) => track.categoryId === categoryId),
+    youtubePlaylist: (id) => findPlaylist(catalog, id),
+    biography: (id) => {
+      for (const spotlight of catalog.spotlights) {
+        const index = spotlight.people.findIndex((person) => person.id === id);
+        if (index >= 0) return { spotlight, person: spotlight.people[index], index };
+      }
+      return null;
+    },
     standaloneChants: catalog.chants.filter((chant) => chant.trackIds.length === 0),
   };
+}
+
+function findPlaylist(catalog: Catalog, id: string): { ownerName: string; playlist: YouTubePlaylist } | null {
+  for (const channel of catalog.youtubeChannels) {
+    const playlist = channel.playlists.find((item) => item.id === id);
+    if (playlist) return { ownerName: channel.name, playlist };
+  }
+  for (const teacher of catalog.teachers) {
+    const playlist = teacher.playlists.find((item) => item.id === id);
+    if (playlist) return { ownerName: teacher.name, playlist };
+  }
+  const category = catalog.categories.find((item) => item.id === id && item.videos.length > 0);
+  if (category) {
+    // Ghi nguồn bằng tên kênh đăng video.
+    return {
+      ownerName: category.videos.find((video) => video.channel)?.channel ?? category.title,
+      playlist: { id: category.id, title: category.title, videoCount: null, thumbnailUrl: null, videos: category.videos },
+    };
+  }
+  const highlight = catalog.highlights.find((item) => item.id === id);
+  if (highlight) {
+    return {
+      ownerName: highlight.video.channel ?? highlight.title,
+      playlist: { id: highlight.id, title: highlight.title, videoCount: null, thumbnailUrl: null, videos: [highlight.video] },
+    };
+  }
+  return null;
+}
+
+/** Một hàng video trong mục của vị thầy: playlist của một kênh ([channelName]), hoặc playlist tự chọn (null). */
+export interface VideoRowItem {
+  readonly channelName: string | null;
+  readonly playlists: readonly YouTubePlaylist[];
+}
+
+/** Bài giảng của một vị thầy (TeacherItems.kt bên Android): hàng các mục audio, rồi các hàng video. */
+export interface TeacherItem {
+  readonly teacher: Teacher;
+  readonly categories: readonly Category[];
+  readonly videoRows: readonly VideoRowItem[];
+}
+
+export function teacherItem(index: CatalogIndex, teacher: Teacher): TeacherItem {
+  const curated: VideoRowItem[] = teacher.playlists.length > 0 ? [{ channelName: null, playlists: teacher.playlists }] : [];
+  const channels = teacher.youtubeChannelIds
+    .map((id) => index.catalog.youtubeChannels.find((channel) => channel.id === id))
+    .filter((channel) => channel !== undefined)
+    .map((channel) => ({ channelName: channel.name, playlists: channel.playlists }));
+  return {
+    teacher,
+    categories: teacher.categoryIds.map((id) => index.categoryById.get(id)).filter((category) => category !== undefined),
+    videoRows: [...curated, ...channels],
+  };
+}
+
+/** Số bài trên thẻ chủ đề: số bài audio, hay số video với chủ đề gồm video tự chọn. */
+export function categoryCount(index: CatalogIndex, category: Category): number {
+  return category.videos.length > 0 ? category.videos.length : index.tracksIn(category.id).length;
 }
 
 /** null khi chưa đọc xong; lúc đó trang hiện màn chờ. */

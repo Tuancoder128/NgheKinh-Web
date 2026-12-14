@@ -1,19 +1,32 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { downloadBackup, readBackup, restoreBackup, type Backup } from '../../data/backup';
+import { addRemindersToCalendar, CALENDAR_FILE_NAME } from '../../data/reminders';
+import { cachedAudio, canPlayOffline, clearAudioCache, MAX_CACHE_BYTES, savesData } from '../../player/audioCache';
 import { catalogIndex } from '../../data/catalog';
 import type { Source, YouTubeChannel } from '../../data/model';
 import {
   APP_TEXT_SIZES,
   appTextSize,
+  calendarExport,
+  keepListenedAudio,
+  lastBackupAt,
   prayerProfile,
+  reminderSettings,
   setAppTextSize,
+  setKeepListenedAudio,
+  setReminderSettings,
   setThemeMode,
   themeMode,
   updatePrayerProfile,
   type AppTextSize,
+  type CalendarExport,
   type ThemeMode,
 } from '../../data/userData';
-import { parseIsoDate } from '../../domain/localDate';
+import { showText } from '../../data/messages';
+import { timeLabel } from '../../domain/dates';
+import { isoDate, parseIsoDate, plusDays, today } from '../../domain/localDate';
+import type { ReminderSettings } from '../../domain/reminderCalendar';
 import {
   OPTIONAL_PERSON_FIELDS,
   PERSON_FIELDS,
@@ -24,6 +37,7 @@ import {
   type FieldRequest,
   type ProfileBlank,
 } from '../reading/PrayerFieldSheet';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import './Settings.css';
@@ -44,10 +58,20 @@ const THEME_MODES: readonly [ThemeMode, string][] = [
   ['DARK', 'Tối'],
 ];
 
+/** Các giờ nhắc hay dùng: sáng sớm, trưa và buổi tối (như bên Android). */
+const REMINDER_TIMES: readonly (readonly [number, number])[] = [
+  [5, 0],
+  [6, 0],
+  [12, 0],
+  [19, 0],
+  [20, 0],
+  [21, 0],
+];
+
 /**
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
- * diện sáng / tối; người tụng, người khấn (họ tên, năm sinh, nơi ở điền sẵn vào văn khấn); danh mục kinh; nguồn nội
- * dung và bản quyền. Nhắc tụng kinh sẽ có ở đợt sau.
+ * diện sáng / tối; nhắc tụng kinh (thêm vào lịch của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền
+ * sẵn vào văn khấn); sao lưu dữ liệu; danh mục kinh; nguồn nội dung và bản quyền.
  */
 export function SettingsScreen() {
   const index = catalogIndex.value;
@@ -88,7 +112,10 @@ export function SettingsScreen() {
             })}
           </div>
         </SettingsCard>
+        <ReminderCard />
         <PrayerProfileCard />
+        <OfflineAudioCard />
+        <BackupCard />
         <SettingsCard title="Danh mục kinh">
           <p class="t-body-medium">
             {catalog.tracks.length} bài · {catalog.categories.length} chủ đề
@@ -217,6 +244,342 @@ function PrayerProfileCard() {
       />
     </SettingsCard>
   );
+}
+
+/**
+ * Nhắc tụng kinh (ReminderCard bên Android). Trang web không tự nhắc được khi đã đóng, nên bác chọn cách nhắc rồi bấm
+ * "Thêm vào lịch": trang tạo một tệp lịch, mở tệp đó là lời nhắc vào lịch của điện thoại, và lịch nhắc đúng giờ. Vì
+ * thế hai lựa chọn là ô đánh dấu (chọn điều đưa vào lịch) chứ không phải công tắc bật, tắt như bên Android: bỏ chọn
+ * không xoá được lời nhắc đã có trong lịch.
+ */
+function ReminderCard() {
+  const settings = reminderSettings.value;
+  const exported = calendarExport.value;
+  const [customOpen, setCustomOpen] = useState(false);
+  const timeInput = useRef<HTMLInputElement>(null);
+  const wantPicker = useRef(false);
+  const preset = REMINDER_TIMES.some(([hour, minute]) => hour === settings.hour && minute === settings.minute);
+  const enabled = settings.daily || settings.specialDays;
+  const change = (next: Partial<ReminderSettings>) => setReminderSettings({ ...reminderSettings.peek(), ...next });
+  // Bấm "Giờ khác…" lúc ô chọn giờ chưa hiện: hiện ô rồi mở luôn bảng chọn giờ, ngay trong lần bấm đó (trình duyệt chỉ
+  // cho mở bảng chọn khi bác vừa bấm).
+  useLayoutEffect(() => {
+    if (!wantPicker.current || !timeInput.current) return;
+    wantPicker.current = false;
+    openTimePicker(timeInput.current);
+  });
+  const add = () => {
+    addRemindersToCalendar(settings);
+    showText('Đã tạo tệp lịch. Bác mở tệp vừa tải về để thêm lời nhắc vào lịch, cách làm ghi ngay dưới nút.', true);
+  };
+  return (
+    <SettingsCard title="Nhắc tụng kinh">
+      <p class="t-body-medium settings__muted">
+        Trang web không tự nhắc được khi đã đóng. Bác chọn cách nhắc rồi bấm "Thêm vào lịch": lịch của điện thoại sẽ
+        nhắc đúng giờ, không cần mở Nghe Kinh.
+      </p>
+      <CheckRow
+        title="Nhắc mỗi ngày"
+        description="Tới giờ thì lịch nhắc tụng kinh, niệm Phật."
+        checked={settings.daily}
+        onChange={(daily) => change({ daily })}
+      />
+      <CheckRow
+        title="Nhắc ngày rằm, mùng 1, ngày vía"
+        description="Vía Bồ Tát Địa Tạng (30/7), vía Phật Dược Sư (30/9), vía Phật A Di Đà (17/11 âm lịch), kèm bài kinh hợp ngày."
+        checked={settings.specialDays}
+        onChange={(specialDays) => change({ specialDays })}
+      />
+      {enabled && (
+        <>
+          <p class="t-title-small settings__gap">Giờ nhắc: {timeLabel(settings.hour, settings.minute)}</p>
+          <div class="settings__chips settings__gap">
+            {REMINDER_TIMES.map(([hour, minute]) => {
+              const selected = settings.hour === hour && settings.minute === minute;
+              return (
+                <button
+                  key={`${hour}:${minute}`}
+                  type="button"
+                  class={selected ? 'filter-chip filter-chip--selected pressable' : 'filter-chip pressable'}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setCustomOpen(false);
+                    change({ hour, minute });
+                  }}
+                >
+                  {selected && <Icon name="check" size={18} />}
+                  {timeLabel(hour, minute)}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              class={!preset ? 'filter-chip filter-chip--selected pressable' : 'filter-chip pressable'}
+              aria-pressed={!preset}
+              onClick={() => {
+                if (timeInput.current) {
+                  openTimePicker(timeInput.current);
+                  return;
+                }
+                wantPicker.current = true;
+                setCustomOpen(true);
+              }}
+            >
+              {!preset && <Icon name="check" size={18} />}
+              Giờ khác…
+            </button>
+          </div>
+          {(customOpen || !preset) && (
+            <label class="settings__time">
+              <span class="t-body-large">Chọn giờ:</span>
+              <input
+                ref={timeInput}
+                type="time"
+                value={`${pad(settings.hour)}:${pad(settings.minute)}`}
+                onInput={(event) => {
+                  const [hour, minute] = event.currentTarget.value.split(':').map(Number);
+                  if (Number.isInteger(hour) && Number.isInteger(minute)) change({ hour, minute });
+                }}
+              />
+            </label>
+          )}
+          <button type="button" class="filled-button pressable settings__add" onClick={add}>
+            <Icon name="calendarMonth" size={18} />
+            <span>Thêm vào lịch</span>
+          </button>
+        </>
+      )}
+      {exported && <CalendarStatus settings={settings} exported={exported} />}
+    </SettingsCard>
+  );
+}
+
+function openTimePicker(input: HTMLInputElement): void {
+  input.focus();
+  try {
+    input.showPicker();
+  } catch {
+    // Trình duyệt không tự mở được bảng chọn giờ: ô giờ đã hiện, bác chạm vào đó.
+  }
+}
+
+/** Một lựa chọn có ô đánh dấu: chạm cả dòng để chọn, bỏ chọn. */
+function CheckRow({
+  title,
+  description,
+  checked,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      class={checked ? 'check-row check-row--on pressable' : 'check-row pressable'}
+      onClick={() => onChange(!checked)}
+    >
+      <span class="check-row__box" aria-hidden="true">
+        {checked && <Icon name="check" size={20} />}
+      </span>
+      <span class="check-row__text">
+        <span class="t-body-large">{title}</span>
+        <span class="t-body-medium settings__muted">{description}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Đã thêm vào lịch lúc nào, còn đúng với cách nhắc đang chọn không, và cách mở tệp lịch trên máy này. */
+function CalendarStatus({ settings, exported }: { settings: ReminderSettings; exported: CalendarExport }) {
+  const changed =
+    exported.settings.daily !== settings.daily ||
+    exported.settings.specialDays !== settings.specialDays ||
+    exported.settings.hour !== settings.hour ||
+    exported.settings.minute !== settings.minute;
+  const until = exported.until ? parseIsoDate(exported.until) : null;
+  // Lời nhắc ngày rằm, mùng 1 trong lịch còn chưa tới một tháng (hay đã hết): nhắc bác thêm tiếp.
+  const endingSoon = until !== null && isoDate(until) < isoDate(plusDays(today(), 30));
+  const status = changed
+    ? 'Bác vừa đổi cách nhắc. Bấm "Thêm vào lịch" lần nữa, rồi xoá lời nhắc cũ trong lịch kẻo bị nhắc hai lần.'
+    : endingSoon && until
+      ? `Lời nhắc ngày rằm, mùng 1 trong lịch chỉ có tới ngày ${pad(until.day)}/${pad(until.month)}/${until.year}. Bác bấm "Thêm vào lịch" để thêm tiếp nhé.`
+      : `Đã thêm vào lịch ngày ${dateLabel(exported.at)}.` +
+        (until ? ` Ngày rằm, mùng 1, ngày vía có tới tháng ${until.month}/${until.year}.` : '');
+  return (
+    <>
+      <p class={changed || endingSoon ? 'settings__note t-body-medium' : 't-body-medium settings__status'}>
+        {(changed || endingSoon) && <Icon name="info" size={18} />}
+        <span>{status}</span>
+      </p>
+      <p class="t-body-medium settings__muted settings__gap">{openCalendarHint()}</p>
+      <p class="t-body-medium settings__muted settings__gap">
+        Muốn đổi giờ hay thôi nhắc: xoá lời nhắc cũ trong lịch (chọn xoá mọi lần lặp lại), rồi thêm lại nếu cần.
+      </p>
+    </>
+  );
+}
+
+/** Cách mở tệp lịch vừa tải về, theo loại máy. */
+function openCalendarHint(): string {
+  const agent = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) {
+    return `Trên iPhone, iPad: Safari hỏi thì bấm "Tải về", rồi mở tệp ${CALENDAR_FILE_NAME} vừa tải và bấm "Thêm tất cả".`;
+  }
+  if (/Android/.test(agent)) {
+    return `Trên điện thoại Android: bấm "Mở" ở thông báo tải xong (hay tìm tệp ${CALENDAR_FILE_NAME} trong mục Tải xuống), rồi chọn Lịch để thêm.`;
+  }
+  return `Trên máy tính: mở tệp ${CALENDAR_FILE_NAME} vừa tải về bằng lịch của máy (như Outlook, Lịch), hoặc nhập vào Google Lịch (Cài đặt › Nhập và xuất).`;
+}
+
+/**
+ * Nghe khi không có mạng. Bên Android không có thẻ này: ExoPlayer tự cất phần audio đã phát. Trên web trang phải tải
+ * lại cả bài để cất, tốn thêm 4G, nên có ô để tắt, cho biết đang cất bao nhiêu và nút xoá cho đỡ chật máy.
+ */
+function OfflineAudioCard() {
+  const entries = cachedAudio.value;
+  const keep = keepListenedAudio.value;
+  const confirm = useOverlay('settings-clear-audio');
+  const count = Object.keys(entries).length;
+  const bytes = Object.values(entries).reduce((sum, entry) => sum + entry.bytes, 0);
+  const size = megabytes(bytes);
+  return (
+    <SettingsCard title="Nghe khi không có mạng">
+      <p class="t-body-medium settings__muted">
+        Bài nào bác nghe quá nửa phút thì được cất vào máy, lần sau nghe lại không cần mạng. Lần cất đầu tốn thêm dung
+        lượng mạng bằng cỡ bài đó. Cất tối đa {megabytes(MAX_CACHE_BYTES)} MB, đầy thì bài lâu không nghe nhất được xoá
+        bớt.
+      </p>
+      <CheckRow
+        title="Cất bài đã nghe vào máy"
+        description="Bỏ chọn nếu bác dùng 4G mà gói cước ít dung lượng."
+        checked={keep}
+        onChange={setKeepListenedAudio}
+      />
+      <p class="t-title-small settings__gap">{count > 0 ? `Đang cất ${count} bài, chừng ${size} MB.` : 'Chưa cất bài nào.'}</p>
+      {keep && !canPlayOffline() && (
+        <p class="t-body-medium settings__muted settings__gap">
+          Trang cần được mở một lần khi có mạng rồi mới cất bài được. Bác tải lại trang là xong.
+        </p>
+      )}
+      {keep && savesData() && (
+        <p class="t-body-medium settings__muted settings__gap">
+          Điện thoại đang bật tiết kiệm dữ liệu nên trang không cất bài.
+        </p>
+      )}
+      {count > 0 && (
+        <div class="settings__actions">
+          <button type="button" class="outlined-button pressable" onClick={confirm.show}>
+            <Icon name="deleteOutline" size={18} />
+            <span>Xoá các bài đã cất</span>
+          </button>
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirm.open}
+        title="Xoá các bài đã cất?"
+        confirmLabel="Xoá"
+        dismissLabel="Không xoá"
+        onDismiss={confirm.hide}
+        onConfirm={() => {
+          confirm.hide();
+          void clearAudioCache();
+        }}
+      >
+        {count} bài đã cất (chừng {size} MB) sẽ được xoá khỏi máy. Khi có mạng bác vẫn nghe được các bài đó như thường.
+      </ConfirmDialog>
+    </SettingsCard>
+  );
+}
+
+/** Số MB, làm tròn (chưa tới 1 MB thì ghi 1). */
+const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / (1024 * 1024)));
+
+/**
+ * Sao lưu ra tệp, lấy lại từ tệp. Bên Android điện thoại tự sao lưu vào tài khoản Google; bản web giữ mọi thứ trong
+ * trình duyệt, xoá dữ liệu trình duyệt hay đổi máy là mất, nên có hai nút này.
+ */
+function BackupCard() {
+  const confirm = useOverlay('settings-restore');
+  const input = useRef<HTMLInputElement>(null);
+  const [backup, setBackup] = useState<Backup | null>(null);
+  const [wrongFile, setWrongFile] = useState(false);
+  const last = dateLabel(lastBackupAt.value);
+  const save = () => {
+    downloadBackup();
+    setWrongFile(false);
+    showText('Đã tạo tệp sao lưu. Tệp thường nằm trong mục Tải xuống của máy, tên bắt đầu bằng "nghe-kinh-sao-luu".', true);
+  };
+  const pick = async (event: Event) => {
+    const field = event.currentTarget as HTMLInputElement;
+    const file = field.files?.[0];
+    // Xoá lựa chọn để chọn lại đúng tệp đó vẫn đọc lại.
+    field.value = '';
+    if (!file) return;
+    const read = await readBackup(file);
+    setWrongFile(read === null);
+    if (!read) return;
+    setBackup(read);
+    confirm.show();
+  };
+  const backupDate = backup ? dateLabel(backup.createdAt) : null;
+  return (
+    <SettingsCard title="Sao lưu dữ liệu">
+      <p class="t-body-medium settings__muted">
+        Bài đã lưu, chỗ nghe dở, chỗ tụng dở, lịch công phu, người tụng và cài đặt đều nằm trong trình duyệt này. Xoá
+        dữ liệu trình duyệt hay đổi điện thoại là mất. Bác thỉnh thoảng bấm "Sao lưu ra tệp" rồi cất tệp đó đi (gửi vào
+        Zalo hay email của mình); sang máy mới thì bấm "Lấy lại từ tệp".
+      </p>
+      <p class="t-title-small settings__gap">{last ? `Lần sao lưu gần nhất: ngày ${last}` : 'Chưa sao lưu lần nào.'}</p>
+      <div class="settings__actions">
+        <button type="button" class="filled-button pressable" onClick={save}>
+          <Icon name="download" size={18} />
+          <span>Sao lưu ra tệp</span>
+        </button>
+        <button type="button" class="outlined-button pressable" onClick={() => input.current?.click()}>
+          <Icon name="settingsBackupRestore" size={18} />
+          <span>Lấy lại từ tệp</span>
+        </button>
+      </div>
+      <input ref={input} type="file" accept="application/json,.json" hidden onChange={pick} />
+      {wrongFile && (
+        <p class="settings__note t-body-medium" role="alert">
+          <Icon name="info" size={18} />
+          <span>
+            Tệp này không phải tệp sao lưu của Nghe Kinh. Bác chọn tệp có tên bắt đầu bằng "nghe-kinh-sao-luu" nhé.
+          </span>
+        </p>
+      )}
+      <ConfirmDialog
+        open={confirm.open && backup !== null}
+        title="Lấy lại dữ liệu từ tệp?"
+        confirmLabel="Lấy lại"
+        dismissLabel="Không"
+        onDismiss={confirm.hide}
+        onConfirm={() => {
+          confirm.hide();
+          if (!backup) return;
+          restoreBackup(backup);
+          showText('Đã lấy lại dữ liệu từ tệp sao lưu.');
+        }}
+      >
+        Bài đã lưu, chỗ nghe dở, chỗ tụng dở, lịch công phu, người tụng và cài đặt đang có trên trình duyệt này sẽ được
+        thay bằng dữ liệu trong tệp{backupDate ? ` (sao lưu ngày ${backupDate})` : ''}.
+      </ConfirmDialog>
+    </SettingsCard>
+  );
+}
+
+/** Ngày của một giờ ISO, như "14/12/2026"; null khi không có hay sai. */
+function dateLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
 /**

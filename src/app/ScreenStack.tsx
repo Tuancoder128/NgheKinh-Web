@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { catalogIndex } from '../data/catalog';
+import { BiographyScreen } from '../ui/screens/BiographyScreen';
 import { CategoryScreen } from '../ui/screens/CategoryScreen';
 import { ChantScreen } from '../ui/screens/ChantScreen';
 import { HomeScreen } from '../ui/screens/HomeScreen';
@@ -7,6 +8,8 @@ import { LibraryScreen } from '../ui/screens/LibraryScreen';
 import { PrayerScreen } from '../ui/screens/PrayerScreen';
 import { SearchScreen } from '../ui/screens/SearchScreen';
 import { SettingsScreen } from '../ui/screens/SettingsScreen';
+import { SpotlightScreen } from '../ui/screens/SpotlightScreen';
+import { VideoScreen } from '../ui/screens/VideoScreen';
 import { screens, tabReselect, type Route, type ScreenEntry } from './nav';
 
 /**
@@ -80,6 +83,12 @@ function RouteView({ route, screenKey, active }: { route: Route; screenKey: numb
       return <PrayerScreen id={route.id} screenKey={screenKey} active={active} />;
     case 'chant':
       return <ChantScreen id={route.id} resume={route.resume ?? false} screenKey={screenKey} active={active} />;
+    case 'spotlight':
+      return <SpotlightScreen id={route.id} active={active} />;
+    case 'biography':
+      return <BiographyScreen id={route.id} />;
+    case 'videos':
+      return <VideoScreen id={route.id} active={active} />;
   }
 }
 
@@ -104,6 +113,18 @@ function titleOf(route: Route): string {
     case 'chant': {
       const title = catalogIndex.value?.chantById.get(route.id)?.title;
       return title ? `${title} · Nghe Kinh` : 'Tụng kinh · Nghe Kinh';
+    }
+    case 'spotlight': {
+      const title = catalogIndex.value?.spotlightById.get(route.id)?.title;
+      return title ? `${title} · Nghe Kinh` : 'Chuyên đề · Nghe Kinh';
+    }
+    case 'biography': {
+      const person = catalogIndex.value?.biography(route.id)?.person;
+      return person ? `${person.name} · Nghe Kinh` : 'Tiểu sử · Nghe Kinh';
+    }
+    case 'videos': {
+      const title = catalogIndex.value?.youtubePlaylist(route.id)?.playlist.title;
+      return title ? `${title} · Nghe Kinh` : 'Video · Nghe Kinh';
     }
   }
 }

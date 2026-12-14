@@ -1,5 +1,6 @@
 import { computed, signal, type Signal } from '@preact/signals';
 import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
+import { DEFAULT_REMINDER, type ReminderSettings } from '../domain/reminderCalendar';
 
 // Dữ liệu người nghe, lưu trong trình duyệt (localStorage), như DataStore bên Android (UserDataRepository.kt).
 // Mỗi khoá một giá trị JSON; mở nhiều thẻ cùng lúc thì thẻ này đổi, thẻ kia đọc lại ngay (sự kiện "storage").
@@ -82,8 +83,36 @@ function save<T>(target: Signal<T>, key: string, value: T): void {
 export const favorites = persisted('favorites', [] as string[], isStringArray);
 export const favoriteSet = computed(() => new Set(favorites.value));
 
-/** Bài đã nghe, mới nhất trước. */
+/** Bài đã nghe và video đã xem ("yt:<mã video>"), mới nhất trước. */
 export const recents = persisted('recents', [] as string[], isStringArray);
+
+/** Video YouTube đã xem: lưu kèm tên và kênh để hiện lại trong "Nghe gần đây" (RecentVideo bên Android). */
+export interface RecentVideo {
+  readonly id: string;
+  readonly title: string;
+  /** Kênh đăng video, hoặc tên vị thầy với playlist tự chọn. */
+  readonly channel: string | null;
+  readonly durationSec: number | null;
+}
+
+const isRecentVideos = (value: unknown): value is Record<string, RecentVideo> =>
+  isObject(value) &&
+  Object.values(value).every((video) => isObject(video) && typeof video.id === 'string' && typeof video.title === 'string');
+
+/** Tên, kênh của các video trong "Nghe gần đây", theo mã video. */
+export const recentVideos = persisted('recentVideos', {} as Record<string, RecentVideo>, isRecentVideos);
+
+const YOUTUBE_PREFIX = 'yt:';
+
+/** Mã một video trong "Nghe gần đây", để không lẫn với mã bài kinh (youTubeMediaId bên Android). */
+export function recentVideoKey(videoId: string): string {
+  return YOUTUBE_PREFIX + videoId;
+}
+
+/** Mã video YouTube của một mục "Nghe gần đây"; null khi đó là bài kinh. */
+export function videoIdOfRecent(key: string): string | null {
+  return key.startsWith(YOUTUBE_PREFIX) ? key.slice(YOUTUBE_PREFIX.length) : null;
+}
 
 /** Chỗ nghe dở của từng bài (mili giây), bài nghe gần nhất trước. */
 const positionList = persisted('positions', [] as [string, number][], isPositions);
@@ -213,11 +242,31 @@ export function toggleFavorite(trackId: string): void {
 
 /** Đưa bài lên đầu "Nghe gần đây". */
 export function addRecent(trackId: string): void {
-  save(recents, 'recents', [trackId, ...recents.peek().filter((id) => id !== trackId)].slice(0, MAX_RECENTS));
+  pushRecent(trackId, recentVideos.peek());
+}
+
+/** Đưa video vừa xem lên đầu "Nghe gần đây". */
+export function addRecentVideo(video: RecentVideo): void {
+  pushRecent(recentVideoKey(video.id), { ...recentVideos.peek(), [video.id]: video });
+}
+
+/** Đưa [key] lên đầu "Nghe gần đây" và bỏ bớt mục cũ, kể cả tên, kênh của video vừa rơi khỏi danh sách. */
+function pushRecent(key: string, videos: Record<string, RecentVideo>): void {
+  const list = [key, ...recents.peek().filter((id) => id !== key)].slice(0, MAX_RECENTS);
+  save(recents, 'recents', list);
+  const kept: Record<string, RecentVideo> = {};
+  for (const item of list) {
+    const videoId = videoIdOfRecent(item);
+    if (videoId && videos[videoId]) kept[videoId] = videos[videoId];
+  }
+  if (Object.keys(kept).length !== Object.keys(recentVideos.peek()).length || videos !== recentVideos.peek()) {
+    save(recentVideos, 'recentVideos', kept);
+  }
 }
 
 export function clearRecents(): void {
   save(recents, 'recents', []);
+  save(recentVideos, 'recentVideos', {});
 }
 
 /** Lưu vị trí nghe dở; bỏ lưu nếu mới nghe vài giây hoặc đã nghe gần hết. */
@@ -304,8 +353,73 @@ export function updatePrayerProfile(transform: (profile: PrayerProfile) => Praye
   });
 }
 
-// Thẻ khác của trình duyệt vừa ghi: đọc lại khoá đó.
+const isReminder = (value: unknown): value is ReminderSettings =>
+  isObject(value) &&
+  typeof value.daily === 'boolean' &&
+  typeof value.specialDays === 'boolean' &&
+  Number.isInteger(value.hour) &&
+  (value.hour as number) >= 0 &&
+  (value.hour as number) < 24 &&
+  Number.isInteger(value.minute) &&
+  (value.minute as number) >= 0 &&
+  (value.minute as number) < 60;
+
+/** Nhắc tụng kinh: những gì đưa vào lịch của điện thoại (thẻ "Nhắc tụng kinh" trong Cài đặt). */
+export const reminderSettings = persisted('reminder', DEFAULT_REMINDER, isReminder);
+
+export function setReminderSettings(settings: ReminderSettings): void {
+  save(reminderSettings, 'reminder', settings);
+}
+
+/** Lần thêm lời nhắc vào lịch gần nhất trên máy này; không đưa vào tệp sao lưu (máy mới chưa có lời nhắc). */
+export interface CalendarExport {
+  /** Lúc tạo tệp lịch (giờ ISO). */
+  readonly at: string;
+  readonly settings: ReminderSettings;
+  /** Ngày cuối có nhắc rằm, mùng 1, ngày vía ("2028-12-13"); null khi không nhắc những ngày đó. */
+  readonly until: string | null;
+}
+
+const isCalendarExport = (value: unknown): value is CalendarExport | null =>
+  value === null ||
+  (isObject(value) &&
+    typeof value.at === 'string' &&
+    isReminder(value.settings) &&
+    (value.until === null || typeof value.until === 'string'));
+
+export const calendarExport = persisted('reminderExport', null as CalendarExport | null, isCalendarExport);
+
+export function markCalendarExported(exported: CalendarExport): void {
+  save(calendarExport, 'reminderExport', exported);
+}
+
+/** Cất bài đã nghe vào máy để nghe khi không có mạng (bên Android luôn cất; trên web bác tắt được cho đỡ tốn 4G). */
+export const keepListenedAudio = persisted('keepAudio', true, (value): value is boolean => typeof value === 'boolean');
+
+export function setKeepListenedAudio(keep: boolean): void {
+  save(keepListenedAudio, 'keepAudio', keep);
+}
+
+/** Lần sao lưu ra tệp gần nhất (giờ ISO); không đưa vào tệp sao lưu. */
+export const lastBackupAt = persisted('lastBackup', null as string | null, (value): value is string | null =>
+  value === null || typeof value === 'string',
+);
+
+export function markBackedUp(): void {
+  save(lastBackupAt, 'lastBackup', new Date().toISOString());
+}
+
+/** Đọc lại mọi giá trị đã lưu (sau khi lấy lại dữ liệu từ tệp sao lưu). */
+export function reloadUserData(): void {
+  for (const item of stored) item.signal.value = item.load();
+}
+
+// Thẻ khác của trình duyệt vừa ghi: đọc lại khoá đó (event.key null là cả kho vừa bị xoá).
 window.addEventListener('storage', (event) => {
+  if (event.key === null) {
+    reloadUserData();
+    return;
+  }
   const entry = stored.find((item) => PREFIX + item.key === event.key);
   if (entry) entry.signal.value = entry.load();
 });

@@ -1,6 +1,7 @@
 import { batch, computed, signal } from '@preact/signals';
 import type { Track } from '../data/model';
 import * as userData from '../data/userData';
+import { audioSource } from './audioCache';
 
 // Trình phát kinh: một thẻ <audio> cho cả trang, làm giống PlaybackService + PlayerConnection bên Android
 // (Media3 ExoPlayer): hàng đợi, lặp lại, hẹn giờ tắt, lưu chỗ nghe dở, điều khiển trên màn hình khoá (mediaSession.ts).
@@ -127,7 +128,7 @@ function loadItem(index: number, startMs: number, autoplay: boolean): void {
     durationMs.value = (track.durationSec ?? 0) * 1000;
     loopIndex.value = 1;
   });
-  audio.src = track.audioUrl;
+  audio.src = audioSource(track);
   audio.defaultPlaybackRate = playbackSpeed.value;
   audio.playbackRate = playbackSpeed.value;
   audio.volume = 1;

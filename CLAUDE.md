@@ -41,10 +41,16 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 
 - Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).
 - Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`, `#/van-khan/<id>`,
-  `#/tung-kinh/<id>`). Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay
-  lại của điện thoại đóng đúng lớp trên cùng (`src/app/nav.ts`, `useOverlay`).
+  `#/tung-kinh/<id>`, `#/chuyen-de/<id>`, `#/tieu-su/<id>`, `#/video/<id>`; video đã xem là `#/video/yt:<mã video>`).
+  Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại
+  đóng đúng lớp trên cùng (`src/app/nav.ts`, `useOverlay`). `replace(route)` thay màn đang xem mà không thêm mục lịch
+  sử (nút "Đời trước" / "Đời kế tiếp" ở trang tiểu sử).
 - Trình phát: một thẻ `<audio>` cho cả trang (`src/player/engine.ts`), điều khiển trên màn hình khoá qua Media Session
-  (`src/player/mediaSession.ts`).
+  (`src/player/mediaSession.ts`). Bài đã cất để nghe khi không có mạng (`src/player/audioCache.ts`) mở bằng địa chỉ
+  `audio-offline/<mã bài>` cùng trang; `public/audio-sw.js` (sw.js nạp vào) trả bài từ Cache Storage, kể cả từng đoạn
+  khi tua. Chỉ có ở bản build: thử bằng `npm run preview`.
+- Video YouTube: trình phát chính thức của YouTube (IFrame API, `youtube-nocookie.com`), `src/player/youtube.ts` và
+  `src/ui/components/YouTubeEmbed.tsx`.
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được
@@ -54,7 +60,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
 - Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, chỗ tụng dở, lịch công phu, hồi hướng, người tụng, cài
-  đặt) ở `localStorage` (`src/data/userData.ts`).
+  đặt) ở `localStorage` (`src/data/userData.ts`). Sao lưu ra tệp lấy mọi khoá `nk.*` trừ những khoá của riêng máy (xem
+  `SKIPPED` trong `src/data/backup.ts`): thêm khoá mới là bộ nhớ đệm hay của riêng máy thì thêm vào đó.
 - Lời bài tụng chia dòng ở luồng nền (`src/reading/chantWorker.ts`, gọi qua `src/reading/chantLines.ts`); trình duyệt
   không chạy được luồng nền thì chia ngay trên trang. Số chữ, số phút của từng bài đếm một lần rồi lưu
   (`nk.chantLengths`), đếm lại mỗi lần build mới.
