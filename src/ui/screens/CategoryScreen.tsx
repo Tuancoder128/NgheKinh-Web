@@ -2,18 +2,22 @@ import { useMemo } from 'preact/hooks';
 import { playAndOpen } from '../../app/actions';
 import { back } from '../../app/nav';
 import { catalogIndex } from '../../data/catalog';
-import type { Category } from '../../data/model';
+import type { Category, Track } from '../../data/model';
 import { formatLength } from '../../domain/text';
 import { endColor, gradient } from '../colors';
 import { EmptyState, TrackRow } from '../components/Rows';
 import { Icon, TopicIcon } from '../Icon';
 import './Category.css';
 
-/** Một chủ đề (CategoryScreen.kt bên Android): thẻ đầu màu của chủ đề có nút "Phát tất cả", rồi các bài. */
-export function CategoryScreen({ id }: { id: string }) {
+/**
+ * Một chủ đề (CategoryScreen.kt bên Android): thẻ đầu màu của chủ đề có nút "Phát tất cả", rồi các bài. Mở từ đường
+ * dẫn người thân gửi ([sharedTrack]) thì trên cùng có thẻ bài được gửi.
+ */
+export function CategoryScreen({ id, sharedTrack = null }: { id: string; sharedTrack?: Track | null }) {
   const index = catalogIndex.value;
   const category = index?.categoryById.get(id);
   const tracks = useMemo(() => index?.tracksIn(id) ?? [], [index, id]);
+  const sharedIndex = sharedTrack ? tracks.findIndex((track) => track.id === sharedTrack.id) : -1;
   return (
     <>
       <header class="top-bar">
@@ -29,6 +33,9 @@ export function CategoryScreen({ id }: { id: string }) {
       ) : (
         <div class="screen-scroll">
           <div class="screen-content">
+            {sharedTrack && sharedIndex >= 0 && (
+              <SharedTrackCard track={sharedTrack} onPlay={() => playAndOpen(tracks, sharedIndex)} />
+            )}
             <CategoryHeader
               category={category}
               trackCount={tracks.length}
@@ -42,6 +49,42 @@ export function CategoryScreen({ id }: { id: string }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Bài người thân gửi qua đường dẫn (#/nghe/<mã bài>, chỉ có ở bản web): mở chủ đề của bài, thẻ bài ở trên cùng. */
+export function SharedTrackScreen({ id }: { id: string }) {
+  const track = catalogIndex.value?.trackById.get(id);
+  if (track) return <CategoryScreen id={track.categoryId} sharedTrack={track} />;
+  return (
+    <>
+      <header class="top-bar">
+        <button type="button" class="icon-button pressable" onClick={back} aria-label="Quay lại">
+          <Icon name="arrowBack" />
+        </button>
+        <h1 class="t-title-large top-bar__title clamp-1">Nghe Kinh</h1>
+      </header>
+      <EmptyState
+        title="Không tìm thấy bài này"
+        message="Có thể bài đã được đổi tên hay chuyển chỗ. Bác bấm nút quay lại để chọn bài khác nhé."
+      />
+    </>
+  );
+}
+
+/** Thẻ bài được gửi: tên bài, người tụng, độ dài, nút to "Nghe bài này" (trình duyệt chỉ cho phát tiếng khi bấm). */
+function SharedTrackCard({ track, onPlay }: { track: Track; onPlay: () => void }) {
+  const meta = [track.reciter, formatLength(track.durationSec)].filter(Boolean).join(' · ');
+  return (
+    <section class="shared-card" aria-label="Bài được gửi cho bác">
+      <p class="t-label-large shared-card__eyebrow">Bài được gửi cho bác</p>
+      <h2 class="t-title-large shared-card__title">{track.title}</h2>
+      {meta && <p class="t-body-large shared-card__meta">{meta}</p>}
+      <button type="button" class="filled-button pressable shared-card__play" onClick={onPlay}>
+        <Icon name="playArrow" />
+        Nghe bài này
+      </button>
+    </section>
   );
 }
 

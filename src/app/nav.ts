@@ -10,6 +10,8 @@ export type Route =
   | { readonly name: 'library' }
   | { readonly name: 'settings' }
   | { readonly name: 'category'; readonly id: string }
+  /** Một bài nghe người thân gửi (chỉ có ở bản web): chủ đề của bài, đầu trang có nút "Nghe bài này". */
+  | { readonly name: 'track'; readonly id: string }
   /** Đọc một bài văn khấn. */
   | { readonly name: 'prayer'; readonly id: string }
   /** Tụng một bài theo lời; [resume] thì tụng tiếp ngay chỗ dở, không hỏi (bấm "Tụng tiếp" ở Trang chủ). */
@@ -79,6 +81,8 @@ export function hashOf(route: Route): string {
       return '#/cai-dat';
     case 'category':
       return `#/chu-de/${encodeURIComponent(route.id)}`;
+    case 'track':
+      return `#/nghe/${encodeURIComponent(route.id)}`;
     case 'prayer':
       return `#/van-khan/${encodeURIComponent(route.id)}`;
     case 'chant':
@@ -99,6 +103,7 @@ function routeOf(hash: string): Route {
   if (first === 'cua-toi') return { name: 'library' };
   if (first === 'cai-dat') return { name: 'settings' };
   if (first === 'chu-de' && second) return { name: 'category', id: decodeURIComponent(second) };
+  if (first === 'nghe' && second) return { name: 'track', id: decodeURIComponent(second) };
   if (first === 'van-khan' && second) return { name: 'prayer', id: decodeURIComponent(second) };
   if (first === 'tung-kinh' && second) return { name: 'chant', id: decodeURIComponent(second) };
   if (first === 'chuyen-de' && second) return { name: 'spotlight', id: decodeURIComponent(second) };

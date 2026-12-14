@@ -55,3 +55,35 @@
   padding: 0 24px 0 16px;
   background: #fff;
 }
+
+/* Bài người thân gửi qua đường dẫn (chỉ có ở bản web): thẻ trên cùng, nút to "Nghe bài này". */
+.shared-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 8px 16px;
+  padding: 16px 20px 20px;
+  border-radius: var(--shape-large);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 4px 8px 3px rgba(0, 0, 0, 0.15);
+}
+
+.shared-card p,
+.shared-card h2 {
+  margin: 0;
+}
+
+.shared-card__eyebrow {
+  color: var(--primary);
+}
+
+.shared-card__play {
+  margin-top: 12px;
+  min-height: 56px;
+  padding: 0 28px 0 20px;
+  font-size: 1.125rem;
+}

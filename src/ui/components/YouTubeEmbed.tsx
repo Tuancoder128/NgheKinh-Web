@@ -15,9 +15,11 @@ export interface StartedVideo {
   readonly durationSec: number | null;
 }
 
-/** Điều khiển trình phát từ bên ngoài (bấm lại video đang mở trong danh sách thì phát tiếp). */
+/** Điều khiển trình phát từ bên ngoài (bấm một video trong danh sách). */
 export interface EmbedControl {
   play(): void;
+  /** Playlist trên YouTube: phát video thứ [index] (tính từ 0). */
+  playAt(index: number): void;
 }
 
 interface YouTubeEmbedProps {
@@ -31,20 +33,37 @@ interface YouTubeEmbedProps {
   onVideoStarted: (video: StartedVideo) => void;
   onEnded?: () => void;
   onPlayingChange?: (playing: boolean) => void;
+  /** Playlist trên YouTube: trình phát đã biết mã các video (tối đa 200 video đầu); [] khi playlist không có video. */
+  onPlaylist?: (videoIds: readonly string[]) => void;
+  /** Playlist trên YouTube: video đang mở là video thứ [index] (tính từ 0). */
+  onPlaylistIndex?: (index: number) => void;
 }
+
+/** Trình phát chưa cho biết các video của playlist thì hỏi lại mỗi nửa giây, chừng này lần (10 giây) rồi coi như rỗng. */
+const PLAYLIST_TRIES = 20;
 
 /**
  * Trình phát chính thức của YouTube đặt trong trang (YouTubePlaylistPlayer, YouTubeVideoPlayer bên Android). Theo quy
  * định của YouTube, video không phát nền: trang bị ẩn (tắt màn hình, sang việc khác) hay mở màn khác thì tạm dừng.
  */
-export function YouTubeEmbed({ playlistId, videoId, active, control, onVideoStarted, onEnded, onPlayingChange }: YouTubeEmbedProps) {
+export function YouTubeEmbed({
+  playlistId,
+  videoId,
+  active,
+  control,
+  onVideoStarted,
+  onEnded,
+  onPlayingChange,
+  onPlaylist,
+  onPlaylistIndex,
+}: YouTubeEmbedProps) {
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<YouTubePlayer | null>(null);
   const ready = useRef(false);
   /** Video đã nạp vào trình phát (playlist tự chọn). */
   const loaded = useRef<string | null>(null);
   const wanted = useLatest(videoId);
-  const callbacks = useLatest({ onVideoStarted, onEnded, onPlayingChange });
+  const callbacks = useLatest({ onVideoStarted, onEnded, onPlayingChange, onPlaylist, onPlaylistIndex });
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const online = isOnline.value;
@@ -53,7 +72,12 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, onVideoStar
     if (ready.current) player.current?.pauseVideo();
   };
 
-  if (control) control.current = { play: () => ready.current && player.current?.playVideo() };
+  if (control) {
+    control.current = {
+      play: () => ready.current && player.current?.playVideo(),
+      playAt: (index) => ready.current && player.current?.playVideoAt(index),
+    };
+  }
 
   useEffect(() => {
     const container = host.current;
@@ -64,6 +88,18 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, onVideoStar
     }
     let cancelled = false;
     let reported: string | null = null;
+    let playlistKnown = false;
+    let playlistTimer = 0;
+    // Playlist: báo mã các video khi trình phát biết (thường ngay lúc sẵn sàng); [giveUp] thì báo cả khi chưa có video.
+    const reportPlaylist = (target: YouTubePlayer, giveUp: boolean): boolean => {
+      if (!playlistId || playlistKnown) return true;
+      const ids = target.getPlaylist();
+      if (ids?.length || giveUp) {
+        playlistKnown = true;
+        callbacks.current.onPlaylist?.(ids ?? []);
+      }
+      return playlistKnown;
+    };
     // Trình phát của YouTube thay thẻ này bằng khung xem; Preact không quản thẻ này.
     const target = document.createElement('div');
     container.append(target);
@@ -91,8 +127,20 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, onVideoStar
                 loaded.current = id;
                 event.target.loadVideoById(id);
               }
+              if (!reportPlaylist(event.target, false)) {
+                let tries = 0;
+                playlistTimer = window.setInterval(() => {
+                  tries += 1;
+                  if (reportPlaylist(event.target, tries >= PLAYLIST_TRIES)) window.clearInterval(playlistTimer);
+                }, 500);
+              }
             },
             onStateChange: (event) => {
+              if (playlistId) {
+                reportPlaylist(event.target, false);
+                const index = event.target.getPlaylistIndex();
+                if (index >= 0) callbacks.current.onPlaylistIndex?.(index);
+              }
               const playing = event.data === PLAYER_STATE.PLAYING;
               callbacks.current.onPlayingChange?.(playing);
               if (playing) {
@@ -121,6 +169,7 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, onVideoStar
       });
     return () => {
       cancelled = true;
+      window.clearInterval(playlistTimer);
       ready.current = false;
       loaded.current = null;
       player.current?.destroy();

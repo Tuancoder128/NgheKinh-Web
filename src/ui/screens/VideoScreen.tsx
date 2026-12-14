@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back } from '../../app/nav';
 import { catalogIndex, type CatalogIndex } from '../../data/catalog';
 import { playlistDisplayCount, type YouTubePlaylist } from '../../data/model';
+import { isOnline } from '../../data/network';
 import { addRecentVideo, recentVideos, videoIdOfRecent } from '../../data/userData';
-import { youTubePlaylistUrl } from '../../player/youtube';
+import { fetchVideoInfo, MAX_EMBED_PLAYLIST, youTubePlaylistUrl, type VideoInfo } from '../../player/youtube';
 import { EmptyState } from '../components/Rows';
 import { VideoRow } from '../components/VideoRow';
 import { YouTubeEmbed, type EmbedControl, type StartedVideo } from '../components/YouTubeEmbed';
@@ -40,9 +42,9 @@ function findVideos(index: CatalogIndex | null, id: string): FoundVideos | null 
 }
 
 /**
- * Xem video YouTube (YouTubePlaylistScreen.kt bên Android, bản phát hành): trình phát chính thức của YouTube ở trên.
- * Playlist tự chọn (của một vị thầy, chủ đề gồm video, video nổi bật) có danh sách video bên dưới, bấm để đổi video, hết
- * video thì sang video kế. Playlist của kênh thì trình phát chạy cả playlist, kèm nút mở trên YouTube.
+ * Xem video YouTube (YouTubePlaylistScreen.kt bên Android, bản phát hành): trình phát chính thức của YouTube ở trên,
+ * danh sách video bên dưới, bấm để đổi video, hết video thì sang video kế. Playlist tự chọn (của một vị thầy, chủ đề gồm
+ * video, video nổi bật) lấy danh sách từ danh mục; playlist của kênh lấy từ trình phát, kèm nút mở trên YouTube.
  */
 export function VideoScreen({ id, active }: { id: string; active: boolean }) {
   const index = catalogIndex.value;
@@ -123,20 +125,42 @@ function CuratedVideos({ found, active }: { found: FoundVideos; active: boolean 
   );
 }
 
-/** Playlist của một kênh: trình phát chạy cả playlist; danh sách video xem ngay trong trình phát. */
+/**
+ * Playlist của một kênh: trình phát chạy cả playlist, hết video thì tự sang video kế. Bên dưới là danh sách video mà
+ * trình phát cho biết (tối đa 200 video đầu), bấm để xem video đó. Bản Android phát hành chỉ có trình phát; bản thử
+ * nghiệm (debug) có danh sách nhưng phát bằng trình phát riêng, trái điều khoản của YouTube.
+ */
 function ChannelPlaylist({ found, active }: { found: FoundVideos; active: boolean }) {
   const { ownerName, playlist } = found;
+  const [videoIds, setVideoIds] = useState<readonly string[] | null>(null);
+  const [current, setCurrent] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const control = useRef<EmbedControl | null>(null);
+  const list = useRef<HTMLDivElement>(null);
   const onStarted = (started: StartedVideo) => {
     // Chưa biết tên video (mạng chập chờn) thì thôi, không ghi video thiếu tên.
     if (!started.title) return;
     addRecentVideo({ id: started.id, title: started.title, channel: started.author ?? ownerName, durationSec: started.durationSec });
   };
+  // Trình phát chỉ cho biết 200 video đầu: playlist dài hơn thì chỉ cách xem phần còn lại.
+  const cut =
+    videoIds != null &&
+    videoIds.length >= MAX_EMBED_PLAYLIST &&
+    (playlist.videoCount == null || playlist.videoCount > videoIds.length);
   return (
     <div class="video-screen">
       <div class="video-screen__main">
-        <YouTubeEmbed playlistId={playlist.id} active={active} onVideoStarted={onStarted} />
+        <YouTubeEmbed
+          playlistId={playlist.id}
+          active={active}
+          control={control}
+          onVideoStarted={onStarted}
+          onPlaylist={setVideoIds}
+          onPlaylistIndex={setCurrent}
+          onPlayingChange={setPlaying}
+        />
       </div>
-      <div class="screen-scroll video-screen__side">
+      <div class="screen-scroll video-screen__side" ref={list}>
         <div class="video-screen__info">
           <PlaylistTitle ownerName={ownerName} playlist={playlist} />
           <NoteCard />
@@ -150,9 +174,93 @@ function ChannelPlaylist({ found, active }: { found: FoundVideos; active: boolea
             Mở trên YouTube
           </a>
         </div>
+        {videoIds?.map((videoId, i) => (
+          <ChannelVideoRow
+            key={`${i}:${videoId}`}
+            videoId={videoId}
+            position={i + 1}
+            scroller={list}
+            isCurrent={i === current}
+            isPlaying={playing}
+            onClick={() => (i === current ? control.current?.play() : control.current?.playAt(i))}
+          />
+        ))}
+        <ListNote videoIds={videoIds} cut={cut} />
       </div>
     </div>
   );
+}
+
+/** Một video của playlist kênh: tên hỏi YouTube khi dòng sắp cuộn tới; chưa biết tên thì ghi số thứ tự. */
+function ChannelVideoRow({
+  videoId,
+  position,
+  scroller,
+  isCurrent,
+  isPlaying,
+  onClick,
+}: {
+  videoId: string;
+  position: number;
+  scroller: RefObject<HTMLElement>;
+  isCurrent: boolean;
+  isPlaying: boolean;
+  onClick: () => void;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  const info = useVideoInfo(videoId, row, scroller);
+  return (
+    <div ref={row}>
+      <VideoRow
+        video={{ id: videoId, title: info?.title ?? `Video thứ ${position}`, channel: null, durationSec: null }}
+        isCurrent={isCurrent}
+        isPlaying={isPlaying}
+        onClick={onClick}
+      />
+    </div>
+  );
+}
+
+/** Tên video [videoId], hỏi YouTube khi dòng [row] sắp cuộn tới trong khung [scroller]; null khi chưa biết. */
+function useVideoInfo(videoId: string, row: RefObject<Element>, scroller: RefObject<Element>): VideoInfo | null {
+  const [info, setInfo] = useState<VideoInfo | null>(null);
+  const [near, setNear] = useState(false);
+  const online = isOnline.value;
+  useEffect(() => {
+    const element = row.current;
+    if (near || !element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+      },
+      { root: scroller.current, rootMargin: '600px 0px' },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [near]);
+  // Mất mạng lúc đang hỏi thì có mạng lại hỏi tiếp.
+  useEffect(() => {
+    if (!near || info || !online) return;
+    let cancelled = false;
+    void fetchVideoInfo(videoId).then((result) => {
+      if (!cancelled && result) setInfo(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [near, online]);
+  return info;
+}
+
+/** Dòng chữ cuối danh sách video của kênh: đang tải, playlist rỗng, hay chỉ hiện được 200 video đầu. */
+function ListNote({ videoIds, cut }: { videoIds: readonly string[] | null; cut: boolean }) {
+  let text: string | null = null;
+  if (videoIds == null) text = isOnline.value ? 'Đang tải danh sách video…' : null;
+  else if (videoIds.length === 0) text = 'Playlist này chưa có video.';
+  else if (cut) {
+    text = `Ở đây hiện ${MAX_EMBED_PLAYLIST} video đầu của danh sách. Muốn xem các video khác, bác bấm "Mở trên YouTube" nhé.`;
+  }
+  return text ? <p class="t-body-medium video-screen__note">{text}</p> : null;
 }
 
 function PlaylistTitle({ ownerName, playlist }: { ownerName: string; playlist: YouTubePlaylist }) {

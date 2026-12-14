@@ -41,7 +41,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 
 - Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).
 - Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`, `#/van-khan/<id>`,
-  `#/tung-kinh/<id>`, `#/chuyen-de/<id>`, `#/tieu-su/<id>`, `#/video/<id>`; video đã xem là `#/video/yt:<mã video>`).
+  `#/tung-kinh/<id>`, `#/chuyen-de/<id>`, `#/tieu-su/<id>`, `#/video/<id>`; video đã xem là `#/video/yt:<mã video>`;
+  bài nghe người thân gửi là `#/nghe/<mã bài>`).
   Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại
   đóng đúng lớp trên cùng (`src/app/nav.ts`, `useOverlay`). `replace(route)` thay màn đang xem mà không thêm mục lịch
   sử (nút "Đời trước" / "Đời kế tiếp" ở trang tiểu sử).
@@ -51,6 +52,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   khi tua. Chỉ có ở bản build: thử bằng `npm run preview`.
 - Video YouTube: trình phát chính thức của YouTube (IFrame API, `youtube-nocookie.com`), `src/player/youtube.ts` và
   `src/ui/components/YouTubeEmbed.tsx`.
+- Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng chia sẻ
+  của điện thoại, máy không có thì chép đường dẫn. Đường dẫn đã gửi đi nằm trong tin nhắn của người ta: không đổi địa
+  chỉ (hash) của các màn hay mã bài trong danh mục, nếu đổi thì vẫn phải mở được địa chỉ cũ.
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { back } from '../../app/nav';
+import { sharePrayer } from '../../app/share';
 import { catalogIndex } from '../../data/catalog';
 import type { Prayer } from '../../data/model';
 import {
@@ -218,6 +219,10 @@ function PrayerHeader({ prayer, showPromptHint }: { prayer: Prayer; showPromptHi
       <h2 class="prayer-header__heading">{prayer.heading ?? prayer.title}</h2>
       {place && <p class="t-title-medium prayer-header__place">{place}</p>}
       {prayer.meaning && <p class="t-body-large">{prayer.meaning}</p>}
+      <button type="button" class="tonal-button prayer-header__share pressable" onClick={() => sharePrayer(prayer)}>
+        <Icon name="share" size={18} />
+        <span class="t-label-large">Gửi cho người thân</span>
+      </button>
       <p class="t-body-large prayer-header__hint">
         Bấm “Tự chạy” để chữ tự chạy theo nhịp, hoặc “Câu tiếp” để tự sang từng câu. Thỉnh chuông sau mỗi câu “Nam
         mô…” và ba tiếng cuối bài.

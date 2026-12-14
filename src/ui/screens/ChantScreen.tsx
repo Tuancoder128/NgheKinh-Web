@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, openOverlay } from '../../app/nav';
+import { shareChant } from '../../app/share';
 import { catalogIndex } from '../../data/catalog';
 import type { Chant, Source } from '../../data/model';
 import {
@@ -547,15 +548,21 @@ function ChantHeader({
       {chant.subtitle && <p class="t-title-medium chant-header__subtitle">{chant.subtitle}</p>}
       {/* Giấy phép và ghi chú xin phép của bản dịch nằm ở mục Nguồn nội dung (tab Cài đặt); ở đây chỉ ghi nguồn. */}
       {source && <p class="t-body-small chant-header__source">Nguồn: {source.name}</p>}
-      <button
-        type="button"
-        class="tonal-button chant-header__favorite pressable"
-        aria-pressed={isFavorite}
-        onClick={onToggleFavorite}
-      >
-        <Icon name={isFavorite ? 'favorite' : 'favoriteBorder'} size={18} />
-        <span class="t-label-large">{isFavorite ? 'Đã lưu vào Của tôi' : 'Lưu vào Của tôi'}</span>
-      </button>
+      <div class="chant-header__actions">
+        <button
+          type="button"
+          class="tonal-button chant-header__action pressable"
+          aria-pressed={isFavorite}
+          onClick={onToggleFavorite}
+        >
+          <Icon name={isFavorite ? 'favorite' : 'favoriteBorder'} size={18} />
+          <span class="t-label-large">{isFavorite ? 'Đã lưu vào Của tôi' : 'Lưu vào Của tôi'}</span>
+        </button>
+        <button type="button" class="tonal-button chant-header__action pressable" onClick={() => shareChant(chant)}>
+          <Icon name="share" size={18} />
+          <span class="t-label-large">Gửi cho người thân</span>
+        </button>
+      </div>
       <p class="t-body-large chant-header__hint">
         {hasText
           ? 'Bấm “Tự chạy” để chữ tự chạy theo nhịp, hoặc “Câu tiếp” để tự sang từng câu.' +

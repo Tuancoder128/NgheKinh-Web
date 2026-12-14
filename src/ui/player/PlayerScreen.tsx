@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { closeOverlay, openOverlay, overlays } from '../../app/nav';
+import { shareTrack } from '../../app/share';
 import { catalogIndex, trackSubtitle } from '../../data/catalog';
 import type { Track } from '../../data/model';
 import { favoriteSet, toggleFavorite } from '../../data/userData';
@@ -132,7 +133,15 @@ function PlayerScreen({ track }: { track: Track }) {
         </div>
 
         <div class="player__title-row">
-          <span class="player__title-spacer" />
+          <button
+            type="button"
+            class="icon-button pressable player__share"
+            onClick={() => shareTrack(track)}
+            aria-label="Gửi bài này cho người thân"
+            title="Gửi bài này cho người thân"
+          >
+            <Icon name="share" />
+          </button>
           <div class="player__titles">
             <h1 class="t-headline-small player__title clamp-2">{track.title}</h1>
             {subtitle.trim() && <p class="t-body-large player__subtitle">{subtitle}</p>}

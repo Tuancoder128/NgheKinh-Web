@@ -51,6 +51,13 @@
   text-decoration: none;
 }
 
+/* Chữ cuối danh sách video của kênh (đang tải, playlist rỗng, chỉ hiện 200 video đầu). */
+.video-screen__note {
+  margin: 12px 16px 24px;
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+
 @media (min-width: 600px) and (min-aspect-ratio: 5 / 4) {
   .video-screen {
     flex-direction: row;

@@ -148,9 +148,10 @@
   margin-top: 16px;
 }
 
-.player__title-spacer {
+/* Nút gửi bài cho người thân (chỉ có ở bản web), cân với nút yêu thích bên phải. */
+.player__share {
   flex: none;
-  width: 48px;
+  color: rgba(244, 234, 208, 0.8);
 }
 
 .player__titles {

@@ -1,9 +1,16 @@
-// Trình phát chính thức của YouTube (IFrame Player API), như bản Android phát hành. Chỉ khai báo phần dùng tới.
+// Trình phát chính thức của YouTube (IFrame Player API), như bản Android phát hành, và tên video hỏi qua oEmbed. Chỉ khai
+// báo phần dùng tới.
 
 export interface YouTubePlayer {
   playVideo(): void;
   pauseVideo(): void;
   loadVideoById(videoId: string, startSeconds?: number): void;
+  /** Phát video thứ [index] (tính từ 0) của playlist đang nạp. */
+  playVideoAt(index: number): void;
+  /** Mã các video của playlist đang nạp, theo thứ tự; trình phát chỉ biết tối đa 200 video đầu (MAX_EMBED_PLAYLIST). */
+  getPlaylist(): string[] | null;
+  /** Vị trí (tính từ 0) của video đang mở trong playlist. */
+  getPlaylistIndex(): number;
   getPlayerState(): number;
   /** Có ở trình phát nhưng chưa ghi trong tài liệu của YouTube: mã, tên và kênh của video đang phát. */
   getVideoData?(): { video_id?: string; title?: string; author?: string };
@@ -79,4 +86,72 @@ export function loadYouTubeApi(): Promise<YouTubeApi> {
 /** Trang xem trên YouTube của một playlist. */
 export function youTubePlaylistUrl(playlistId: string): string {
   return `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`;
+}
+
+/** Trình phát của YouTube chỉ cho biết chừng này video đầu của một playlist. */
+export const MAX_EMBED_PLAYLIST = 200;
+
+/** Tên và kênh của một video (fetchYouTubeOEmbed bên Android). */
+export interface VideoInfo {
+  readonly title: string;
+  readonly author: string | null;
+}
+
+/** Mỗi lúc chỉ hỏi tên chừng này video, cho đỡ nghẽn khi mạng yếu. */
+const MAX_INFO_REQUESTS = 3;
+const INFO_TIMEOUT_MS = 15_000;
+const infoCache = new Map<string, Promise<VideoInfo | null>>();
+const infoQueue: (() => void)[] = [];
+let infoRequests = 0;
+
+/**
+ * Tên, kênh của video [videoId], hỏi YouTube qua oEmbed (cách chính thức, không cần khoá); null khi không hỏi được.
+ * Mỗi video chỉ hỏi một lần mỗi lần mở trang; hỏi hỏng (như mất mạng) thì lần gọi sau hỏi lại.
+ */
+export function fetchVideoInfo(videoId: string): Promise<VideoInfo | null> {
+  let request = infoCache.get(videoId);
+  if (!request) {
+    request = inTurn(() => requestVideoInfo(videoId));
+    infoCache.set(videoId, request);
+    void request.then((info) => {
+      if (!info) infoCache.delete(videoId);
+    });
+  }
+  return request;
+}
+
+/** Chạy [task] khi tới lượt: đang có đủ MAX_INFO_REQUESTS lần hỏi thì chờ một lần hỏi xong. */
+async function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  if (infoRequests < MAX_INFO_REQUESTS) infoRequests++;
+  else await new Promise<void>((resolve) => infoQueue.push(resolve));
+  try {
+    return await task();
+  } finally {
+    // Nhường lượt cho lần hỏi đang chờ; không còn ai chờ thì bớt một lần đang hỏi.
+    const next = infoQueue.shift();
+    if (next) next();
+    else infoRequests--;
+  }
+}
+
+async function requestVideoInfo(videoId: string): Promise<VideoInfo | null> {
+  const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), INFO_TIMEOUT_MS);
+  try {
+    const response = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl)}`, {
+      credentials: 'omit',
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { title?: unknown; author_name?: unknown } | null;
+    const title = typeof data?.title === 'string' ? data.title.trim() : '';
+    if (!title) return null;
+    const author = typeof data?.author_name === 'string' ? data.author_name.trim() : '';
+    return { title, author: author || null };
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }

@@ -36,6 +36,7 @@ import replay10 from '@material-design-icons/svg/round/replay_10.svg?raw';
 import schedule from '@material-design-icons/svg/round/schedule.svg?raw';
 import search from '@material-design-icons/svg/round/search.svg?raw';
 import settingsBackupRestore from '@material-design-icons/svg/round/settings_backup_restore.svg?raw';
+import share from '@material-design-icons/svg/round/share.svg?raw';
 import settings from '@material-design-icons/svg/round/settings.svg?raw';
 import skipNext from '@material-design-icons/svg/round/skip_next.svg?raw';
 import skipPrevious from '@material-design-icons/svg/round/skip_previous.svg?raw';
@@ -119,6 +120,7 @@ const MATERIAL = {
   search,
   settings,
   settingsBackupRestore,
+  share,
   skipNext,
   skipPrevious,
   speed,

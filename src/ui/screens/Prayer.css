@@ -23,6 +23,13 @@
   color: var(--primary);
 }
 
+/* Nút gửi bài cho người thân (chỉ có ở bản web). */
+.prayer-header__share {
+  margin-top: 8px;
+  min-height: 48px;
+  padding: 0 24px 0 16px;
+}
+
 .prayer-header__hint {
   margin-top: 4px !important;
   color: var(--on-surface-variant);

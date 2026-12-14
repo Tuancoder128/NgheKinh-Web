@@ -123,6 +123,9 @@ Khác bản Android:
 - Video: video nổi bật, chủ đề video, danh sách của hai kênh, danh sách tuyển chọn của các thầy. Phát bằng trình phát
   của YouTube; video phát thì tiếng kinh tạm dừng và ngược lại; rời màn video là video dừng. Video đã xem có trong
   "Nghe gần đây" ở Của tôi. Mất mạng thì báo và có nút "Thử lại".
+- Playlist của kênh (như "Kinh Nhật Tụng", 40 video xem được): dưới trình phát có danh sách video, bấm video nào thì
+  trình phát chuyển sang video đó và dòng đó được đánh dấu; tên video tải dần khi cuộn tới. "Tất cả video" (hơn 200
+  video) hiện 200 video đầu kèm lời chỉ sang "Mở trên YouTube". Đã thử ở khổ 375, 900 và 1440 px.
 - Cài đặt → "Nhắc tụng kinh": tạo tệp lịch có nhắc mỗi ngày và ngày rằm, mùng 1, ngày vía trong hai năm, kèm bài kinh
   hợp ngày (bấm là mở bài). Đã soát tệp: đúng chuẩn iCalendar, Tết 2027 và 2028, tháng Năm nhuận 2028 đúng ngày, ngày
   rằm không bị nhắc hai lần.
@@ -154,3 +157,29 @@ Khác bản Android:
 - Video: trình phát YouTube ở chế độ riêng tư (youtube-nocookie.com) và cho xem toàn màn hình. Video đã xem trong "Nghe
   gần đây" phát ngay trong trang (bản Android phát hành thì mở YouTube). Máy nằm ngang và rộng thì trình phát bên trái,
   danh sách bên phải. Ghi chú dưới tên danh sách dùng chữ cỡ vừa.
+- Playlist của kênh: bản Android phát hành chỉ có trình phát của YouTube chạy cả playlist, không có danh sách. Bản thử
+  nghiệm (debug, cài từ Android Studio) có danh sách mọi video nhưng phát bằng trình phát riêng (NewPipe), trái điều
+  khoản của YouTube nên không đưa vào bản phát hành. Bản web vẫn phát bằng trình phát của YouTube và có thêm danh sách
+  video do chính trình phát đó cho biết: tối đa 200 video đầu, không ghi độ dài video, tên video hỏi YouTube (oEmbed,
+  cách chính thức) khi cuộn tới.
+
+## Thêm ở bản web (bản Android, iOS chưa có)
+
+Gửi cho người thân: nút "Gửi cho người thân" ở đầu màn Tụng kinh và màn Văn khấn, nút hình chia sẻ cạnh tên bài trên
+màn Đang phát.
+
+- Trên điện thoại, nút mở bảng chia sẻ của máy để chọn Zalo, Messenger, tin nhắn… Lời gửi đi như "Cùng nghe Kinh Địa
+  Tạng – Phần 1/6 (Thầy Thích Thông Lai) trên Nghe Kinh", "Cùng tụng Kinh Dược Sư trên Nghe Kinh", kèm đường dẫn.
+- Máy không có bảng chia sẻ (như máy tính chạy Firefox) thì trang chép lời và đường dẫn, rồi báo "Đã chép đường dẫn
+  bài này. Bác mở Zalo, dán vào tin nhắn rồi gửi nhé."
+- Người nhận bấm đường dẫn là mở đúng bài tụng, bài văn khấn. Bài nghe có đường dẫn mới `#/nghe/<mã bài>`: mở chủ đề
+  của bài, trên cùng có thẻ "Bài được gửi cho bác" với nút to "Nghe bài này" (trình duyệt không cho tự phát tiếng khi
+  chưa bấm). Mã bài không còn trong danh mục thì báo "Không tìm thấy bài này".
+
+Đã thử trên trình duyệt (khổ 375, 900 và 1440 px; bảng chia sẻ và bộ nhớ chép được thay bằng bản ghi lại để xem lời
+gửi): cả ba nút, lời gửi và đường dẫn, cách chép khi không có bảng chia sẻ, mở đường dẫn bài nghe từ đầu, bấm "Nghe
+bài này", nút quay lại về Trang chủ, đường dẫn tới bài không có.
+
+Còn lại:
+
+- [ ] Thử trên điện thoại thật: gửi qua Zalo trên iPhone và Android, người nhận mở đường dẫn trong Zalo.
