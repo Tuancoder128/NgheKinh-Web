@@ -58,6 +58,7 @@ import addToHomeScreen from '@material-design-icons/svg/round/add_to_home_screen
 import iosShare from '@material-design-icons/svg/round/ios_share.svg?raw';
 import moreVert from '@material-design-icons/svg/round/more_vert.svg?raw';
 import openInBrowser from '@material-design-icons/svg/round/open_in_browser.svg?raw';
+import sms from '@material-design-icons/svg/round/sms.svg?raw';
 import infoOutlined from '@material-design-icons/svg/outlined/info.svg?raw';
 import dharmaWheel from '../assets/vectors/dharma-wheel.svg?raw';
 import incense from '../assets/vectors/incense.svg?raw';
@@ -131,6 +132,7 @@ const MATERIAL = {
   share,
   skipNext,
   skipPrevious,
+  sms,
   speed,
   stop,
   timer,

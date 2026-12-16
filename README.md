@@ -284,3 +284,19 @@ Claude không cho trang vào kín màn hình thật ("Permissions check failed")
 - [ ] Thử trên điện thoại Android (Chrome, Samsung Internet, trình duyệt của Xiaomi): mở bài tụng có kín màn hình không,
   vuốt thoát, nút quay lại của máy. iPhone chưa cho trang web hiện kín màn hình: chỉ khi thêm Nghe Kinh vào màn hình
   chính thì mới không còn thanh của Safari.
+
+## Gửi cho người thân qua Facebook, Zalo, tin nhắn
+
+Nút "Gửi cho người thân" (màn đang phát, tụng kinh, văn khấn) mở bảng gửi (`src/ui/components/ShareSheet.tsx`): Facebook
+(trang chia sẻ của Facebook, có cả trên máy tính), "Zalo, Messenger, tin nhắn…" (bảng chia sẻ của điện thoại), tin nhắn
+điện thoại (soạn sẵn lời và đường dẫn), chép đường dẫn. Đường dẫn gửi đi là trang xem trước của bài
+(`s/nghe/<mã>.html`, `s/tung-kinh/<mã>.html`, `s/van-khan/<mã>.html`), tạo lúc build (`scripts/sharePages.ts`): có thẻ
+Open Graph (tên bài, lời giới thiệu, ảnh `images/chia-se.jpg` 1200×630) để Facebook, Zalo, Messenger hiện khung xem
+trước đúng bài; người nhận bấm vào thì tự chuyển sang `#/…` của bài. Service worker không lưu sẵn và không chặn các
+trang này (`globIgnores`, `navigateFallbackDenylist`). Không đổi tên các trang này: đường dẫn đã nằm trong tin nhắn.
+
+Đã thử (bản build, khổ 375 px): bảng gửi từ màn đang phát và màn tụng, đường dẫn Facebook và tin nhắn, chép đường dẫn,
+mở trang xem trước khi service worker đang chạy (chuyển đúng bài), axe-core không báo lỗi. Còn lại:
+
+- [ ] Thử trên điện thoại thật: bấm Facebook (mở Facebook hay trang chia sẻ), bảng chia sẻ (Zalo, Messenger), tin nhắn;
+  xem khung xem trước bằng Facebook Sharing Debugger sau khi đưa lên.

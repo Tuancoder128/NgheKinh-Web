@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import packageJson from './package.json';
+import { sharePages } from './scripts/sharePages';
 
 // Bản web của Nghe Kinh: một trang (PWA) chạy được trên GitHub Pages ở thư mục con, nên mọi đường dẫn đều tương đối
 // ('./') và điều hướng bằng dấu # trong địa chỉ.
@@ -15,6 +16,8 @@ export default defineConfig({
   },
   server: { port: 5173 },
   plugins: [
+    // Thẻ xem trước khi gửi đường dẫn (Facebook, Zalo…), và trang xem trước s/… cho từng bài (scripts/sharePages.ts).
+    sharePages(),
     VitePWA({
       // Tự đăng ký trong main.tsx, để chỉ đăng ký ở bản build.
       injectRegister: false,
@@ -42,8 +45,12 @@ export default defineConfig({
         // Lưu sẵn cả trang, danh mục, lời kinh và ảnh để mở được khi không có mạng. Audio đã nghe thì trang tự cất
         // (src/player/audioCache.ts) và audio-sw.js trả bài từ máy.
         globPatterns: ['**/*.{js,css,html,svg,webp,woff2,json,txt}', 'icons/favicon-48.png'],
+        // Trang xem trước của từng bài (s/…): không lưu sẵn (cả trăm trang, chỉ người nhận đường dẫn mới mở), và mở
+        // thẳng từ mạng chứ không thay bằng khung trang chính, để trang đó tự chuyển sang đúng bài.
+        globIgnores: ['s/**'],
         importScripts: ['audio-sw.js'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/\/s\//],
         cleanupOutdatedCaches: true,
         // Bản mới dùng ngay khi tải xong, nhưng không tự tải lại trang: đang nghe kinh thì không bị ngắt.
         skipWaiting: true,

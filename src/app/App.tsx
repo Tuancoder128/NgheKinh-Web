@@ -6,6 +6,7 @@ import { BottomNavBar } from '../ui/components/BottomNavBar';
 import { MiniPlayer } from '../ui/components/MiniPlayer';
 import { NetworkBanner } from '../ui/components/NetworkBanner';
 import { ResumeToast } from '../ui/components/ResumeToast';
+import { ShareSheet } from '../ui/components/ShareSheet';
 import { SnackbarHost } from '../ui/components/Snackbar';
 import { BodhiLeaf } from '../ui/Icon';
 import { PlayerOverlay } from '../ui/player/PlayerScreen';
@@ -29,6 +30,8 @@ export function App() {
       <ScreenStack />
       <BottomChrome />
       <PlayerOverlay />
+      {/* Bảng "Gửi cho người thân": mở từ màn đang phát, màn tụng kinh, màn văn khấn (src/app/share.ts). */}
+      <ShareSheet />
       <SnackbarHost />
       <ResumeToast />
     </div>
