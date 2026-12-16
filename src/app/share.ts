@@ -67,14 +67,16 @@ export function smsUrl(request: ShareRequest): string {
 }
 
 /** Máy có bảng chia sẻ (Zalo, Messenger, tin nhắn…): điện thoại, máy tính bảng, vài trình duyệt trên máy tính. */
-export const canShareWithDevice = typeof navigator.share === 'function';
+export function canShareWithDevice(): boolean {
+  return typeof navigator.share === 'function';
+}
 
 /**
  * Mở bảng chia sẻ của máy. Gọi ngay khi bấm nút (chưa chờ gì): trình duyệt chỉ mở bảng khi người dùng vừa bấm. Trả về
  * true khi đã gửi; false khi bác đóng bảng mà chưa chọn, hay máy không mở được.
  */
 export async function shareWithDevice(request: ShareRequest): Promise<boolean> {
-  if (!canShareWithDevice) return false;
+  if (!canShareWithDevice()) return false;
   try {
     await navigator.share({ title: request.title, text: request.text, url: request.url });
     return true;

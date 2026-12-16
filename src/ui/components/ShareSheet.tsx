@@ -42,7 +42,7 @@ export function ShareSheet() {
             detail="Đăng lên trang của bác, hay gửi cho bạn bè trên Facebook"
             onClick={overlay.hide}
           />
-          {isPhone && canShareWithDevice && (
+          {isPhone && canShareWithDevice() && (
             <ShareOption
               badge={<IconBadge icon="share" tone="primary" />}
               title="Zalo, Messenger, tin nhắn…"

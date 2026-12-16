@@ -69,9 +69,14 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   khi tua. Chỉ có ở bản build: thử bằng `npm run preview`.
 - Video YouTube: trình phát chính thức của YouTube (IFrame API, `youtube-nocookie.com`), `src/player/youtube.ts` và
   `src/ui/components/YouTubeEmbed.tsx`.
-- Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng chia sẻ
-  của điện thoại, máy không có thì chép đường dẫn. Đường dẫn đã gửi đi nằm trong tin nhắn của người ta: không đổi địa
-  chỉ (hash) của các màn hay mã bài trong danh mục, nếu đổi thì vẫn phải mở được địa chỉ cũ.
+- Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng gửi
+  (`ShareSheet.tsx`): Facebook (`sharer.php`), bảng chia sẻ của điện thoại, tin nhắn (`sms:`), chép đường dẫn. Đường
+  dẫn gửi đi là trang xem trước của bài (`s/nghe/<mã>.html`, `s/tung-kinh/<mã>.html`, `s/van-khan/<mã>.html`), tạo
+  lúc build (`scripts/sharePages.ts`, có thẻ Open Graph và ảnh `public/images/chia-se.jpg`), rồi tự chuyển sang
+  `#/…`. Trang đặt ở chỗ khác GitHub Pages thì sửa `SITE_URL` trong `scripts/sharePages.ts`. Đường dẫn đã gửi đi nằm
+  trong tin nhắn của người ta: không đổi địa chỉ (hash) của các màn, tên tệp trang xem trước hay mã bài trong danh
+  mục; nếu đổi thì vẫn phải mở được địa chỉ cũ. Service worker không được lưu sẵn hay chặn thư mục `s/` (`globIgnores`,
+  `navigateFallbackDenylist` trong `vite.config.ts`).
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được

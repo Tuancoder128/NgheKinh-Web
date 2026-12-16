@@ -295,8 +295,11 @@ Open Graph (tên bài, lời giới thiệu, ảnh `images/chia-se.jpg` 1200×63
 trước đúng bài; người nhận bấm vào thì tự chuyển sang `#/…` của bài. Service worker không lưu sẵn và không chặn các
 trang này (`globIgnores`, `navigateFallbackDenylist`). Không đổi tên các trang này: đường dẫn đã nằm trong tin nhắn.
 
-Đã thử (bản build, khổ 375 px): bảng gửi từ màn đang phát và màn tụng, đường dẫn Facebook và tin nhắn, chép đường dẫn,
-mở trang xem trước khi service worker đang chạy (chuyển đúng bài), axe-core không báo lỗi. Còn lại:
+Đã thử (bản build, khổ 375 và 1440 px): bảng gửi từ màn đang phát và màn tụng, đường dẫn Facebook và tin nhắn, chép
+đường dẫn, mở trang xem trước khi service worker đang chạy (chuyển đúng bài), axe-core không báo lỗi. Máy tính chỉ có
+Facebook và chép đường dẫn. Dòng "Zalo, Messenger, tin nhắn…" thử bằng bảng chia sẻ giả lập (trình duyệt trong app
+Claude không có): đóng bảng của máy mà chưa chọn thì bảng gửi vẫn mở, gửi xong thì đóng, máy nhận đúng tên bài, lời gửi
+kèm và đường dẫn. Trên GitHub Pages, trang xem trước có đủ thẻ Open Graph, ảnh chia-se.jpg tải được. Còn lại:
 
 - [ ] Thử trên điện thoại thật: bấm Facebook (mở Facebook hay trang chia sẻ), bảng chia sẻ (Zalo, Messenger), tin nhắn;
   xem khung xem trước bằng Facebook Sharing Debugger sau khi đưa lên.
