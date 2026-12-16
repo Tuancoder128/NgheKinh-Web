@@ -267,3 +267,20 @@ axe-core không báo lỗi ở Trang chủ (tối, sáng) và trang chuyên đ�
 "Vừa rồi" thì tới thẻ thêm vào màn hình chính; chỉnh chữ ở Cài đặt thì thôi hỏi), hộp hỏi xoá (Esc, "Không xoá" không
 xoá gì), "Lặp hết", các chữ đã tăng cỡ không tràn; axe-core không báo lỗi ở Trang chủ có thẻ hỏi cỡ chữ, hộp hỏi xoá,
 trang chuyên đề, trang tiểu sử.
+
+## Màn đọc kín màn hình trên điện thoại
+
+Trên điện thoại, máy tính bảng, mở bài tụng hay văn khấn thì trang hiện kín màn hình (Fullscreen API, `navigationUI:
+'hide'`): ẩn thanh địa chỉ, thanh công cụ của trình duyệt và thanh điều hướng của máy, như bên Android lúc tụng
+(`useFullscreenWhileReading` trong `src/ui/reading/readingLifecycle.ts`). Rời màn đọc (nút ← hay mở màn khác) thì trở
+lại như cũ. Trình duyệt chỉ cho vào kín màn hình ngay sau một lần bấm: mở bài từ thẻ thì vào luôn; mở lại trang hay mở
+từ đường dẫn thì vào ở lần chạm đầu tiên trên màn đọc (trừ nút ←, kẻo màn hình chớp). Bác tự thoát (vuốt từ mép màn
+hình, nút quay lại của máy) thì thôi, tới lần mở bài sau mới vào lại. Máy tính thì không đổi.
+
+Đã thử: bằng lệnh kín màn hình giả lập trong trình duyệt (mở bài thì xin, rời màn thì thoát, bác tự thoát thì không xin
+lại, lần xin đầu bị từ chối thì chạm chữ mới xin, chạm nút ← thì không, máy tính thì không xin). Trình duyệt trong app
+Claude không cho trang vào kín màn hình thật ("Permissions check failed"), nên còn lại:
+
+- [ ] Thử trên điện thoại Android (Chrome, Samsung Internet, trình duyệt của Xiaomi): mở bài tụng có kín màn hình không,
+  vuốt thoát, nút quay lại của máy. iPhone chưa cho trang web hiện kín màn hình: chỉ khi thêm Nghe Kinh vào màn hình
+  chính thì mới không còn thanh của Safari.

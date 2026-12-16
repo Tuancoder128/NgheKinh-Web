@@ -43,6 +43,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `.bottom-chrome` thành `inert`, lớp bị che cũng `inert` (`useIsTopOverlay`), và đóng lớp phủ thì tiêu điểm về lại nút
   đã mở nó (`openers` trong `src/app/nav.ts`). Đừng tự trả tiêu điểm trong lớp phủ nữa.
 - Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn.
+- Màn đọc (bài tụng, văn khấn) hiện kín màn hình trên điện thoại (`useFullscreenWhileReading`). Nút rời màn đọc phải có
+  `data-no-fullscreen`, kẻo chạm vào là vào kín màn hình rồi thoát ngay.
 - Nút chỉ có icon phải có `aria-label`; nút bật / tắt giữ tên cố định và dùng `aria-pressed`. Dòng trong danh sách có
   `aria-label` riêng thì phải đọc đủ như mắt thấy (tên, người tụng, độ dài, trạng thái), không chỉ tên.
 - Hộp hỏi việc khó lấy lại (xoá, thay dữ liệu) thì truyền `destructive` cho `ConfirmDialog`: nút đồng ý đỏ son.
