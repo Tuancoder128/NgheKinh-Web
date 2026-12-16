@@ -232,8 +232,8 @@ export function InfoSheet({ overlayId, track }: { overlayId: string; track: Trac
         )}
         <h3 class="t-title-medium info-sheet__gap">Nguồn</h3>
         <p class="t-body-medium">{source?.name ?? 'Không rõ'}</p>
-        <p class="t-body-small info-sheet__muted">Giấy phép: {source?.license ?? 'chưa ghi rõ'}</p>
-        {source?.note && <p class="t-body-small info-sheet__note">{source.note}</p>}
+        <p class="t-body-medium info-sheet__muted">Giấy phép: {source?.license ?? 'chưa ghi rõ'}</p>
+        {source?.note && <p class="t-body-medium info-sheet__note">{source.note}</p>}
         <div class="info-sheet__links">
           {pageUrl && (
             <a class="text-button pressable" href={pageUrl} target="_blank" rel="noopener noreferrer">

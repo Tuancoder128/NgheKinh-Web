@@ -206,7 +206,7 @@ function SpotlightContent({ spotlight, pages, active }: SpotlightContentProps) {
         >
           <BodhiLeaf size={150} class="leaf-watermark" />
           <div class="spotlight-stage__head">
-            <p class="t-label-medium spotlight-stage__eyebrow">CHUYÊN ĐỀ · {pages.length} VỊ</p>
+            <p class="t-label-large spotlight-stage__eyebrow">CHUYÊN ĐỀ · {pages.length} VỊ</p>
             {spotlight.subtitle && <p class="t-body-medium spotlight-stage__subtitle">{spotlight.subtitle}</p>}
           </div>
           <PageTimeline pages={pages} selected={target} accent={endColor(spotlight.colors)} onSelect={scrollToPage} />
@@ -315,8 +315,8 @@ function PortraitPage({ page, tenureLabel, settled, onClick }: PortraitPageProps
         {person.photo && <PortraitPhoto photo={person.photo} />}
         <span class="spotlight-portrait__shade" />
         {page.teacher && (
-          <span class="t-label-medium listen-badge">
-            <Icon name="headphones" size={14} />
+          <span class="t-label-large listen-badge">
+            <Icon name="headphones" size={16} />
             Có bài giảng
           </span>
         )}
@@ -357,7 +357,7 @@ function PortraitPhoto({ photo }: { photo: Photo }) {
 /** Ghi nguồn ảnh theo giấy phép (tác giả, giấy phép); bấm để mở trang gốc của ảnh trên Wikimedia Commons. */
 export function PhotoCredit({ photo }: { photo: Photo }) {
   return (
-    <a class="photo-credit t-label-small" href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" title="Mở trang gốc của ảnh">
+    <a class="photo-credit t-label-medium" href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" title="Mở trang gốc của ảnh">
       <Icon name="photoCamera" size={14} />
       <span class="clamp-1">
         Ảnh: {photo.author} · {photo.license}

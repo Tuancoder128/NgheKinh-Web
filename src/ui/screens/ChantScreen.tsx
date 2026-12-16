@@ -547,7 +547,7 @@ function ChantHeader({
       <h2 class="chant-header__heading">{chant.heading ?? chant.title}</h2>
       {chant.subtitle && <p class="t-title-medium chant-header__subtitle">{chant.subtitle}</p>}
       {/* Giấy phép và ghi chú xin phép của bản dịch nằm ở mục Nguồn nội dung (tab Cài đặt); ở đây chỉ ghi nguồn. */}
-      {source && <p class="t-body-small chant-header__source">Nguồn: {source.name}</p>}
+      {source && <p class="t-body-medium chant-header__source">Nguồn: {source.name}</p>}
       <div class="chant-header__actions">
         <button
           type="button"

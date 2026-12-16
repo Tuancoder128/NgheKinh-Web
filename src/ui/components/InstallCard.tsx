@@ -3,7 +3,7 @@ import { inAppBrowser, installWay, isPhone, promptInstall, type InstallWay } fro
 import { showText } from '../../data/messages';
 import { dismissInstallHint, installHintDismissed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
-import './InstallCard.css';
+import './HintCard.css';
 
 /** Một bước bác tự làm trên máy: icon của nút cần bấm, rồi lời chỉ. */
 type Step = readonly [IconName, string];
@@ -55,35 +55,35 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const steps = STEPS[way] ?? [];
   return (
     <section
-      class={home ? 'install-card install-card--home' : 'settings-card install-card'}
+      class={home ? 'hint-card hint-card--home' : 'settings-card hint-card'}
       aria-labelledby={`${id}-title`}
     >
-      <div class="install-card__head">
-        <span class="install-card__badge" aria-hidden="true">
+      <div class="hint-card__head">
+        <span class="hint-card__badge" aria-hidden="true">
           <Icon name={way === 'inApp' ? 'openInBrowser' : 'addToHomeScreen'} size={26} />
         </span>
         <h2 id={`${id}-title`} class={home ? 't-title-large' : 't-title-medium'}>
           {title}
         </h2>
       </div>
-      <p class="t-body-large install-card__text">{text}</p>
+      <p class="t-body-large hint-card__text">{text}</p>
       {steps.length > 0 && (
-        <ol class="install-card__steps">
+        <ol class="hint-card__steps">
           {steps.map(([icon, step], index) => (
-            <li key={step} class="install-card__step">
-              <span class="install-card__number" aria-hidden="true">
+            <li key={step} class="hint-card__step">
+              <span class="hint-card__number" aria-hidden="true">
                 {index + 1}
               </span>
-              <Icon name={icon} size={24} class="install-card__step-icon" />
+              <Icon name={icon} size={24} class="hint-card__step-icon" />
               <span class="t-body-large">{step}</span>
             </li>
           ))}
         </ol>
       )}
       {(way === 'prompt' || home) && (
-        <div class="install-card__actions">
+        <div class="hint-card__actions">
           {way === 'prompt' && (
-            <button type="button" class="filled-button pressable install-card__add" onClick={() => void promptInstall()}>
+            <button type="button" class="filled-button pressable hint-card__add" onClick={() => void promptInstall()}>
               <Icon name="addToHomeScreen" size={20} />
               <span>Thêm vào màn hình chính</span>
             </button>

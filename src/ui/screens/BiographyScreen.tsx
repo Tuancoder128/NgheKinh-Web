@@ -52,7 +52,7 @@ export function BiographyScreen({ id }: { id: string }) {
                 <dl>
                   {found.person.facts.map((fact) => (
                     <div key={fact.label} class="bio-fact">
-                      <dt class="t-label-medium">{fact.label}</dt>
+                      <dt class="t-label-large">{fact.label}</dt>
                       <dd class="t-body-large">{fact.value}</dd>
                     </div>
                   ))}
@@ -78,7 +78,7 @@ export function BiographyScreen({ id }: { id: string }) {
             {found.person.references.length > 0 && (
               <section class="bio-references">
                 <h2 class="t-title-medium">Nguồn tham khảo</h2>
-                <p class="t-body-small bio-references__note">
+                <p class="t-body-medium bio-references__note">
                   Tiểu sử được tóm lược từ các nguồn dưới đây. Bấm để mở bài gốc.
                 </p>
                 {found.person.references.map((reference) => (
@@ -127,13 +127,13 @@ function NeighborCard({ label, person, alignEnd }: { label: string; person: Biog
       class={alignEnd ? 'bio-neighbor bio-neighbor--next pressable' : 'bio-neighbor pressable'}
       onClick={() => replace({ name: 'biography', id: person.id })}
     >
-      <span class="t-label-medium bio-neighbor__label">
+      <span class="t-label-large bio-neighbor__label">
         {!alignEnd && <Icon name="arrowBack" size={16} />}
         {label}
         {alignEnd && <Icon name="arrowForward" size={16} />}
       </span>
       <span class="t-title-small">{person.rank}</span>
-      <span class="t-body-small bio-neighbor__name">{person.name}</span>
+      <span class="t-body-medium bio-neighbor__name">{person.name}</span>
     </button>
   );
 }

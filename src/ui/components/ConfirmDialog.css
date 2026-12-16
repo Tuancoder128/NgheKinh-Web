@@ -53,6 +53,21 @@
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
   margin-top: 24px;
+}
+
+/* Hai nút to, chữ cỡ thường (16 px) cho người lớn tuổi dễ đọc, dễ bấm. */
+.dialog__button {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+/* Việc khó lấy lại (xoá, thay dữ liệu): nút đồng ý đỏ son, chữ trắng đậm, như nút "Dừng", "Đóng". */
+.dialog__button--danger {
+  background: var(--vermilion);
+  color: #fff;
+  font-weight: 600;
 }

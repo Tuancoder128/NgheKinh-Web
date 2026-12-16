@@ -168,7 +168,7 @@ export function SpotlightBanner({ spotlight, onClick }: { spotlight: Spotlight; 
   return (
     <button type="button" class="spotlight-banner pressable" style={{ background: gradient(spotlight.colors) }} onClick={onClick}>
       <BodhiLeaf size={150} class="spotlight-banner__leaf" />
-      <span class="spotlight-banner__eyebrow t-label-medium">CHUYÊN ĐỀ</span>
+      <span class="spotlight-banner__eyebrow t-label-large">CHUYÊN ĐỀ</span>
       <span class="t-headline-small spotlight-banner__title">{spotlight.title}</span>
       {spotlight.subtitle && <span class="t-body-medium spotlight-banner__subtitle">{spotlight.subtitle}</span>}
       <span class="spotlight-banner__foot">
@@ -210,7 +210,7 @@ export function YouTubeChannelHeader({ name }: { name: string }) {
   return (
     <div class="channel-header">
       <h2 class="t-title-large">{name}</h2>
-      <p class="t-body-small">Video YouTube · chỉ phát khi đang hiện trên màn hình</p>
+      <p class="t-body-medium">Video YouTube · chỉ phát khi đang hiện trên màn hình</p>
     </div>
   );
 }
@@ -262,8 +262,8 @@ function PlaylistCard({ playlist, onClick }: { playlist: YouTubePlaylist; onClic
         {playlist.thumbnailUrl && <HiddenOnError src={playlist.thumbnailUrl} />}
         <Icon name="playCircleFilled" size={44} class="playlist-card__play" />
         <span class="playlist-card__count">
-          <Icon name="videoLibrary" size={14} />
-          <span class="t-label-small">{count != null ? `${count} video` : 'Tất cả'}</span>
+          <Icon name="videoLibrary" size={16} />
+          <span class="t-label-large">{count != null ? `${count} video` : 'Tất cả'}</span>
         </span>
       </span>
       <span class="t-title-small clamp-2 playlist-card__title">{playlist.title}</span>

@@ -10,10 +10,10 @@ const VERSION = 1;
 
 /**
  * Không đưa vào tệp: số chữ từng bài tụng (đếm lại được); lần sao lưu, lần thêm lời nhắc vào lịch gần nhất, danh sách
- * bài đã cất để nghe khi không có mạng, thẻ thêm vào màn hình chính đã bấm "Để sau" (của riêng máy này: máy mới chưa có
- * lời nhắc trong lịch, chưa có bài cất, chưa có biểu tượng trên màn hình chính).
+ * bài đã cất để nghe khi không có mạng, thẻ thêm vào màn hình chính đã bấm "Để sau", thẻ hỏi cỡ chữ đã trả lời (của riêng
+ * máy này: máy mới chưa có lời nhắc trong lịch, chưa có bài cất, chưa có biểu tượng trên màn hình chính).
  */
-const SKIPPED = new Set(['chantLengths', 'lastBackup', 'reminderExport', 'audioCache', 'installHint']);
+const SKIPPED = new Set(['chantLengths', 'lastBackup', 'reminderExport', 'audioCache', 'installHint', 'textSizeHint']);
 
 /** Tệp sao lưu lớn hơn chừng này thì chắc chắn không phải tệp của Nghe Kinh. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;

@@ -132,7 +132,7 @@
 }
 
 .resume-toast__restart-label {
-  font: 500 0.6875rem/1rem var(--sans);
+  font: 500 0.75rem/1rem var(--sans);
   letter-spacing: 0.045em;
   color: rgba(244, 234, 208, 0.8);
 }

@@ -78,7 +78,7 @@ function DedicationCard({ textSize }: { textSize: number }) {
         {DEDICATION_VERSE}
       </p>
       <label class="field-input dedication__field">
-        <span class="t-body-small field-input__label">Hồi hướng cho</span>
+        <span class="t-body-medium field-input__label">Hồi hướng cho</span>
         <textarea
           class="field-input__box t-body-large"
           rows={1}

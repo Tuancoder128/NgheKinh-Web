@@ -194,7 +194,7 @@ Sau lần soát trợ năng (axe-core không báo lỗi nào, nhưng thử bằn
   Trang chủ đang bị che.
 - **Tiêu điểm khi chuyển màn:** mở màn mới (bài tụng, chủ đề, tiểu sử…) thì tiêu điểm tới tên màn (h1); đóng màn hay
   lớp phủ thì tiêu điểm về lại nút đã mở nó (`src/app/nav.ts`). Nút đó không còn (bài vừa nghe rời khỏi "Gợi ý cho
-  bạn") thì về thanh phát nhỏ. Đổi tab thì tiêu điểm ở lại nút tab.
+  bác") thì về thanh phát nhỏ. Đổi tab thì tiêu điểm ở lại nút tab.
 - **Nhãn đọc màn hình:** dòng bài đọc cả người tụng, độ dài, "đang nghe dở", "đang phát" (trước chỉ đọc tên bài, hai
   bài cùng tên của hai thầy nghe như nhau); nút tim là "Yêu thích: <tên bài>" kèm trạng thái bật / tắt; dòng video,
   danh sách bài đang phát cũng vậy. Hộp hỏi đọc cả tên hộp lẫn lời hỏi.
@@ -245,3 +245,25 @@ Còn lại:
 Đã thử trên trình duyệt (bản build, khổ 375 và 1440 px): thứ tự chủ đề, ô "Xem thêm" và tiêu điểm sau khi bấm, bốn ảnh
 tròn tải đủ ở 120 px; chuyên đề đi 0 → 1 → 2 → 3 → 0 rồi đứng yên, chạm vào phần ảnh ở giây thứ hai thì đứng yên hẳn;
 axe-core không báo lỗi ở Trang chủ (tối, sáng) và trang chuyên đề.
+
+Đợt sửa lặt vặt (chữ, nút cho người lớn tuổi). Khác bản Android, nếu muốn giống thì nên sửa cả ba bản:
+
+- **Hỏi cỡ chữ lần đầu mở trang:** thẻ "Chữ thế này bác đọc có rõ không?" ở Trang chủ, hai nút to "Nhỏ hơn" / "To hơn"
+  đổi chữ cả trang ngay, nút "Vừa rồi" để thôi hỏi. Chỉ hỏi người chưa từng chọn cỡ chữ; tự chỉnh chữ ở Cài đặt cũng
+  thôi hỏi. Trang chủ mỗi lúc chỉ một thẻ nhắc: đang mở trong Zalo… thì thẻ mở bằng trình duyệt trước, rồi tới hỏi cỡ
+  chữ, trả lời xong mới tới thẻ thêm vào màn hình chính (`src/ui/components/TextSizeHint.tsx`, `HintCard.css`).
+- **Hộp hỏi việc khó lấy lại** (xoá "Nghe gần đây", xoá bài đã cất, lấy lại dữ liệu từ tệp): nút "Không" có viền, nút
+  đồng ý đỏ son chữ trắng, cả hai cao 52 px, chữ 16 px. Bên Android là hai nút chữ giống hệt nhau.
+- **Chữ:** "Gợi ý cho bạn" thành "Gợi ý cho bác"; nút lặp ở màn đang phát ghi "Lặp hết" thay cho "Lặp DS" (chữ viết
+  tắt khó đoán).
+- **Chữ nhỏ 11–12 px lên 14 px** ở chỗ hay đọc: tên người tụng ở thanh phát nhỏ, số video trên thẻ playlist, dòng ghi
+  chú kênh YouTube, nhãn "CHUYÊN ĐỀ", "Có bài giảng", nguồn bài tụng, giấy phép trong bảng thông tin bài, trang tiểu
+  sử (nhãn thông tin, "Đời trước / Đời kế tiếp"), nhãn "Hồi hướng cho", độ dài video. Chữ "Từ đầu" ở thẻ "Nghe tiếp
+  từ…" và dòng ghi nguồn ảnh lên 12 px. Nhãn "Nghe tiếp từ 1:02:05" giữ 12 px: 13 px thì bài dài trên một tiếng tràn
+  khỏi thẻ (phải nằm một dòng). Tên người tụng ở thanh phát nhỏ vừa khít ở cỡ chữ "Vừa", từ cỡ "To" thì bị cắt "…" (trước
+  đây từ cỡ "Rất to").
+
+Đã thử trên trình duyệt (bản build, khổ 375 và 1440 px, tối và sáng): thẻ hỏi cỡ chữ ("To hơn" đổi cả trang lên 1,15,
+"Vừa rồi" thì tới thẻ thêm vào màn hình chính; chỉnh chữ ở Cài đặt thì thôi hỏi), hộp hỏi xoá (Esc, "Không xoá" không
+xoá gì), "Lặp hết", các chữ đã tăng cỡ không tràn; axe-core không báo lỗi ở Trang chủ có thẻ hỏi cỡ chữ, hộp hỏi xoá,
+trang chuyên đề, trang tiểu sử.

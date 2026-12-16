@@ -11,6 +11,15 @@ export type ThemeMode = 'SYSTEM' | 'LIGHT' | 'DARK';
 export const APP_TEXT_SIZES = { SMALL: 0.9, NORMAL: 1, LARGE: 1.15, LARGER: 1.3, LARGEST: 1.5 } as const;
 export type AppTextSize = keyof typeof APP_TEXT_SIZES;
 
+/** Tên từng nấc cỡ chữ, ở thẻ "Cỡ chữ" (Cài đặt) và thẻ hỏi cỡ chữ ở Trang chủ. */
+export const APP_TEXT_SIZE_LABELS: Record<AppTextSize, string> = {
+  SMALL: 'Nhỏ',
+  NORMAL: 'Vừa',
+  LARGE: 'To',
+  LARGER: 'Rất to',
+  LARGEST: 'To nhất',
+};
+
 const MAX_RECENTS = 30;
 const MAX_POSITIONS = 200;
 /** Mới nghe chưa tới chừng này thì không lưu chỗ nghe dở. */
@@ -407,6 +416,27 @@ export const lastBackupAt = persisted('lastBackup', null as string | null, (valu
 
 export function markBackedUp(): void {
   save(lastBackupAt, 'lastBackup', new Date().toISOString());
+}
+
+/**
+ * Lúc mở trang, bác đã từng chọn cỡ chữ chưa (có khoá "nk.textSize"). Người đã chọn rồi thì không hỏi cỡ chữ ở Trang chủ.
+ */
+export const textSizeChosenEarlier: boolean = (() => {
+  try {
+    return localStorage.getItem(PREFIX + 'textSize') != null;
+  } catch {
+    return false;
+  }
+})();
+
+/**
+ * Bác đã trả lời thẻ hỏi cỡ chữ ở Trang chủ (bấm "Vừa rồi"), hay đã tự chỉnh chữ ở Cài đặt (của riêng máy này, không
+ * đưa vào tệp sao lưu).
+ */
+export const textSizeHintDismissed = persisted('textSizeHint', false, (value): value is boolean => typeof value === 'boolean');
+
+export function dismissTextSizeHint(): void {
+  if (!textSizeHintDismissed.peek()) save(textSizeHintDismissed, 'textSizeHint', true);
 }
 
 /** Bác đã bấm "Để sau" ở thẻ thêm vào màn hình chính của Trang chủ (của riêng máy này, không đưa vào tệp sao lưu). */

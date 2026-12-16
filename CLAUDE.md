@@ -45,6 +45,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn.
 - Nút chỉ có icon phải có `aria-label`; nút bật / tắt giữ tên cố định và dùng `aria-pressed`. Dòng trong danh sách có
   `aria-label` riêng thì phải đọc đủ như mắt thấy (tên, người tụng, độ dài, trạng thái), không chỉ tên.
+- Hộp hỏi việc khó lấy lại (xoá, thay dữ liệu) thì truyền `destructive` cho `ConfirmDialog`: nút đồng ý đỏ son.
+- Thẻ nhắc ở Trang chủ (`HintCard.css`: hỏi cỡ chữ, thêm vào màn hình chính, mở bằng trình duyệt) mỗi lúc chỉ hiện một
+  thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng chồng thêm.
+- Chữ bác phải đọc (tên, nhãn, ghi chú) tối thiểu 14 px ở cỡ chữ "Vừa"; 12 px chỉ cho dòng ghi nguồn, giấy phép ảnh hay
+  nhãn bắt buộc nằm một dòng.
 - Thử bằng bàn phím (Tab, Esc) và axe-core trên bản build trước khi xong việc.
 
 ## Cách làm

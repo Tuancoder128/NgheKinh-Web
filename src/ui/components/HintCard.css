@@ -1,6 +1,6 @@
-/* Thẻ thêm Nghe Kinh vào màn hình chính. Ở Trang chủ: nền như thẻ Hôm nay, viền mảnh, trải hết bề ngang như các thẻ
-   khác; ở Cài đặt: dùng khung settings-card. */
-.install-card--home {
+/* Thẻ nhắc (chỉ có ở bản web): hỏi cỡ chữ lần đầu mở trang, thêm Nghe Kinh vào màn hình chính. Ở Trang chủ: nền như
+   thẻ Hôm nay, viền mảnh, trải hết bề ngang như các thẻ khác; ở Cài đặt: dùng khung settings-card. */
+.hint-card--home {
   margin: 12px 16px 6px;
   padding: 16px;
   border-radius: var(--shape-large);
@@ -8,19 +8,19 @@
   border: 1px solid var(--outline-variant);
 }
 
-.install-card h2,
-.install-card p,
-.install-card ol {
+.hint-card h2,
+.hint-card p,
+.hint-card ol {
   margin: 0;
 }
 
-.install-card__head {
+.hint-card__head {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.install-card__badge {
+.hint-card__badge {
   flex: none;
   display: flex;
   align-items: center;
@@ -30,14 +30,15 @@
   border-radius: 50%;
   background: var(--primary-container);
   color: var(--on-primary-container);
+  font: 600 1.25rem/1 var(--serif);
 }
 
-.install-card__text {
+.hint-card__text {
   margin-top: 10px !important;
   color: var(--on-surface-variant);
 }
 
-.install-card__steps {
+.hint-card__steps {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -46,13 +47,13 @@
   list-style: none;
 }
 
-.install-card__step {
+.hint-card__step {
   display: flex;
   align-items: flex-start;
   gap: 10px;
 }
 
-.install-card__number {
+.hint-card__number {
   flex: none;
   display: flex;
   align-items: center;
@@ -65,16 +66,43 @@
   font: 600 1rem/1 var(--sans);
 }
 
-.install-card__step-icon {
+.hint-card__step-icon {
   flex: none;
   margin-top: 3px;
   color: var(--primary);
 }
 
-.install-card__actions {
+.hint-card__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 16px;
+}
+
+/* Hỏi cỡ chữ: nấc đang chọn, rồi hai nút to "Nhỏ hơn" / "To hơn" chia đều bề ngang, rồi nút "Vừa rồi". */
+.hint-card__size {
+  margin-top: 12px !important;
+}
+
+.hint-card__sizes {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.hint-card__size-button {
+  flex: 1;
+  min-height: 56px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.hint-card__size-button:disabled {
+  opacity: 0.45;
+}
+
+.hint-card__done {
+  min-height: 52px;
+  font-size: 1rem;
 }

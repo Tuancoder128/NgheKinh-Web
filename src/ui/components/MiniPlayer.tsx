@@ -27,7 +27,7 @@ export function MiniPlayer() {
         <TrackArtwork category={category} size={46} corner={12} />
         <div class="mini-player__text">
           <span class="t-title-small mini-player__title">{track.title}</span>
-          <span class="t-body-small mini-player__subtitle">{trackSubtitle(track)}</span>
+          <span class="t-body-medium mini-player__subtitle">{trackSubtitle(track)}</span>
         </div>
         <button
           type="button"

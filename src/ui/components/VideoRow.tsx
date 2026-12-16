@@ -52,7 +52,7 @@ export function VideoRow({ video, isCurrent = false, isPlaying = false, showUplo
           </span>
         )}
         {video.durationSec != null && video.durationSec > 0 && (
-          <span class="t-label-medium video-row__duration">{formatClock(video.durationSec * 1000)}</span>
+          <span class="t-label-large video-row__duration">{formatClock(video.durationSec * 1000)}</span>
         )}
       </span>
       <span class="track-row__text">

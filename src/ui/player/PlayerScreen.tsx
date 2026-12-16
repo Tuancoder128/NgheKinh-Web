@@ -48,7 +48,8 @@ function loopLabel(mode: LoopMode): string {
     case 'off':
       return 'Lặp';
     case 'all':
-      return 'Lặp DS';
+      // Bên Android ghi "Lặp DS": chữ viết tắt người lớn tuổi khó đoán, nên ghi "Lặp hết" (lặp cả danh sách).
+      return 'Lặp hết';
     case 'one':
       return 'Lặp bài';
     case 'times':
@@ -88,7 +89,7 @@ export function PlayerOverlay() {
     }, 30);
     return () => {
       window.clearTimeout(timer);
-      // Đóng màn này mà nút đã mở nó không còn (như bài vừa nghe rời khỏi "Gợi ý cho bạn"): tiêu điểm về thanh phát nhỏ,
+      // Đóng màn này mà nút đã mở nó không còn (như bài vừa nghe rời khỏi "Gợi ý cho bác"): tiêu điểm về thanh phát nhỏ,
       // chỗ của bài đang phát, thay vì rơi về đầu trang. Tiêu điểm còn kẹt trên màn đang trượt xuống (đã "inert") cũng
       // là mất chỗ.
       window.setTimeout(() => {

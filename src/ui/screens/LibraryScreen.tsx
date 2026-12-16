@@ -156,6 +156,7 @@ export function LibraryScreen() {
         open={confirm.open}
         title="Xoá danh sách nghe gần đây?"
         confirmLabel="Xoá"
+        destructive
         dismissLabel="Không xoá"
         onDismiss={confirm.hide}
         onConfirm={() => {

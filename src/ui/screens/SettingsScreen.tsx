@@ -6,9 +6,11 @@ import { cachedAudio, canPlayOffline, clearAudioCache, MAX_CACHE_BYTES, savesDat
 import { catalogIndex } from '../../data/catalog';
 import type { Source, YouTubeChannel } from '../../data/model';
 import {
+  APP_TEXT_SIZE_LABELS,
   APP_TEXT_SIZES,
   appTextSize,
   calendarExport,
+  dismissTextSizeHint,
   keepListenedAudio,
   lastBackupAt,
   prayerProfile,
@@ -44,14 +46,6 @@ import { Icon } from '../Icon';
 import './Settings.css';
 
 const TEXT_SIZES = Object.keys(APP_TEXT_SIZES) as AppTextSize[];
-
-const TEXT_SIZE_LABELS: Record<AppTextSize, string> = {
-  SMALL: 'Nhỏ',
-  NORMAL: 'Vừa',
-  LARGE: 'To',
-  LARGER: 'Rất to',
-  LARGEST: 'To nhất',
-};
 
 const THEME_MODES: readonly [ThemeMode, string][] = [
   ['SYSTEM', 'Theo máy'],
@@ -488,6 +482,7 @@ function OfflineAudioCard() {
         open={confirm.open}
         title="Xoá các bài đã cất?"
         confirmLabel="Xoá"
+        destructive
         dismissLabel="Không xoá"
         onDismiss={confirm.hide}
         onConfirm={() => {
@@ -563,6 +558,7 @@ function BackupCard() {
         open={confirm.open && backup !== null}
         title="Lấy lại dữ liệu từ tệp?"
         confirmLabel="Lấy lại"
+        destructive
         dismissLabel="Không"
         onDismiss={confirm.hide}
         onConfirm={() => {
@@ -594,9 +590,14 @@ function dateLabel(iso: string | null): string | null {
 function TextSizeCard() {
   const size = appTextSize.value;
   const position = TEXT_SIZES.indexOf(size);
+  // Bác đã tự tìm tới đây chỉnh chữ: thẻ hỏi cỡ chữ ở Trang chủ (TextSizeHint) không cần hiện nữa.
+  const choose = (level: AppTextSize) => {
+    setAppTextSize(level);
+    dismissTextSizeHint();
+  };
   const step = (delta: number) => {
     const next = TEXT_SIZES[position + delta];
-    if (next) setAppTextSize(next);
+    if (next) choose(next);
   };
   return (
     <section class="text-size-card">
@@ -607,7 +608,7 @@ function TextSizeCard() {
         <div>
           <h2 class="t-headline-small">Cỡ chữ</h2>
           <p class="t-title-medium">
-            Đang chọn: <strong>{TEXT_SIZE_LABELS[size]}</strong>
+            Đang chọn: <strong>{APP_TEXT_SIZE_LABELS[size]}</strong>
           </p>
         </div>
       </div>
@@ -620,10 +621,10 @@ function TextSizeCard() {
               type="button"
               role="radio"
               aria-checked={selected}
-              aria-label={`Cỡ chữ ${TEXT_SIZE_LABELS[level]}`}
+              aria-label={`Cỡ chữ ${APP_TEXT_SIZE_LABELS[level]}`}
               class={selected ? 'text-size-level text-size-level--selected' : 'text-size-level'}
               style={{ fontSize: `${16 + 5 * i}px` }}
-              onClick={() => setAppTextSize(level)}
+              onClick={() => choose(level)}
             >
               A
             </button>

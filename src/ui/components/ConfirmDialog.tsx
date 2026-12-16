@@ -12,13 +12,27 @@ interface ConfirmDialogProps {
   dismissLabel: string;
   onConfirm: () => void;
   onDismiss: () => void;
+  /** Việc khó lấy lại (xoá, thay dữ liệu): nút đồng ý màu đỏ son, khác hẳn nút không đồng ý. */
+  destructive?: boolean;
 }
 
 /**
  * Hộp hỏi lại trước việc khó lấy lại được (AlertDialog bên Android), như xoá danh sách nghe gần đây. Mở hộp thì trình
  * đọc màn hình đọc cả tên hộp lẫn lời hỏi, trang phía sau "inert"; đóng hộp thì tiêu điểm về lại nút đã mở hộp (nav.ts).
+ *
+ * Hai nút to, khác hẳn nhau (bên Android là hai nút chữ giống nhau): "Không xoá" có viền, nút đồng ý nền đầy; việc khó
+ * lấy lại thì nút đồng ý đỏ son, như nút "Dừng", "Đóng", để người lớn tuổi không bấm nhầm.
  */
-export function ConfirmDialog({ open, title, children, confirmLabel, dismissLabel, onConfirm, onDismiss }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  open,
+  title,
+  children,
+  confirmLabel,
+  dismissLabel,
+  onConfirm,
+  onDismiss,
+  destructive = false,
+}: ConfirmDialogProps) {
   const { mounted, shown } = usePresence(open, 200);
   const top = useIsTopOverlay(open);
   const panel = useRef<HTMLDivElement>(null);
@@ -59,10 +73,14 @@ export function ConfirmDialog({ open, title, children, confirmLabel, dismissLabe
           {children}
         </div>
         <div class="dialog__buttons">
-          <button type="button" class="text-button pressable" onClick={onDismiss}>
+          <button type="button" class="outlined-button pressable dialog__button" onClick={onDismiss}>
             {dismissLabel}
           </button>
-          <button type="button" class="text-button pressable" onClick={onConfirm}>
+          <button
+            type="button"
+            class={`filled-button pressable dialog__button${destructive ? ' dialog__button--danger' : ''}`}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </button>
         </div>
