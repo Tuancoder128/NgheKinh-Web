@@ -59,12 +59,19 @@ function loopLabel(mode: LoopMode): string {
 /** 1 -> "1x", 1.25 -> "1.25x" (như bên Android, dấu chấm). */
 const speedLabel = (speed: number) => `${speed}x`;
 
-/** Màn đang phát trượt lên từ đáy, phủ cả trang; mở khi chạm thanh phát nhỏ hay chọn một bài. */
+/**
+ * Màn đang phát trượt lên từ đáy, phủ cả trang; mở khi chạm thanh phát nhỏ hay chọn một bài. Là một hộp thoại cho trình
+ * đọc màn hình: mở ra thì tiêu điểm tới tên bài, trang phía sau "inert"; đóng thì tiêu điểm về lại nút đã mở (nav.ts).
+ */
 export function PlayerOverlay() {
   const track = player.currentTrack.value;
-  const wanted = overlays.value.includes('player');
+  const list = overlays.value;
+  const wanted = list.includes('player');
   const open = wanted && track != null;
+  // Bảng kéo lên của màn này (lặp lại, hẹn giờ…) mở chồng lên: màn bị che, không bấm, không Tab tới được.
+  const covered = list[list.length - 1] !== 'player';
   const { mounted, shown } = usePresence(open, 320);
+  const layer = useRef<HTMLDivElement>(null);
   // Lúc trượt xuống mà bài vừa tắt thì vẫn vẽ bài cũ cho tới khi khuất hẳn.
   const lastTrack = useRef<Track | null>(track);
   if (track) lastTrack.current = track;
@@ -74,9 +81,35 @@ export function PlayerOverlay() {
     if (wanted && !track) closeOverlay('player');
   }, [wanted, track]);
 
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      layer.current?.querySelector<HTMLElement>('.player__title')?.focus({ preventScroll: true });
+    }, 30);
+    return () => {
+      window.clearTimeout(timer);
+      // Đóng màn này mà nút đã mở nó không còn (như bài vừa nghe rời khỏi "Gợi ý cho bạn"): tiêu điểm về thanh phát nhỏ,
+      // chỗ của bài đang phát, thay vì rơi về đầu trang. Tiêu điểm còn kẹt trên màn đang trượt xuống (đã "inert") cũng
+      // là mất chỗ.
+      window.setTimeout(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && active.isConnected && !active.closest('[inert]')) return;
+        document.querySelector<HTMLElement>('.mini-player__open')?.focus({ preventScroll: true });
+      }, 50);
+    };
+  }, [open]);
+
   if (!mounted || !lastTrack.current) return null;
   return (
-    <div class={shown ? 'player-layer player-layer--shown' : 'player-layer'} aria-hidden={!open} inert={!open}>
+    <div
+      ref={layer}
+      class={shown ? 'player-layer player-layer--shown' : 'player-layer'}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Đang phát"
+      aria-hidden={!open}
+      inert={!open || covered}
+    >
       <PlayerScreen track={lastTrack.current} />
     </div>
   );
@@ -143,7 +176,9 @@ function PlayerScreen({ track }: { track: Track }) {
             <Icon name="share" />
           </button>
           <div class="player__titles">
-            <h1 class="t-headline-small player__title clamp-2">{track.title}</h1>
+            <h1 class="t-headline-small player__title clamp-2" tabIndex={-1}>
+              {track.title}
+            </h1>
             {subtitle.trim() && <p class="t-body-large player__subtitle">{subtitle}</p>}
           </div>
           <button
@@ -151,7 +186,7 @@ function PlayerScreen({ track }: { track: Track }) {
             class="icon-button pressable player__favorite"
             style={{ color: isFavorite ? 'var(--player-gold)' : 'rgba(244, 234, 208, 0.8)' }}
             onClick={() => toggleFavorite(track.id)}
-            aria-label={isFavorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+            aria-label="Yêu thích"
             aria-pressed={isFavorite}
           >
             <Icon name={isFavorite ? 'favorite' : 'favoriteBorder'} />

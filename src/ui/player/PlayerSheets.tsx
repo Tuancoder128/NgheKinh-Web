@@ -175,7 +175,7 @@ export function QueueSheet({ overlayId, queue, currentIndex, isPlaying, onSelect
           return (
             <SheetCard
               highlighted={current}
-              label={current ? `${track.title}, đang phát` : track.title}
+              label={[track.title, track.reciter, duration, current ? 'đang phát' : null].filter(Boolean).join(', ')}
               onClick={() => {
                 if (!current) onSelect(index);
                 overlay.hide();

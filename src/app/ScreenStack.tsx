@@ -10,7 +10,13 @@ import { SearchScreen } from '../ui/screens/SearchScreen';
 import { SettingsScreen } from '../ui/screens/SettingsScreen';
 import { SpotlightScreen } from '../ui/screens/SpotlightScreen';
 import { VideoScreen } from '../ui/screens/VideoScreen';
-import { screens, tabReselect, type Route, type ScreenEntry } from './nav';
+import { overlays, screens, tabReselect, type Route, type ScreenEntry } from './nav';
+
+/** Màn của bốn tab ở thanh điều hướng: đổi tab thì tiêu điểm ở lại nút tab, không nhảy vào màn. */
+const TAB_ROUTES = new Set<Route['name']>(['home', 'search', 'library', 'settings']);
+
+/** Đã vẽ xong lần đầu: từ đây, màn nào mới mở thì đưa tiêu điểm tới tên màn (lúc mới mở trang thì không). */
+let appStarted = false;
 
 /**
  * Các màn hình đã mở, chồng lên nhau như back stack bên Android. Màn dưới vẫn giữ nguyên (chữ đang gõ, chỗ đang cuộn),
@@ -19,16 +25,34 @@ import { screens, tabReselect, type Route, type ScreenEntry } from './nav';
 export function ScreenStack() {
   const list = screens.value;
   const top = list[list.length - 1];
+  // Có lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) che lên thì các màn bên dưới không bấm, không Tab tới được, trình
+  // đọc màn hình cũng không đọc.
+  const covered = overlays.value.length > 0;
   useEffect(() => {
     document.title = top ? titleOf(top.route) : 'Nghe Kinh';
   }, [top]);
+  useEffect(() => {
+    appStarted = true;
+  }, []);
   return (
-    <main class="screens">
+    <main class="screens" inert={covered}>
       {list.map((entry) => (
         <ScreenFrame key={entry.key} entry={entry} active={entry === top} />
       ))}
     </main>
   );
+}
+
+/**
+ * Đưa tiêu điểm tới tên màn (thẻ h1), để trình đọc màn hình đọc ngay màn vừa mở và phím Tab đi tiếp từ đầu màn. Không
+ * cuộn trang; tên màn không phải nút nên không có viền tiêu điểm.
+ */
+function focusTitle(frame: HTMLElement | null): void {
+  if (!frame || frame.hidden || frame.closest('[inert]')) return;
+  const title = frame.querySelector<HTMLElement>('h1');
+  if (!title) return;
+  if (!title.hasAttribute('tabindex')) title.tabIndex = -1;
+  title.focus({ preventScroll: true });
 }
 
 function ScreenFrame({ entry, active }: { entry: ScreenEntry; active: boolean }) {
@@ -42,6 +66,14 @@ function ScreenFrame({ entry, active }: { entry: ScreenEntry; active: boolean })
     const element = scroller();
     if (element && element.scrollTop !== scrollTop.current) element.scrollTop = scrollTop.current;
   }, [active]);
+
+  // Mở màn mới (bài tụng, chủ đề, tiểu sử…): tiêu điểm tới tên màn. Quay lại màn cũ thì nav.ts trả tiêu điểm về nút đã
+  // bấm để mở màn vừa đóng.
+  useEffect(() => {
+    if (!active || !appStarted || TAB_ROUTES.has(entry.route.name)) return;
+    const timer = window.setTimeout(() => focusTitle(frame.current), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Bấm lại tab đang xem: cuộn về đầu.
   const reselect = tabReselect.value;

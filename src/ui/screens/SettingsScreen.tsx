@@ -38,6 +38,7 @@ import {
   type ProfileBlank,
 } from '../reading/PrayerFieldSheet';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { InstallCard } from '../components/InstallCard';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import './Settings.css';
@@ -70,7 +71,8 @@ const REMINDER_TIMES: readonly (readonly [number, number])[] = [
 
 /**
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
- * diện sáng / tối; nhắc tụng kinh (thêm vào lịch của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền
+ * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (thêm vào lịch của điện
+ * thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền
  * sẵn vào văn khấn); sao lưu dữ liệu; danh mục kinh; nguồn nội dung và bản quyền.
  */
 export function SettingsScreen() {
@@ -112,6 +114,7 @@ export function SettingsScreen() {
             })}
           </div>
         </SettingsCard>
+        <InstallCard place="settings" />
         <ReminderCard />
         <PrayerProfileCard />
         <OfflineAudioCard />
@@ -408,7 +411,9 @@ function CalendarStatus({ settings, exported }: { settings: ReminderSettings; ex
     ? 'Bác vừa đổi cách nhắc. Bấm "Thêm vào lịch" lần nữa, rồi xoá lời nhắc cũ trong lịch kẻo bị nhắc hai lần.'
     : endingSoon && until
       ? `Lời nhắc ngày rằm, mùng 1 trong lịch chỉ có tới ngày ${pad(until.day)}/${pad(until.month)}/${until.year}. Bác bấm "Thêm vào lịch" để thêm tiếp nhé.`
-      : `Đã thêm vào lịch ngày ${dateLabel(exported.at)}.` +
+      : // Trang chỉ tạo được tệp, không biết bác đã mở tệp và thêm vào lịch chưa: nói đúng việc đã làm, và nhắc việc còn
+        // lại, kẻo bác tưởng đã có nhắc mà lịch chưa có gì.
+        `Đã tạo tệp lịch ngày ${dateLabel(exported.at)}. Bác mở tệp đó và bấm thêm vào lịch thì điện thoại mới nhắc.` +
         (until ? ` Ngày rằm, mùng 1, ngày vía có tới tháng ${until.month}/${until.year}.` : '');
   return (
     <>

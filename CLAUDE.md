@@ -37,6 +37,16 @@ Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện te
 Mọi bảng kéo lên đều có nút đỏ "✕ Đóng" (`SheetHeader` / `SheetCloseButton` trong `src/ui/components/Sheet.tsx`), kể
 cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đóng, chạm nền mờ, kéo xuống, phím Esc và nút quay lại.
 
+## Trình đọc màn hình, bàn phím
+
+- Lớp phủ mới (bảng, hộp hỏi, màn phủ cả trang) phải mở bằng `useOverlay` / `openOverlay`: có lớp phủ thì `.screens`,
+  `.bottom-chrome` thành `inert`, lớp bị che cũng `inert` (`useIsTopOverlay`), và đóng lớp phủ thì tiêu điểm về lại nút
+  đã mở nó (`openers` trong `src/app/nav.ts`). Đừng tự trả tiêu điểm trong lớp phủ nữa.
+- Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn.
+- Nút chỉ có icon phải có `aria-label`; nút bật / tắt giữ tên cố định và dùng `aria-pressed`. Dòng trong danh sách có
+  `aria-label` riêng thì phải đọc đủ như mắt thấy (tên, người tụng, độ dài, trạng thái), không chỉ tên.
+- Thử bằng bàn phím (Tab, Esc) và axe-core trên bản build trước khi xong việc.
+
 ## Cách làm
 
 - Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).

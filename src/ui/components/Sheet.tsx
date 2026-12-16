@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef } from 'preact/hooks';
 import { Icon } from '../Icon';
-import { useLatest, usePresence } from '../hooks';
+import { useIsTopOverlay, useLatest, usePresence } from '../hooks';
 import './Sheet.css';
 
 interface SheetProps {
@@ -25,16 +25,19 @@ const EXIT_MS = 260;
 /**
  * Bảng kéo lên từ đáy (ModalBottomSheet bên Android): nền mờ phía sau, chạm nền mờ, bấm Esc, kéo thanh nắm xuống hay
  * bấm nút đỏ "Đóng" đều đóng bảng.
+ *
+ * Bảng mở thì trang phía sau "inert" (ScreenStack, BottomChrome, màn đang phát): phím Tab và ngón tay người dùng trình
+ * đọc màn hình không lọt xuống dưới. Đóng bảng thì tiêu điểm về lại nút đã mở bảng (nav.ts).
  */
 export function Sheet({ open, onClose, label, variant = 'app', style, children }: SheetProps) {
   const { mounted, shown } = usePresence(open, EXIT_MS);
+  const top = useIsTopOverlay(open);
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; pointerId: number } | null>(null);
   const latestClose = useLatest(onClose);
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
@@ -46,7 +49,6 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
     return () => {
       document.removeEventListener('keydown', onKey);
       window.clearTimeout(timer);
-      previous?.focus?.({ preventScroll: true });
     };
   }, [open]);
 
@@ -74,7 +76,7 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
   };
 
   return createPortal(
-    <div class={`sheet-layer${shown ? ' sheet-layer--shown' : ''}`} style={style}>
+    <div class={`sheet-layer${shown ? ' sheet-layer--shown' : ''}`} style={style} inert={!top}>
       <div class="sheet-scrim" onClick={onClose} />
       <div
         ref={panel}

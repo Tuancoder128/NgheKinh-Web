@@ -7,6 +7,7 @@ import { positions, recents } from '../../data/userData';
 import { greeting, todayLabel } from '../../domain/dates';
 import { today } from '../../domain/localDate';
 import { ChantCard, HighlightCard, PlaylistRow, PrayerCard, SpotlightBanner, YouTubeChannelHeader } from '../components/Cards';
+import { InstallCard } from '../components/InstallCard';
 import { CategoryCard, SectionHeader, TrackRow } from '../components/Rows';
 import { useNow } from '../hooks';
 import { TodayPanel } from './HomeToday';
@@ -14,7 +15,8 @@ import './Home.css';
 
 /**
  * Trang chủ (HomeScreen.kt bên Android): việc của hôm nay và kho kinh để chọn, từ trên xuống:
- * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở và công phu.
+ * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở và công phu; trên
+ *    điện thoại chưa có biểu tượng Nghe Kinh ở màn hình chính thì thêm thẻ chỉ cách thêm (chỉ có ở bản web).
  * 2. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
  * 3. Đọc và tụng theo lời: bài tụng, văn khấn.
  * 4. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
@@ -35,6 +37,7 @@ export function HomeScreen() {
       <div class="screen-content">
         <HomeHero />
         <TodayPanel index={index} />
+        <InstallCard place="home" />
         <SectionHeader title="Chủ đề" />
         <div class="h-scroll home__categories">
           {homeCategories(index).map((category) => (

@@ -1,0 +1,80 @@
+/* Thẻ thêm Nghe Kinh vào màn hình chính. Ở Trang chủ: nền như thẻ Hôm nay, viền mảnh, trải hết bề ngang như các thẻ
+   khác; ở Cài đặt: dùng khung settings-card. */
+.install-card--home {
+  margin: 12px 16px 6px;
+  padding: 16px;
+  border-radius: var(--shape-large);
+  background: var(--surface-low);
+  border: 1px solid var(--outline-variant);
+}
+
+.install-card h2,
+.install-card p,
+.install-card ol {
+  margin: 0;
+}
+
+.install-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.install-card__badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.install-card__text {
+  margin-top: 10px !important;
+  color: var(--on-surface-variant);
+}
+
+.install-card__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px !important;
+  padding: 0;
+  list-style: none;
+}
+
+.install-card__step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.install-card__number {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font: 600 1rem/1 var(--sans);
+}
+
+.install-card__step-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--primary);
+}
+
+.install-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}

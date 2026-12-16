@@ -167,6 +167,11 @@ img {
   outline-offset: 2px;
 }
 
+/* Tên màn (h1) nhận tiêu điểm khi mở màn mới, để trình đọc màn hình đọc: không phải chỗ bấm nên không vẽ viền. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;

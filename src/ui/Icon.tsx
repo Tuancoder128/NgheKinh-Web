@@ -54,6 +54,10 @@ import notificationsNone from '@material-design-icons/svg/round/notifications_no
 import notificationsOff from '@material-design-icons/svg/round/notifications_off.svg?raw';
 import stop from '@material-design-icons/svg/round/stop.svg?raw';
 import undo from '@material-design-icons/svg/round/undo.svg?raw';
+import addToHomeScreen from '@material-design-icons/svg/round/add_to_home_screen.svg?raw';
+import iosShare from '@material-design-icons/svg/round/ios_share.svg?raw';
+import moreVert from '@material-design-icons/svg/round/more_vert.svg?raw';
+import openInBrowser from '@material-design-icons/svg/round/open_in_browser.svg?raw';
 import infoOutlined from '@material-design-icons/svg/outlined/info.svg?raw';
 import dharmaWheel from '../assets/vectors/dharma-wheel.svg?raw';
 import incense from '../assets/vectors/incense.svg?raw';
@@ -73,6 +77,7 @@ import './Icon.css';
 const inner = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 
 const MATERIAL = {
+  addToHomeScreen,
   arrowBack,
   arrowDownward,
   arrowForward,
@@ -94,6 +99,7 @@ const MATERIAL = {
   home,
   info,
   infoOutlined,
+  iosShare,
   keyboard,
   keyboardArrowDown,
   keyboardArrowRight,
@@ -101,9 +107,11 @@ const MATERIAL = {
   list,
   menuBook,
   mic,
+  moreVert,
   notificationsActive,
   notificationsNone,
   notificationsOff,
+  openInBrowser,
   openInNew,
   pause,
   person,

@@ -40,6 +40,17 @@
       @keyframes splash-label { to { opacity: 1; } }
       #splash noscript { font: 16px/1.5 system-ui, sans-serif; color: #f4ece1; padding: 0 24px; text-align: center; }
       @media (prefers-reduced-motion: reduce) { #splash .leaf { animation: none; } }
+      /* Lời báo khi trang chưa mở được (trình duyệt cũ, lỗi, mạng quá chậm): chữ to, nút "Tải lại trang" to. */
+      #splash.helping .label { display: none; }
+      #splash .help {
+        display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 440px; padding: 0 24px;
+        text-align: center; font: 400 17px/1.5 system-ui, sans-serif; color: #f4ece1;
+      }
+      #splash .help p { margin: 0; }
+      #splash .help button {
+        min-height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: #e2be7a; color: #3b2a0c;
+        font: 600 17px/1.2 system-ui, sans-serif; cursor: pointer;
+      }
     </style>
   </head>
   <body>
@@ -51,6 +62,57 @@
         <noscript>Bác bật JavaScript trong trình duyệt để nghe kinh nhé.</noscript>
       </div>
     </div>
+    <script>
+      // Máy cũ, trình duyệt cũ: trang không chạy được thì màn chờ đứng mãi, bác không biết làm gì. Báo cho bác kèm nút
+      // tải lại: trình duyệt thiếu tính năng trang cần thì báo ngay; có lỗi lúc mở mà vài giây sau trang vẫn chưa mở thì
+      // báo lỗi; quá 20 giây chưa mở (mạng yếu) thì báo chậm. Trang mở xong thì màn chờ (cả lời báo) tự mất.
+      (function () {
+        var shown = false;
+        var texts = {
+          old: 'Trình duyệt trên máy này cũ quá nên chưa mở được Nghe Kinh. Bác cập nhật Chrome (hoặc Safari) lên bản mới rồi mở lại nhé.',
+          error: 'Chưa mở được Nghe Kinh. Bác bấm “Tải lại trang”; vẫn không được thì cập nhật Chrome (hoặc Safari) lên bản mới rồi mở lại nhé.',
+          slow: 'Nghe Kinh đang mở chậm. Mạng yếu thì bác chờ thêm chút, hoặc bấm “Tải lại trang”.'
+        };
+        function help(kind) {
+          var splash = document.getElementById('splash');
+          if (!splash || shown) return;
+          shown = true;
+          var box = document.createElement('div');
+          box.className = 'help';
+          box.setAttribute('role', 'alert');
+          var text = document.createElement('p');
+          text.textContent = texts[kind];
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = 'Tải lại trang';
+          button.onclick = function () {
+            location.reload();
+          };
+          box.appendChild(text);
+          box.appendChild(button);
+          splash.className += ' helping';
+          splash.querySelector('.content').appendChild(box);
+        }
+        window.nkSplashHelp = help;
+        // Array.prototype.at có từ Chrome 92, Safari 15.4: thiếu là trình duyệt quá cũ với bản build (es2022).
+        if (typeof Array.prototype.at !== 'function') {
+          help('old');
+          return;
+        }
+        window.addEventListener('error', function (event) {
+          if (/ResizeObserver/.test(event.message || '')) return;
+          setTimeout(function () {
+            help('error');
+          }, 4000);
+        });
+        setTimeout(function () {
+          help('slow');
+        }, 20000);
+      })();
+    </script>
+    <script nomodule>
+      window.nkSplashHelp && window.nkSplashHelp('old');
+    </script>
     <div id="app"></div>
     <script type="module" src="./src/main.tsx"></script>
   </body>

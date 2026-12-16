@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { youTubeThumbnailUrl } from '../../data/model';
-import { formatClock } from '../../domain/text';
+import { formatClock, formatLength } from '../../domain/text';
 import { PlayingBars } from './Artwork';
 import { ListItemCard } from './Rows';
 
@@ -25,8 +25,17 @@ interface VideoRowProps {
 /** Một video YouTube (YouTubeVideoRow bên Android): ảnh 16:9 kèm độ dài ở góc, tên video, kênh đăng. */
 export function VideoRow({ video, isCurrent = false, isPlaying = false, showUploader = false, onClick }: VideoRowProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
+  // Trình đọc màn hình đọc đủ như mắt thấy: tên, kênh (khi có hiện), độ dài, video nào đang mở.
+  const spoken = [
+    video.title,
+    showUploader ? video.channel : null,
+    formatLength(video.durationSec),
+    isCurrent ? (isPlaying ? 'đang phát' : 'đang mở') : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
-    <ListItemCard onClick={onClick} label={video.title}>
+    <ListItemCard onClick={onClick} label={spoken}>
       <span class="video-row__thumb">
         {!thumbFailed && (
           <img

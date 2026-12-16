@@ -114,6 +114,26 @@ function routeOf(hash: string): Route {
 
 const screenEntry = (route: Route): ScreenEntry => ({ kind: 'screen', key: nextKey++, route });
 
+/**
+ * Nút đang có tiêu điểm lúc mở mỗi mục (màn hình, lớp phủ): đóng mục đó thì tiêu điểm về lại nút này, để người dùng bàn
+ * phím, trình đọc màn hình đi tiếp từ chỗ cũ chứ không bị đưa về đầu trang. Chỉ nhớ trong lần mở trang này.
+ */
+const openers = new WeakMap<Entry, HTMLElement>();
+
+function rememberOpener(entry: Entry): void {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body) openers.set(entry, active);
+}
+
+/** Trả tiêu điểm về [element] khi trang đã vẽ lại xong (lớp phủ đã đóng, màn bên dưới đã hiện và bấm được). */
+function restoreFocus(element: HTMLElement | undefined): void {
+  if (!element) return;
+  window.setTimeout(() => {
+    if (!element.isConnected || element.closest('[inert]') || element.getClientRects().length === 0) return;
+    element.focus({ preventScroll: true });
+  }, 0);
+}
+
 function persist(): void {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ entries: entries.value, nextKey }));
@@ -143,6 +163,7 @@ function go(delta: number, then: (() => void) | null = null): void {
 }
 
 function push(entry: Entry, url?: string): void {
+  rememberOpener(entry);
   const next = depth.value + 1;
   entries.value = [...entries.value.slice(0, next), entry];
   depth.value = next;
@@ -164,7 +185,11 @@ export function replace(route: Route): void {
   if (navigating) return;
   const top = entries.value[depth.value];
   if (top?.kind !== 'screen') return;
-  entries.value = [...entries.value.slice(0, depth.value), screenEntry(route)];
+  const entry = screenEntry(route);
+  // Màn thay vào nằm đúng chỗ màn cũ: quay lại thì tiêu điểm về nút đã mở màn cũ (như ảnh một vị ở trang chuyên đề).
+  const opener = openers.get(top);
+  if (opener) openers.set(entry, opener);
+  entries.value = [...entries.value.slice(0, depth.value), entry];
   history.replaceState({ nk: depth.value }, '', hashOf(route));
   persist();
 }
@@ -228,6 +253,8 @@ function onPopState(event: PopStateEvent): void {
     entries.value = filled;
   }
   const forward = target > depth.value;
+  // Mục thấp nhất vừa đóng: tiêu điểm về lại nút đã mở nó.
+  const closed = target < depth.value ? entries.value[target + 1] : undefined;
   depth.value = target;
   persist();
   if (forward && entries.value[target].kind === 'overlay') {
@@ -237,7 +264,9 @@ function onPopState(event: PopStateEvent): void {
   }
   const then = afterPop;
   afterPop = null;
-  then?.();
+  // Quay lại để làm tiếp việc khác (như đổi tab): tiêu điểm để việc đó lo, không trả về nút cũ.
+  if (then) then();
+  else if (closed) restoreFocus(openers.get(closed));
 }
 
 /** Đọc lại các màn hình đã mở (tải lại trang), hay mở thẳng màn hình theo địa chỉ (liên kết chia sẻ). */

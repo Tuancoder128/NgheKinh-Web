@@ -71,6 +71,18 @@ export function useOverlay(id: string): { open: boolean; show: () => void; hide:
   };
 }
 
+/**
+ * Lớp phủ đang mở này có nằm trên cùng không. Lúc mở, nhớ số lớp phủ đang mở (gồm cả lớp này); có lớp khác mở chồng lên
+ * thì số đó tăng và lớp này bị che: đặt nó "inert" (không bấm, không Tab tới, trình đọc màn hình không đọc).
+ */
+export function useIsTopOverlay(open: boolean): boolean {
+  const depthWhenOpened = useRef(0);
+  const count = overlays.value.length;
+  if (!open) depthWhenOpened.current = 0;
+  else if (depthWhenOpened.current === 0) depthWhenOpened.current = count;
+  return open && count <= depthWhenOpened.current;
+}
+
 /** Hàm gọi lại mới nhất, dùng trong hiệu ứng chỉ chạy một lần mà không giữ hàm cũ. */
 export function useLatest<T>(value: T): { readonly current: T } {
   const ref = useRef(value);

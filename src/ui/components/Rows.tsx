@@ -46,17 +46,30 @@ export function TrackRow({ track, onClick, onToggleFavorite }: TrackRowProps) {
   const playing = useComputed(() => isCurrent.value && isPlaying.value);
   const favorite = useComputed(() => favoriteSet.value.has(track.id));
   const resumeMs = useComputed(() => positions.value.get(track.id) ?? 0);
-  const meta = [track.reciter, formatLength(track.durationSec)].filter(Boolean).join(' · ');
+  const length = formatLength(track.durationSec);
+  const meta = [track.reciter, length].filter(Boolean).join(' · ');
+  // Trình đọc màn hình đọc đủ như mắt thấy: hai bài cùng tên của hai thầy khác nhau thì nghe ra khác nhau.
+  const spoken = [
+    track.title,
+    track.reciter,
+    length,
+    resumeMs.value > 0 ? `đang nghe dở, tới ${formatClock(resumeMs.value)}` : null,
+    isCurrent.value ? (playing.value ? 'đang phát' : 'đang tạm dừng') : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <ListItemCard
       onClick={onClick}
-      label={track.title}
+      label={spoken}
       trailing={
         <button
           type="button"
           class="icon-button pressable list-card__trailing"
           onClick={onToggleFavorite ?? (() => toggleFavorite(track.id))}
-          aria-label={favorite.value ? 'Bỏ yêu thích' : 'Yêu thích'}
+          // Tên nút không đổi theo trạng thái: aria-pressed đã cho biết đang lưu hay chưa. Kèm tên bài để biết nút của
+          // bài nào khi đọc lướt cả danh sách.
+          aria-label={`Yêu thích: ${track.title}`}
           aria-pressed={favorite.value}
           style={{ color: favorite.value ? 'var(--primary)' : 'var(--on-surface)' }}
         >

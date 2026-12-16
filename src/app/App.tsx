@@ -9,7 +9,7 @@ import { ResumeToast } from '../ui/components/ResumeToast';
 import { SnackbarHost } from '../ui/components/Snackbar';
 import { BodhiLeaf } from '../ui/Icon';
 import { PlayerOverlay } from '../ui/player/PlayerScreen';
-import { screens } from './nav';
+import { overlays, screens } from './nav';
 import { ScreenStack } from './ScreenStack';
 import './App.css';
 
@@ -67,8 +67,10 @@ function BottomChrome() {
   const list = screens.value;
   const top = list[list.length - 1]?.route.name;
   const reading = top === 'prayer' || top === 'chant';
+  // Lớp phủ che lên (màn đang phát, bảng kéo lên, hộp hỏi): các thanh ở đáy không bấm, không Tab tới được.
+  const covered = overlays.value.length > 0;
   return (
-    <div class={reading ? 'bottom-chrome bottom-chrome--reading' : 'bottom-chrome'} ref={ref}>
+    <div class={reading ? 'bottom-chrome bottom-chrome--reading' : 'bottom-chrome'} ref={ref} inert={covered}>
       {!reading && <NetworkBanner />}
       {!chantingNow.value && <MiniPlayer />}
       {!reading && <BottomNavBar />}

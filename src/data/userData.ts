@@ -409,6 +409,27 @@ export function markBackedUp(): void {
   save(lastBackupAt, 'lastBackup', new Date().toISOString());
 }
 
+/** Bác đã bấm "Để sau" ở thẻ thêm vào màn hình chính của Trang chủ (của riêng máy này, không đưa vào tệp sao lưu). */
+export const installHintDismissed = persisted('installHint', false, (value): value is boolean => typeof value === 'boolean');
+
+export function dismissInstallHint(): void {
+  save(installHintDismissed, 'installHint', true);
+}
+
+/**
+ * Xin trình duyệt giữ dữ liệu của trang lâu dài (navigator.storage.persist), để bài đã lưu, chỗ tụng dở, lịch công phu
+ * không bị xoá khi máy thiếu chỗ. Chrome, Safari tự quyết, không hỏi gì; Firefox thì hiện một hộp hỏi dễ làm bác bối
+ * rối, nên không xin ở Firefox.
+ */
+export function askToKeepData(): void {
+  const storage = navigator.storage;
+  if (!storage?.persist || !storage.persisted || /Firefox\//.test(navigator.userAgent)) return;
+  storage
+    .persisted()
+    .then((kept) => (kept ? kept : storage.persist()))
+    .catch(() => {});
+}
+
 /** Đọc lại mọi giá trị đã lưu (sau khi lấy lại dữ liệu từ tệp sao lưu). */
 export function reloadUserData(): void {
   for (const item of stored) item.signal.value = item.load();

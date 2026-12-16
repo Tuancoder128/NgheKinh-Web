@@ -183,3 +183,46 @@ bài này", nút quay lại về Trang chủ, đường dẫn tới bài không 
 Còn lại:
 
 - [ ] Thử trên điện thoại thật: gửi qua Zalo trên iPhone và Android, người nhận mở đường dẫn trong Zalo.
+
+## Dễ dùng cho mọi người (bản web)
+
+Sau lần soát trợ năng (axe-core không báo lỗi nào, nhưng thử bằng bàn phím và trình đọc màn hình thì còn chỗ hỏng):
+
+- **Lớp phủ giữ tiêu điểm:** màn đang phát, bảng kéo lên, hộp hỏi mở ra thì trang phía sau `inert` (không bấm, không
+  Tab tới, trình đọc màn hình không đọc); bảng mở chồng trên màn đang phát thì màn đó cũng `inert`. Màn đang phát là một
+  hộp thoại (`role="dialog"`), mở ra thì tiêu điểm tới tên bài. Trước đây nhấn Tab ở bảng "Hẹn giờ tắt" là lọt xuống
+  Trang chủ đang bị che.
+- **Tiêu điểm khi chuyển màn:** mở màn mới (bài tụng, chủ đề, tiểu sử…) thì tiêu điểm tới tên màn (h1); đóng màn hay
+  lớp phủ thì tiêu điểm về lại nút đã mở nó (`src/app/nav.ts`). Nút đó không còn (bài vừa nghe rời khỏi "Gợi ý cho
+  bạn") thì về thanh phát nhỏ. Đổi tab thì tiêu điểm ở lại nút tab.
+- **Nhãn đọc màn hình:** dòng bài đọc cả người tụng, độ dài, "đang nghe dở", "đang phát" (trước chỉ đọc tên bài, hai
+  bài cùng tên của hai thầy nghe như nhau); nút tim là "Yêu thích: <tên bài>" kèm trạng thái bật / tắt; dòng video,
+  danh sách bài đang phát cũng vậy. Hộp hỏi đọc cả tên hộp lẫn lời hỏi.
+- **Thêm vào màn hình chính** (thẻ ở Trang chủ trên điện thoại, bấm "Để sau" thì ẩn; và ở Cài đặt): trình duyệt cho
+  trang tự hỏi thì một nút to, iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Mở từ biểu tượng thì trang
+  kín màn hình, không có thanh địa chỉ; trên iPhone, Safari còn xoá dữ liệu của trang bảy ngày không mở, trừ trang đã
+  thêm vào màn hình chính. Đã có biểu tượng thì không hiện. Trang cũng xin trình duyệt giữ dữ liệu lâu dài
+  (`navigator.storage.persist`, trừ Firefox vì Firefox hiện hộp hỏi).
+- **Mở trong Zalo, Facebook, Messenger…** (người thân gửi đường dẫn, bấm vào là mở ngay trong đó): thẻ trên nói bác
+  đang ở đâu và chỉ cách mở bằng trình duyệt, vì ở trong đó không thêm được vào màn hình chính, kinh có thể tắt khi
+  tắt màn hình, và bài đã lưu chỉ nằm trong đó.
+- **Máy cũ:** trình duyệt quá cũ (không có `Array.prototype.at`, hay không chạy được module) thì màn chờ báo ngay, kèm
+  nút "Tải lại trang"; có lỗi lúc mở thì báo sau 4 giây; quá 20 giây chưa mở (mạng yếu) thì báo chậm. Trước đây màn chờ
+  "Đang mở kinh sách…" đứng mãi.
+- **Nhắc tụng kinh:** chữ dưới nút "Thêm vào lịch" nay là "Đã tạo tệp lịch ngày …. Bác mở tệp đó và bấm thêm vào lịch
+  thì điện thoại mới nhắc." (trước ghi "Đã thêm vào lịch" dù trang không biết bác đã mở tệp chưa). Tệp lịch đã soát:
+  56 sự kiện (nhắc mỗi ngày và 55 ngày rằm, mùng 1, ngày vía trong hai năm), sự kiện nào cũng có chuông, đúng chuẩn.
+
+Đã thử trên trình duyệt (bản build, khổ 375, 900 và 1440 px, giao diện tối và sáng): Tab quay vòng trong màn đang phát
+và trong bảng, Esc đóng bảng và tiêu điểm về nút "Hẹn giờ", thu nhỏ màn đang phát, mở bài tụng rồi quay lại, hộp hỏi
+xoá "Nghe gần đây", thẻ thêm vào màn hình chính và nút "Để sau", lời báo ở màn chờ; axe-core không báo lỗi ở Trang chủ,
+Tìm kiếm, Của tôi, Cài đặt, màn tụng, màn tụng có bảng Mục lục. Nhận ra Zalo, Facebook, Messenger, Instagram, TikTok
+đã soát bằng chuỗi user agent mẫu.
+
+Còn lại:
+
+- [ ] Thử trên điện thoại thật: TalkBack (Android) và VoiceOver (iPhone) đi qua Trang chủ, màn đang phát, bảng kéo lên;
+  thẻ thêm vào màn hình chính trên Chrome Android, Samsung Internet, Safari iPhone; mở đường dẫn trong Zalo xem thẻ
+  "Bác đang mở Nghe Kinh trong Zalo".
+- [ ] Nhắc tụng kinh trên máy thật: chọn "Giờ khác…" cách vài phút, thêm vào lịch, xem điện thoại có kêu đúng giờ không
+  (Google Lịch có thể bỏ chuông khi nhập tệp; trên Android có máy không mở được tệp `.ics` bằng Lịch).
