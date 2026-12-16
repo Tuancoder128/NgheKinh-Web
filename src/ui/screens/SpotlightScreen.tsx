@@ -9,8 +9,11 @@ import { TeacherContent } from '../components/TeacherContent';
 import { BodhiLeaf, Icon } from '../Icon';
 import './Spotlight.css';
 
-/** Mỗi vị hiện chừng này thời gian rồi ảnh tự sang vị kế tiếp. */
-const AUTO_ADVANCE_MS = 5_000;
+/**
+ * Mỗi vị hiện chừng này thời gian rồi ảnh tự sang vị kế tiếp (bên Android 5 giây; ở đây lâu hơn cho người lớn tuổi kịp
+ * đọc tên, ngôi vị, năm sinh năm mất trên ảnh).
+ */
+const AUTO_ADVANCE_MS = 7_000;
 
 /** Ngừng cuộn chừng này thì coi như ảnh đã dừng hẳn (trình duyệt chưa có sự kiện scrollend). */
 const SETTLE_MS = 150;
@@ -81,6 +84,16 @@ function SpotlightContent({ spotlight, pages, active }: SpotlightContentProps) {
   const [atTop, setAtTop] = useState(true);
   const [moving, setMoving] = useState(false);
   const [touching, setTouching] = useState(false);
+  // Thôi tự chuyển hẳn: bác đã tự chạm, bấm, dùng phím hay trình đọc màn hình ở phần ảnh; đã đi hết một vòng; hay máy
+  // đặt giảm chuyển động. Chuột đang để trên phần ảnh thì chỉ tạm dừng.
+  const [stopped, setStopped] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [hovering, setHovering] = useState(false);
+  // Đọc ngay trong hẹn giờ: bác vừa chạm thì hẹn giờ sắp tới cũng không chuyển nữa, kể cả khi trang chưa kịp vẽ lại.
+  const stoppedRef = useRef(stopped);
+  const stop = () => {
+    stoppedRef.current = true;
+    setStopped(true);
+  };
   const settleTimer = useRef<number | undefined>(undefined);
   /** Trang đã dừng, đọc được trong các hàm gọi lại (đổi khổ màn hình) mà không bị giữ giá trị cũ. */
   const settledRef = useRef(0);
@@ -163,19 +176,34 @@ function SpotlightContent({ spotlight, pages, active }: SpotlightContentProps) {
 
   useEffect(() => () => window.clearTimeout(settleTimer.current), []);
 
-  // Cứ 5 giây ảnh tự sang vị kế tiếp, hết vị cuối thì quay về vị đầu. Đứng yên khi ảnh đang trượt hay đang được chạm,
-  // khi đã cuộn xuống đọc phần bên dưới (để chữ không bị đổi), và khi màn này không hiện.
+  // Cứ 7 giây ảnh tự sang vị kế tiếp, hết vị cuối thì quay về vị đầu rồi thôi (một vòng, không chạy mãi). Đứng yên khi
+  // ảnh đang trượt hay đang được chạm, khi chuột để trên ảnh, khi đã cuộn xuống đọc phần bên dưới (để chữ không bị đổi),
+  // khi màn này không hiện, và thôi hẳn khi bác đã tự xem (stopped).
   useEffect(() => {
-    if (!active || !atTop || moving || touching || pages.length < 2) return;
-    const timer = window.setTimeout(() => scrollToPage((settled + 1) % pages.length), AUTO_ADVANCE_MS);
+    if (stopped || hovering || !active || !atTop || moving || touching || pages.length < 2) return;
+    const timer = window.setTimeout(() => {
+      if (stoppedRef.current) return;
+      const next = (settled + 1) % pages.length;
+      if (next === 0) stop();
+      scrollToPage(next);
+    }, AUTO_ADVANCE_MS);
     return () => window.clearTimeout(timer);
-  }, [active, atTop, moving, touching, settled, pages.length]);
+  }, [stopped, hovering, active, atTop, moving, touching, settled, pages.length]);
 
   const page = pages[settled] ?? pages[0];
   return (
     <div class="screen-scroll" ref={scroller} onScroll={(event) => setAtTop(event.currentTarget.scrollTop < 1)}>
       <div class="screen-content">
-        <div class="spotlight-stage" style={{ background: gradient(spotlight.colors) }}>
+        <div
+          class="spotlight-stage"
+          style={{ background: gradient(spotlight.colors) }}
+          onPointerDown={stop}
+          onKeyDown={stop}
+          onFocusIn={stop}
+          onWheel={stop}
+          onPointerEnter={(event) => event.pointerType === 'mouse' && setHovering(true)}
+          onPointerLeave={(event) => event.pointerType === 'mouse' && setHovering(false)}
+        >
           <BodhiLeaf size={150} class="leaf-watermark" />
           <div class="spotlight-stage__head">
             <p class="t-label-medium spotlight-stage__eyebrow">CHUYÊN ĐỀ · {pages.length} VỊ</p>

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { isDarkTheme } from '../../app/appearance';
 import {
   playlistDisplayCount,
@@ -191,9 +191,18 @@ function PersonAvatar({ person, order, placeholder }: { person: Biography; order
   return (
     <span class="person-avatar" style={{ background: placeholder }}>
       <span class="t-title-small">{order}</span>
-      {person.photo && <HiddenOnError src={person.photo.url} class="person-avatar__photo" />}
+      {person.photo && <HiddenOnError src={smallPhoto(person.photo.url)} class="person-avatar__photo" />}
     </span>
   );
+}
+
+/**
+ * Bản nhỏ của ảnh Wikimedia (đường dẫn ".../500px-Tên.png"): hình tròn 44 px chỉ cần bản rộng 120 px, chừng 40 KB, thay
+ * cho bản 500 px nặng tới gần nửa MB, đỡ tốn 4G của bác. Wikimedia chỉ có sẵn một số bề rộng (120, 250, 500…; 160 thì
+ * không có). Ảnh ở nơi khác thì giữ nguyên.
+ */
+function smallPhoto(url: string): string {
+  return /^https:\/\/[a-z.]*wikimedia\.org\//.test(url) ? url.replace(/\/\d+px-/, '/120px-') : url;
 }
 
 /** Tên kênh YouTube và cách phát, trên hàng playlist của kênh. */
@@ -206,13 +215,40 @@ export function YouTubeChannelHeader({ name }: { name: string }) {
   );
 }
 
-/** Hàng thẻ playlist YouTube, cuộn ngang. */
-export function PlaylistRow({ playlists, onOpen }: { playlists: readonly YouTubePlaylist[]; onOpen: (id: string) => void }) {
+interface PlaylistRowProps {
+  playlists: readonly YouTubePlaylist[];
+  onOpen: (id: string) => void;
+  /** Chỉ hiện sẵn chừng này thẻ đầu, kèm ô "Xem thêm" ở cuối hàng; không có thì hiện hết. */
+  limit?: number;
+}
+
+/**
+ * Hàng thẻ playlist YouTube, cuộn ngang. Có [limit] mà kênh nhiều danh sách hơn thì cuối hàng là ô "Xem thêm N danh
+ * sách": bấm vào thì hiện nốt, tiêu điểm tới thẻ đầu tiên vừa hiện (đúng chỗ ô vừa bấm).
+ */
+export function PlaylistRow({ playlists, onOpen, limit }: PlaylistRowProps) {
+  const [expanded, setExpanded] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const hiddenCount = limit != null && !expanded ? Math.max(0, playlists.length - limit) : 0;
+  const shown = hiddenCount > 0 ? playlists.slice(0, limit) : playlists;
+  const showMore = () => {
+    const first = shown.length;
+    setExpanded(true);
+    window.setTimeout(() => (row.current?.children[first] as HTMLElement | undefined)?.focus({ preventScroll: true }), 0);
+  };
   return (
-    <div class="h-scroll">
-      {playlists.map((playlist) => (
+    <div class="h-scroll" ref={row}>
+      {shown.map((playlist) => (
         <PlaylistCard key={playlist.id} playlist={playlist} onClick={() => onOpen(playlist.id)} />
       ))}
+      {hiddenCount > 0 && (
+        <button type="button" class="playlist-card playlist-card--more" onClick={showMore}>
+          <span class="playlist-card__thumb">
+            <Icon name="videoLibrary" size={36} />
+          </span>
+          <span class="t-title-small clamp-2 playlist-card__title">Xem thêm {hiddenCount} danh sách</span>
+        </button>
+      )}
     </div>
   );
 }

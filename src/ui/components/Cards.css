@@ -359,3 +359,14 @@
 .playlist-card:active .playlist-card__thumb {
   filter: brightness(0.9);
 }
+
+/* Ô "Xem thêm N danh sách" cuối hàng playlist ở Trang chủ: cùng cỡ thẻ playlist, viền đứt, icon màu điểm nhấn. */
+.playlist-card--more .playlist-card__thumb {
+  background: var(--surface-low);
+  border: 2px dashed var(--outline);
+  color: var(--primary);
+}
+
+.playlist-card--more .playlist-card__title {
+  color: var(--primary);
+}

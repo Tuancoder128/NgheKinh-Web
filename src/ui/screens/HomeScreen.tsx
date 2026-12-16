@@ -82,7 +82,7 @@ export function HomeScreen() {
         {channels.map((channel) => (
           <div key={channel.id}>
             <YouTubeChannelHeader name={channel.name} />
-            <PlaylistRow playlists={channel.playlists} onOpen={openVideos} />
+            <PlaylistRow playlists={channel.playlists} onOpen={openVideos} limit={HOME_PLAYLISTS} />
           </div>
         ))}
         <button type="button" class="text-button pressable home__sources" onClick={() => selectTab('settings')}>
@@ -93,6 +93,13 @@ export function HomeScreen() {
   );
 }
 
+/**
+ * Số playlist của một kênh hiện sẵn ở Trang chủ, theo thứ tự của kênh (các danh sách về kinh, pháp đứng đầu); còn lại
+ * nằm sau ô "Xem thêm" (khác bản Android, hiện hết). Kênh có tới 19 danh sách, nửa sau là nhạc, MV, Live Shows, Shorts…
+ * lạc với trang nghe kinh, và trình đọc màn hình phải đọc qua từng cái.
+ */
+const HOME_PLAYLISTS = 6;
+
 /** Mục và kênh của các vị có trang trong chuyên đề nằm ở trang chuyên đề, không lặp lại ở Trang chủ. */
 function spotlightTeachers(index: CatalogIndex) {
   const ids = new Set(index.catalog.spotlights.flatMap((spotlight) => spotlight.people.map((person) => person.teacherId)));
@@ -100,13 +107,15 @@ function spotlightTeachers(index: CatalogIndex) {
 }
 
 /**
- * Chủ đề ở hàng "Chủ đề". Chưa có trang chuyên đề thì chủ đề của các vị vẫn hiện ở đây, để không mất bài; chưa xem được
- * video thì chủ đề có bài nghe đứng trước.
+ * Chủ đề ở hàng "Chủ đề". Chưa có trang chuyên đề thì chủ đề của các vị vẫn hiện ở đây, để không mất bài.
+ *
+ * Chủ đề có bài nghe đứng trước chủ đề video (khác bản Android, giữ đúng thứ tự của danh mục): trang là để nghe kinh, và
+ * bài nghe phát tiếp được khi tắt màn hình, điều khiển được trên màn hình khoá, còn video YouTube thì không. Người lớn
+ * tuổi chạm thẻ đầu tiên là nghe được ngay.
  */
 function homeCategories(index: CatalogIndex): Category[] {
   const hidden = FEATURES.spotlight ? new Set(spotlightTeachers(index).flatMap((teacher) => teacher.categoryIds)) : new Set();
   const categories = index.catalog.categories.filter((category) => !hidden.has(category.id));
-  if (FEATURES.video) return categories;
   return [...categories.filter((c) => c.videos.length === 0), ...categories.filter((c) => c.videos.length > 0)];
 }
 

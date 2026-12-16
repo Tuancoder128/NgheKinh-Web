@@ -226,3 +226,22 @@ Còn lại:
   "Bác đang mở Nghe Kinh trong Zalo".
 - [ ] Nhắc tụng kinh trên máy thật: chọn "Giờ khác…" cách vài phút, thêm vào lịch, xem điện thoại có kêu đúng giờ không
   (Google Lịch có thể bỏ chuông khi nhập tệp; trên Android có máy không mở được tệp `.ics` bằng Lịch).
+
+Đợt sau (gọn Trang chủ, bớt chuyển động, bớt tốn 4G). Khác bản Android, nếu muốn giống thì nên sửa cả ba bản:
+
+- **Chủ đề có bài nghe đứng trước chủ đề video** ở hàng "Chủ đề" (bên Android giữ thứ tự của danh mục: bốn chủ đề một
+  video đứng trước Kinh Địa Tạng). Trang là để nghe kinh: bài nghe phát tiếp khi tắt màn hình, điều khiển được trên màn
+  hình khoá; video YouTube thì không.
+- **Hàng playlist của kênh ở Trang chủ chỉ hiện 6 danh sách đầu** (theo thứ tự của kênh, toàn về kinh, pháp), cuối hàng
+  là ô "Xem thêm 13 danh sách"; bấm vào thì hiện nốt, tiêu điểm tới danh sách đầu tiên vừa hiện. Bên Android hiện cả 19,
+  nửa sau là Nhạc Mới, MV Nhạc, English Music, Live Shows, YouTube Short, Karaoke… Trang chuyên đề vẫn hiện hết.
+- **Chuyên đề tự trượt chậm hơn và có lúc dừng:** 7 giây một vị (bên Android 5 giây), đi một vòng rồi dừng ở vị đầu
+  (bên Android chạy mãi); bác chạm, bấm, dùng phím hay trình đọc màn hình ở phần ảnh thì thôi tự chuyển; chuột để trên
+  ảnh thì tạm dừng; máy đặt giảm chuyển động thì không tự chuyển.
+- **Ảnh tròn các vị ở Trang chủ** lấy bản rộng 120 px của Wikimedia (chừng 7–38 KB một ảnh) thay cho bản 500 px (tới
+  476 KB): cả bốn ảnh từ gần 1 MB còn khoảng 84 KB. Trang chuyên đề vẫn dùng bản 500 px cho ảnh lớn. Wikimedia chỉ có
+  sẵn một số bề rộng (120, 250, 500…; 160 thì báo lỗi).
+
+Đã thử trên trình duyệt (bản build, khổ 375 và 1440 px): thứ tự chủ đề, ô "Xem thêm" và tiêu điểm sau khi bấm, bốn ảnh
+tròn tải đủ ở 120 px; chuyên đề đi 0 → 1 → 2 → 3 → 0 rồi đứng yên, chạm vào phần ảnh ở giây thứ hai thì đứng yên hẳn;
+axe-core không báo lỗi ở Trang chủ (tối, sáng) và trang chuyên đề.
