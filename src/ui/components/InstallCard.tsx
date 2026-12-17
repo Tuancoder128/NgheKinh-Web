@@ -1,16 +1,22 @@
 import { useId } from 'preact/hooks';
 import {
+  addToHomeScreen,
+  ASK_FAILED_NOTE,
+  askingToInstall,
+  canAskToInstall,
   inAppBrowser,
+  installAskFailed,
   installWay,
   isSamsungInternet,
   launchedStandalone,
-  promptInstall,
   type InstallWay,
 } from '../../app/install';
 import { installCardDue } from '../../app/installNudge';
 import { showText } from '../../data/messages';
 import { markStandaloneWelcomed, snoozeInstallHint, standaloneWelcomed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
+import { OpenInChromeButton, showsOpenInChrome } from './InAppNotice';
+import { Spinner } from './Spinner';
 import './HintCard.css';
 
 /** Một bước bác tự làm trên máy: icon của nút cần bấm, rồi lời chỉ. */
@@ -32,8 +38,10 @@ const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
   ],
   android: [
     ['moreVert', 'Bấm nút ⋮ ở góc trên bên phải của trình duyệt.'],
-    ['addToHomeScreen', 'Chọn “Thêm vào màn hình chính”.'],
-    ['check', 'Bấm “Thêm”.'],
+    // Chrome mới có máy ghi mục này là "Cài đặt …" (chữ sau không được hiện trên trang, xem CLAUDE.md); hộp hỏi sau đó
+    // có nút "Cài đặt".
+    ['addToHomeScreen', 'Chọn “Thêm vào màn hình chính” (có máy ghi “Cài đặt…”).'],
+    ['check', 'Bấm “Cài đặt” (hay “Thêm”).'],
   ],
   inApp: [
     ['moreVert', 'Bấm nút có ba chấm (⋮ hoặc •••) ở góc trên.'],
@@ -99,8 +107,9 @@ export function showsInstallCard(place: 'home' | 'settings'): boolean {
 /**
  * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Cài đặt; và ở Trang chủ khi đang mở bên trong Zalo,
  * Facebook… (chỉ cách mở bằng trình duyệt trước; bấm "Để sau" thì 14 ngày sau mới nhắc lại, ba lần thì thôi). Trình
- * duyệt cho trang tự hỏi thì một nút to; iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đã có biểu tượng,
- * hay đang ở máy tính mà trình duyệt không cho thêm, thì không hiện.
+ * duyệt cho trang tự hỏi (hay có thể cho, chỉ chưa báo) thì một nút to: bấm là hiện hộp hỏi "Cài đặt" của trình duyệt;
+ * iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đã có biểu tượng, hay đang ở máy tính mà trình duyệt không
+ * cho thêm, thì không hiện.
  */
 export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const id = useId();
@@ -108,6 +117,10 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   if (!showsInstallCard(place)) return null;
   const home = place === 'home';
   const { title, text, steps } = installCopy(way);
+  // Một nút là hiện hộp hỏi "Cài đặt" của trình duyệt; đã chờ mà trình duyệt chưa cho thì chỉ từng bước, báo vì sao.
+  const ask = canAskToInstall();
+  const asking = askingToInstall.value;
+  const failed = installAskFailed.value && !ask;
   return (
     <section
       class={home ? 'hint-card hint-card--home' : 'settings-card hint-card'}
@@ -121,14 +134,28 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
           {title}
         </h2>
       </div>
-      <p class="t-body-large hint-card__text">{text}</p>
-      <InstallSteps steps={steps} />
-      {(way === 'prompt' || home) && (
+      <p class="t-body-large hint-card__text">{failed ? ASK_FAILED_NOTE : text}</p>
+      {/* Có nút "Mở bằng Chrome" thì không kèm các bước làm tay (Zalo chặn nút thì bảng chỉ cách mở ra, có các bước). */}
+      {!ask && !showsOpenInChrome() && <InstallSteps steps={steps} />}
+      {(ask || way === 'inApp' || home) && (
         <div class="hint-card__actions">
-          {way === 'prompt' && (
-            <button type="button" class="filled-button pressable hint-card__add" onClick={() => void promptInstall()}>
-              <Icon name="addToHomeScreen" size={20} />
-              <span>Thêm vào màn hình chính</span>
+          {/* Đang ở trong Zalo, Facebook… trên Android: chạm một lần là mở bằng Chrome. */}
+          <OpenInChromeButton />
+          {ask && (
+            <button
+              type="button"
+              class="filled-button pressable hint-card__add"
+              aria-busy={asking}
+              onClick={() => void addToHomeScreen()}
+            >
+              <span class="hint-card__add-icon" aria-hidden="true">
+                {asking ? (
+                  <Spinner size={20} stroke={2.5} color="currentColor" />
+                ) : (
+                  <Icon name="addToHomeScreen" size={20} />
+                )}
+              </span>
+              <span>{asking ? 'Đang mở hộp thêm, bác chờ chút…' : 'Thêm vào màn hình chính'}</span>
             </button>
           )}
           {home && (

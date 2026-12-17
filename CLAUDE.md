@@ -87,6 +87,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   mục; nếu đổi thì vẫn phải mở được địa chỉ cũ. Service worker không được lưu sẵn hay chặn thư mục `s/` (`globIgnores`,
   `navigateFallbackDenylist` trong `vite.config.ts`). Cũng bảng gửi đó gửi bản sao cho chính người dùng
   (`shareBackup`, `kind: 'backup'`): không có Facebook, tin nhắn.
+- Thêm vào màn hình chính (chỉ có ở bản web): nút nào cũng gọi `addToHomeScreen()` trong `src/app/install.ts` (trình
+  duyệt chưa báo `beforeinstallprompt` thì chờ tối đa 2,5 giây, lúc lần bấm còn hiệu lực, rồi mới chỉ từng bước), đừng
+  gọi thẳng `promptInstall()` từ giao diện. Trong Zalo, Facebook… trên Android có nút "Mở bằng Chrome"
+  (`src/app/openInBrowser.ts`: `intent://` qua khung ẩn) đi qua trang chuyển `public/s/mo.html?d=<màn>`, trang này ghi
+  dấu `nk.switchedFromInApp` để Nghe Kinh mở ngay bảng mời thêm (`src/app/installNudge.ts`). Đổi tên trang hay khoá đó
+  thì sửa cả hai bên.
 - Bản mới: service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở vẫn chạy bản cũ tới lần mở sau.
   `src/app/update.ts` báo "Đã có bản mới… Tải lại" (thông báo `updateReady`) khi service worker đổi, chờ người dùng
   thôi nghe, thôi tụng 5 giây mới báo; trang không bao giờ tự tải lại. Thử: `npm run preview`, mở trang, build lại,

@@ -124,6 +124,15 @@
   font-size: 1.125rem;
 }
 
+/* Hình trên nút thêm (thẻ, bảng nhắc): điện thoại, hay vòng xoay lúc đang chờ trình duyệt. Khung cố định để nút không
+   nhảy khi đổi hình. */
+.hint-card__add-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
 /* Dòng nhắc đang mở trong Zalo, Facebook… (InAppNotice): ở đầu bài tụng, văn khấn, bài nghe được gửi. */
 .in-app-notice {
   display: flex;
@@ -156,9 +165,27 @@
   min-height: 52px;
 }
 
+/* Nút "Mở bằng Chrome" (OpenInChromeButton): to, nền đầy, trải hết bề ngang trên điện thoại. */
+.open-in-chrome {
+  align-self: stretch;
+  min-height: 56px;
+  font-size: 1.125rem;
+}
+
+.hint-card__actions .open-in-chrome {
+  flex: 1 1 100%;
+}
+
+.install-sheet .open-in-chrome {
+  width: 100%;
+  max-width: 480px;
+  margin-top: 16px;
+}
+
 /* Máy tính bảng, máy tính: nút vừa chữ, không dãn hết bề ngang. */
 @media (min-width: 600px) {
-  .in-app-notice__button {
+  .in-app-notice__button,
+  .open-in-chrome {
     align-self: flex-start;
     padding: 0 24px;
   }

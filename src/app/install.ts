@@ -106,3 +106,68 @@ export async function promptInstall(): Promise<void> {
     installWay.value = declinedWay();
   }
 }
+
+/**
+ * Trình duyệt Android này biết cho trang tự hỏi (Chrome, Edge, Samsung Internet…), chỉ là chưa báo. Chrome thường đợi
+ * bác chạm vào trang rồi mới báo, nên chính lần chạm vào nút thêm có khi làm Chrome báo ngay sau đó.
+ */
+const mayAskSoon = isAndroid && 'onbeforeinstallprompt' in window;
+
+/**
+ * Bấm thêm mà trình duyệt chưa báo thì chờ tối đa chừng này rồi mới chỉ từng bước. Hộp hỏi phải mở trong vòng vài giây
+ * sau lần chạm (trình duyệt chỉ cho mở ngay sau khi bác bấm), nên không chờ lâu hơn.
+ */
+const WAIT_FOR_PROMPT_MS = 2_500;
+
+/** Bác vừa bấm thêm, đang chờ trình duyệt báo: nút hiện vòng xoay. */
+export const askingToInstall = signal(false);
+
+/** Đã chờ mà trình duyệt chưa cho trang tự hỏi: chỉ cách tự thêm. */
+export const installAskFailed = signal(false);
+
+/** Bấm "Thêm vào màn hình chính" thì hiện được hộp hỏi "Cài đặt" của trình duyệt (có khi phải chờ một chút). */
+export function canAskToInstall(): boolean {
+  const way = installWay.value;
+  return way === 'prompt' || (way === 'android' && mayAskSoon && !installAskFailed.value);
+}
+
+/** Chờ trình duyệt báo cho thêm, tối đa [ms]; true khi đã có hộp hỏi để mở. */
+function waitForPrompt(ms: number): Promise<boolean> {
+  if (deferred) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const done = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('beforeinstallprompt', done);
+      // startInstallHelp nghe trước nên đã giữ hộp hỏi (trừ khi không được hỏi nữa).
+      resolve(deferred != null);
+    };
+    const timer = window.setTimeout(done, ms);
+    window.addEventListener('beforeinstallprompt', done);
+  });
+}
+
+/**
+ * Bác bấm "Thêm vào màn hình chính": hiện ngay hộp hỏi "Cài đặt" của trình duyệt, bác bấm "Cài đặt" là biểu tượng Nghe
+ * Kinh nằm trên màn hình chính. Không trang web nào tự thêm được mà không hỏi: hộp hỏi đó là của trình duyệt. Trình
+ * duyệt chưa báo thì chờ một chút (vòng xoay). Kết quả: asked khi hộp hỏi đã hiện; notAllowed khi trình duyệt chưa cho
+ * (iPhone, trình duyệt không biết hỏi, hay chờ không thấy báo): chỉ từng bước; busy khi đang chờ từ lần bấm trước.
+ */
+export async function addToHomeScreen(): Promise<'asked' | 'notAllowed' | 'busy'> {
+  if (askingToInstall.peek()) return 'busy';
+  if (!canAskToInstall()) return 'notAllowed';
+  if (!deferred) {
+    askingToInstall.value = true;
+    const ready = await waitForPrompt(WAIT_FOR_PROMPT_MS);
+    askingToInstall.value = false;
+    if (!ready) {
+      installAskFailed.value = true;
+      return 'notAllowed';
+    }
+  }
+  // Hộp hỏi hiện ngay khi gọi; bác trả lời thế nào thì promptInstall tự ghi lại.
+  void promptInstall();
+  return 'asked';
+}
+
+/** Lời trên đầu bảng chỉ từng bước khi đã chờ mà trình duyệt chưa cho trang tự hỏi. */
+export const ASK_FAILED_NOTE = 'Trình duyệt chưa cho trang tự thêm lúc này. Bác làm theo các bước dưới đây nhé.';

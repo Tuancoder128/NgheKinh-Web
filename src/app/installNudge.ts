@@ -19,9 +19,9 @@ export const INSTALL_SHEET = 'install';
 export interface InstallNudge {
   /**
    * chant: vừa rời bài đang tụng dở; saved: vừa lưu một bài; help: bác bấm nút nổi, hay "Xem cách mở bằng trình
-   * duyệt".
+   * duyệt"; switched: vừa chuyển từ Zalo, Facebook… sang trình duyệt bằng nút "Mở bằng Chrome".
    */
-  readonly reason: 'chant' | 'saved' | 'help';
+  readonly reason: 'chant' | 'saved' | 'help' | 'switched';
   /** Lời báo trên đầu bảng, như "Đã nhớ chỗ bác tụng tới: Quyển Thượng." */
   readonly note: string | null;
 }
@@ -84,10 +84,11 @@ function nudge(reason: 'chant' | 'saved', note: string | null): boolean {
 
 /**
  * Bác bấm nút nổi (iPhone, trình duyệt chưa cho trang tự hỏi), hay "Xem cách mở bằng trình duyệt" (đang mở trong
- * Zalo, Facebook…): bảng chỉ từng bước luôn mở, không tính là một lần nhắc.
+ * Zalo, Facebook…): bảng chỉ từng bước luôn mở, không tính là một lần nhắc. [note] nằm trên đầu bảng, như khi Zalo
+ * không cho mở thẳng Chrome. Bảng đang mở thì chỉ đổi lời báo.
  */
-export function openInstallHelp(): void {
-  installNudge.value = { reason: 'help', note: null };
+export function openInstallHelp(note: string | null = null): void {
+  installNudge.value = { reason: 'help', note };
   openOverlay(INSTALL_SHEET);
 }
 
@@ -111,4 +112,34 @@ export function chantRemembered(partTitle: string | null, percent: string): void
 export function startInstallNudge(): void {
   // Chờ bấm xong (nút lưu có thể nằm trong một effect, hay đang mở bảng khác): rồi mới mở bảng nhắc.
   onItemSaved(() => window.setTimeout(() => nudge('saved', 'Đã lưu vào Của tôi.'), 0));
+  offerAfterSwitch();
+}
+
+/** Dấu trang s/mo.html ghi khi bác vừa chuyển từ Zalo, Facebook… sang trình duyệt bằng nút "Mở bằng Chrome". */
+const SWITCHED_KEY = 'nk.switchedFromInApp';
+
+/** Chờ màn đầu tiên hiện xong rồi mới mở bảng, cho bác thấy đã sang đúng bài. */
+const SWITCHED_SHEET_DELAY_MS = 700;
+
+/**
+ * Bác vừa bấm "Mở bằng Chrome" trong Zalo, Facebook… (src/app/openInBrowser.ts) và trang đã mở bằng trình duyệt: mở
+ * ngay bảng thêm vào màn hình chính, một nút là hiện hộp hỏi "Cài đặt", vì bác chuyển sang đây chính là để có biểu
+ * tượng. Không tính là một lần nhắc.
+ */
+function offerAfterSwitch(): void {
+  let switched = false;
+  try {
+    switched = sessionStorage.getItem(SWITCHED_KEY) === '1';
+    sessionStorage.removeItem(SWITCHED_KEY);
+  } catch {
+    return;
+  }
+  if (!switched) return;
+  window.setTimeout(() => {
+    const way = installWay.peek();
+    if (!isPhone || way === 'installed' || way === 'inApp' || way === 'none') return;
+    if (overlays.peek().length > 0) return;
+    installNudge.value = { reason: 'switched', note: 'Đã mở Nghe Kinh bằng trình duyệt.' };
+    openOverlay(INSTALL_SHEET);
+  }, SWITCHED_SHEET_DELAY_MS);
 }

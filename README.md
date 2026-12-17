@@ -482,3 +482,48 @@ lại" là chạy bản mới; đang phát bài thì chưa báo, bấm dừng th
 
 Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của
 máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho.
+
+## Thêm vào màn hình chính một chạm, mở bằng Chrome từ Zalo
+
+Không trang web nào tự thêm được vào màn hình chính mà không hỏi: Chrome luôn hiện hộp "Cài đặt" của nó, bác bấm thêm
+một lần. iPhone không cho trang tự hỏi, chỉ có cách làm tay (Chia sẻ → Thêm vào MH chính). Trang làm hết phần còn lại:
+
+- **Một chạm là hiện hộp "Cài đặt"** (`addToHomeScreen` trong `src/app/install.ts`), ở nút vàng, bảng nhắc và thẻ trong
+  Cài đặt. Chrome chưa báo cho trang tự hỏi (hay gặp ở lần mở đầu: Chrome đợi bác chạm vào trang) thì chờ tối đa 2,5
+  giây, có vòng xoay, rồi hiện hộp hỏi. Chrome vẫn chưa cho thì mới chỉ từng bước, trên đầu ghi "Trình duyệt chưa cho
+  trang tự thêm lúc này…". Không chờ lâu hơn vì hộp hỏi chỉ mở được trong vài giây sau lần bấm.
+- **Nút "Mở bằng Chrome"** khi đang mở trong Zalo, Facebook, Messenger… trên Android (`src/app/openInBrowser.ts`): ở
+  thẻ Trang chủ, dòng nhắc đầu bài tụng, văn khấn, bài được gửi, và bảng chỉ cách. Bấm là nhờ Zalo mở đúng màn đang
+  xem bằng Chrome. Đường dẫn `intent://` đi qua một khung ẩn: Zalo không hiểu thì bác không bị đưa sang trang báo lỗi.
+  Quá 2,5 giây mà trang vẫn hiện thì coi như Zalo chặn: bảng chỉ cách mở ra với lời "Zalo chưa cho mở thẳng Chrome…"
+  và nút thôi hiện. Có nút thì thẻ ở Trang chủ không kèm các bước làm tay. iPhone không có nút này.
+- **Trang chuyển `s/mo.html?d=<màn>`** (`public/s/mo.html`): đường dẫn mở Chrome không mang được phần sau dấu `#`, nên
+  màn đang xem đi theo `?d=`. Trang ghi dấu `nk.switchedFromInApp` (sessionStorage) rồi chuyển sang `#<màn>`; chỉ nhận
+  địa chỉ màn hình bắt đầu bằng `/`, lạ thì về Trang chủ.
+- **Vừa sang Chrome là mời thêm ngay:** thấy dấu đó, trang mở bảng "Thêm Nghe Kinh vào màn hình chính" (trên đầu "Đã
+  mở Nghe Kinh bằng trình duyệt."), một nút to. Không tính là một lần nhắc.
+- Các bước tự làm trên Android ghi thêm tên mới của Chrome: chọn "Thêm vào màn hình chính" (có máy ghi "Cài đặt…"), rồi
+  bấm "Cài đặt" (hay "Thêm").
+
+Đã thử trên bản build, giả lập điện thoại Android ở khổ 375 px:
+
+- Nút vàng: có vòng xoay khi chờ. Chrome báo trong lúc chờ (giả sự kiện `beforeinstallprompt`) thì hộp hỏi mở đúng một
+  lần, không hiện bảng; bấm "Cài đặt" xong thì nút ẩn. Không báo thì sau 2,5 giây hiện bảng các bước với lời báo.
+- Thẻ trong Cài đặt: như nút vàng, các bước hiện ngay trong thẻ.
+- Trang chuyển: mở đúng Kinh A Di Đà; bảng mời thêm hiện ở bài tụng và ở Trang chủ, tiêu điểm vào bảng; bấm nút trong
+  bảng không vào kín màn hình. `?d=javascript:…` và `?d=//trang-khác` thì về Trang chủ.
+- Giả đang trong Zalo (sửa tạm trên máy, không đưa lên):
+  - thẻ Trang chủ chỉ có nút "Mở bằng Chrome" và "Để sau";
+  - bấm thì đường dẫn intent đúng, nằm trong khung ẩn, trang không bị chuyển đi; bấm hai lần chỉ thử một lần;
+  - trình duyệt thử không mở được Chrome, nên sau 2,5 giây hiện bảng các bước, nút thôi hiện.
+- axe-core 4.10.2: không có lỗi ở thẻ, dòng nhắc, bảng chỉ cách, bảng mời thêm và Cài đặt.
+
+Còn lại (cần điện thoại thật):
+
+- [ ] Trong Zalo trên Android: bấm "Mở bằng Chrome", xem Chrome có mở đúng bài không. Không mở thì thử chuyển cả trang
+  (`location.href`) thay cho khung ẩn, và xem Zalo có hiện trang báo lỗi không.
+- [ ] Trong Facebook, Messenger: như trên.
+- [ ] Chrome mở lần đầu (vừa từ Zalo sang): bấm "Thêm vào màn hình chính", xem hộp "Cài đặt" có hiện ngay không hay phải
+  theo các bước.
+- [ ] Xiaomi (POCO): bấm "Cài đặt" mà biểu tượng không hiện thì xem trong Cài đặt của máy → Ứng dụng → Chrome → Quyền
+  khác, mục "Lối tắt trên màn hình chính" có bị tắt không.

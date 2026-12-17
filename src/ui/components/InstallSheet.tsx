@@ -1,19 +1,39 @@
 import { useEffect } from 'preact/hooks';
-import { installWay, promptInstall, type InstallWay } from '../../app/install';
+import {
+  addToHomeScreen,
+  ASK_FAILED_NOTE,
+  askingToInstall,
+  canAskToInstall,
+  installWay,
+  type InstallWay,
+} from '../../app/install';
 import { INSTALL_SHEET, installNudge, type InstallNudge } from '../../app/installNudge';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
+import { OpenInChromeButton } from './InAppNotice';
 import { installCopy, InstallSteps } from './InstallCard';
 import { Sheet, SheetHeader } from './Sheet';
+import { Spinner } from './Spinner';
 import './HintCard.css';
 
+/** Lời khi một nút là thêm được: nói trước rằng hộp hỏi "Cài đặt" của trình duyệt sẽ hiện ra. */
+const ASK_TEXT = 'Bác bấm nút “Thêm vào màn hình chính” dưới đây, rồi bấm “Cài đặt” trong hộp hỏi hiện ra.';
+
 /**
- * Tên và lời của bảng theo lý do bảng hiện. iPhone thì nói chung chung: mở từ biểu tượng trên iPhone có thể là một kho
- * riêng, chưa chắc thấy chỗ tụng dở bên Safari.
+ * Tên và lời của bảng theo lý do bảng hiện, và theo việc một nút có thêm được không ([ask]). iPhone thì nói chung
+ * chung: mở từ biểu tượng trên iPhone có thể là một kho riêng, chưa chắc thấy chỗ tụng dở bên Safari.
  */
-function sheetCopy(way: InstallWay, nudge: InstallNudge | null): { title: string; text: string } {
+function sheetCopy(way: InstallWay, nudge: InstallNudge | null, ask: boolean): { title: string; text: string } {
   const copy = installCopy(way);
   if (way === 'inApp' || way === 'ios' || nudge == null || nudge.reason === 'help') return copy;
+  if (nudge.reason === 'switched') {
+    return {
+      title: copy.title,
+      text: ask
+        ? `${ASK_TEXT} Lần sau chạm vào biểu tượng Nghe Kinh là mở, không phải tìm lại đường dẫn trong tin nhắn.`
+        : copy.text,
+    };
+  }
   if (nudge.reason === 'chant') {
     return {
       title: 'Để lần sau chạm một lần là tụng tiếp',
@@ -32,38 +52,59 @@ function sheetCopy(way: InstallWay, nudge: InstallNudge | null): { title: string
 
 /**
  * Bảng nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web), hiện đúng lúc bác cần (src/app/installNudge.ts): vừa
- * rời bài đang tụng dở (trên đầu báo đã nhớ chỗ tụng tới đâu), vừa lưu một bài. Trình duyệt cho trang tự hỏi thì một
- * nút to; không thì chỉ từng bước. Đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt trước; bảng này cũng
- * mở khi bác bấm "Xem cách mở bằng trình duyệt". Thêm xong thì bảng tự đóng.
+ * rời bài đang tụng dở (trên đầu báo đã nhớ chỗ tụng tới đâu), vừa lưu một bài, vừa chuyển từ Zalo, Facebook… sang
+ * trình duyệt bằng nút "Mở bằng Chrome". Trình duyệt cho trang tự hỏi (hay có thể cho, chỉ chưa báo) thì một nút to:
+ * bấm là hiện hộp hỏi "Cài đặt" của trình duyệt; trình duyệt chưa cho thì chỉ từng bước. Đang mở trong Zalo,
+ * Facebook… thì chỉ cách mở bằng trình duyệt trước; bảng này cũng mở khi bác bấm "Xem cách mở bằng trình duyệt". Thêm
+ * xong thì bảng tự đóng.
  */
 export function InstallSheet() {
   const overlay = useOverlay(INSTALL_SHEET);
   const nudge = installNudge.value;
   const way = installWay.value;
-  const { title, text } = sheetCopy(way, nudge);
+  const ask = canAskToInstall();
+  const asking = askingToInstall.value;
+  const { title, text } = sheetCopy(way, nudge, ask);
   const { steps } = installCopy(way);
   const done = way === 'installed' || way === 'none';
   useEffect(() => {
     if (overlay.open && done) overlay.hide();
   }, [overlay.open, done]);
+  const add = async () => {
+    const result = await addToHomeScreen();
+    if (result === 'asked') {
+      overlay.hide();
+    } else if (result === 'notAllowed') {
+      // Trình duyệt chưa cho: bảng ở lại, hiện các bước tự làm, trên đầu báo vì sao.
+      const current = installNudge.peek();
+      if (current) installNudge.value = { ...current, note: ASK_FAILED_NOTE };
+    }
+  };
   return (
     <Sheet open={overlay.open && nudge != null && !done} onClose={overlay.hide} label={title}>
       <SheetHeader title={title} subtitle={nudge?.note ?? null} onClose={overlay.hide} />
       <div class="sheet-body hint-card install-sheet">
         <p class="t-body-large install-sheet__text">{text}</p>
-        <InstallSteps steps={steps} />
-        {way === 'prompt' && (
+        {/* Đang ở trong Zalo, Facebook… trên Android: chạm một lần là mở bằng Chrome, không phải làm theo các bước. */}
+        <OpenInChromeButton />
+        {!ask && <InstallSteps steps={steps} />}
+        {ask && (
+          // data-no-fullscreen: ở màn đọc, chạm nút này thì không vào kín màn hình, để hộp hỏi của trình duyệt hiện.
           <button
             type="button"
             class="filled-button pressable install-sheet__add"
-            onClick={() => {
-              // Hộp hỏi của trình duyệt phải mở ngay trong lúc bấm; rồi mới đóng bảng.
-              void promptInstall();
-              overlay.hide();
-            }}
+            aria-busy={asking}
+            data-no-fullscreen
+            onClick={add}
           >
-            <Icon name="addToHomeScreen" size={22} />
-            <span>Thêm vào màn hình chính</span>
+            <span class="hint-card__add-icon" aria-hidden="true">
+              {asking ? (
+                <Spinner size={22} stroke={2.5} color="currentColor" />
+              ) : (
+                <Icon name="addToHomeScreen" size={22} />
+              )}
+            </span>
+            <span>{asking ? 'Đang mở hộp thêm, bác chờ chút…' : 'Thêm vào màn hình chính'}</span>
           </button>
         )}
       </div>

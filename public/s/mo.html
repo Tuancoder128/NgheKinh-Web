@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Nghe Kinh</title>
+    <meta name="theme-color" content="#17120E">
+    <link rel="icon" type="image/png" sizes="48x48" href="../icons/favicon-48.png">
+    <style>
+      html, body { margin: 0; height: 100%; background: #17120e; color: #f4ece1; font: 18px/1.5 system-ui, sans-serif; }
+      body { display: flex; align-items: center; justify-content: center; padding: 0 24px; text-align: center; }
+      a { color: #e2be7a; }
+    </style>
+    <script>
+      // Mở Nghe Kinh ở đúng màn d (như "/tung-kinh/kinh-a-di-da"). Dùng khi chuyển từ trình duyệt riêng của Zalo,
+      // Facebook… sang Chrome (src/app/openInBrowser.ts): đường dẫn mở Chrome không mang được phần sau dấu #, nên màn cần
+      // mở đi theo ?d=, rồi trang này đổi thành địa chỉ #… của Nghe Kinh. Chỉ nhận địa chỉ màn hình (bắt đầu bằng /).
+      // Ghi dấu "vừa chuyển sang" để Nghe Kinh mở ngay bảng thêm vào màn hình chính (src/app/installNudge.ts).
+      (function () {
+        var d = new URLSearchParams(location.search).get('d') || '/';
+        if (!/^\/[A-Za-z0-9\-\/._~%:]*$/.test(d)) d = '/';
+        try {
+          sessionStorage.setItem('nk.switchedFromInApp', '1');
+        } catch (e) {}
+        location.replace('../#' + d);
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Đang mở Nghe Kinh…<br><a href="../">Bấm vào đây nếu trang chưa tự mở</a></p>
+  </body>
+</html>
