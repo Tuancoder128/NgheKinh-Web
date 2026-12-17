@@ -479,3 +479,6 @@ lần. Thông báo để 30 giây; không bấm thì lần mở sau cũng tự d
 
 Đã thử (bản build, service worker trên localhost): lần đầu mở không báo; build lại rồi hỏi bản mới thì báo, bấm "Tải
 lại" là chạy bản mới; đang phát bài thì chưa báo, bấm dừng thì báo; bấm ✕ thì không báo lại trong lần mở đó.
+
+Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của
+máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho.

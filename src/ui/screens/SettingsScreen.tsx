@@ -169,13 +169,27 @@ export function SettingsScreen() {
             ))}
           </>
         )}
-        <p class="t-body-medium settings__muted settings__heading">Phiên bản web {__APP_VERSION__}</p>
+        <p class="t-body-medium settings__muted settings__heading">
+          Phiên bản web {__APP_VERSION__}
+          {buildLabel() && ` · bản ngày ${buildLabel()}`}
+        </p>
       </div>
     </div>
   );
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
+
+/**
+ * Lúc build bản trang đang chạy, như "17/12/2026 19:36" (giờ của máy): nhìn là biết điện thoại đã nhận bản mới đưa lên
+ * GitHub Pages chưa (số phiên bản thì bản nào cũng như nhau).
+ */
+function buildLabel(): string {
+  const date = new Date(__BUILD_ID__);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
   const yes: T[] = [];
