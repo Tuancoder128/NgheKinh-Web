@@ -8,7 +8,8 @@ import { installHintDismissed, positions, recents } from '../../data/userData';
 import { greeting, todayLabel } from '../../domain/dates';
 import { today } from '../../domain/localDate';
 import { ChantCard, HighlightCard, PlaylistRow, PrayerCard, SpotlightBanner, YouTubeChannelHeader } from '../components/Cards';
-import { InstallCard } from '../components/InstallCard';
+import { BackupHint, shouldRemindBackup } from '../components/BackupHint';
+import { InstallCard, showsInstallCard } from '../components/InstallCard';
 import { CategoryCard, SectionHeader, TrackRow } from '../components/Rows';
 import { shouldAskTextSize, TextSizeHint } from '../components/TextSizeHint';
 import { useNow } from '../hooks';
@@ -17,13 +18,14 @@ import './Home.css';
 
 /**
  * Trang chủ (HomeScreen.kt bên Android): việc của hôm nay và kho kinh để chọn, từ trên xuống:
- * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở và công phu; rồi một
- *    thẻ nhắc (chỉ có ở bản web), mỗi lúc một thẻ cho đỡ rối: đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình
- *    duyệt; lần đầu mở thì hỏi cỡ chữ; rồi tới cách thêm Nghe Kinh vào màn hình chính (trên điện thoại).
+ * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở, bài đang nghe dở
+ *    (chỉ có ở bản web) và công phu; rồi một thẻ nhắc (chỉ có ở bản web), mỗi lúc một thẻ cho đỡ rối: đang mở trong
+ *    Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì hỏi cỡ chữ; rồi tới cách thêm Nghe Kinh vào màn
+ *    hình chính (trên điện thoại); rồi tới nhắc gửi bản sao những bài đã lưu.
  * 2. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
  * 3. Đọc và tụng theo lời: bài tụng, văn khấn.
  * 4. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
- * Bài đang nghe dở, bài đã lưu, bài nghe gần đây nằm ở tab Của tôi, không lặp lại ở đây.
+ * Các bài đang nghe dở khác, bài đã lưu, bài nghe gần đây nằm ở tab Của tôi, không lặp lại ở đây.
  */
 export function HomeScreen() {
   const index = catalogIndex.value;
@@ -37,15 +39,23 @@ export function HomeScreen() {
   const spotlights = catalog.spotlights.filter((spotlight) => spotlight.people.length > 0);
   const channels = homeChannels(index);
   // Mỗi lúc một thẻ nhắc: đang mở trong Zalo, Facebook… (chưa bấm "Để sau") thì chỉ cách mở bằng trình duyệt trước;
-  // không thì hỏi cỡ chữ (lần đầu mở); trả lời xong mới tới thẻ thêm vào màn hình chính.
+  // không thì hỏi cỡ chữ (lần đầu mở); trả lời xong mới tới thẻ thêm vào màn hình chính, rồi tới nhắc gửi bản sao.
   const inAppFirst = installWay.value === 'inApp' && !installHintDismissed.value;
   const askTextSize = !inAppFirst && shouldAskTextSize();
+  const install = !askTextSize && showsInstallCard('home');
+  const remindBackup = !askTextSize && !install && shouldRemindBackup();
   return (
     <div class="screen-scroll">
       <div class="screen-content">
         <HomeHero />
         <TodayPanel index={index} />
-        {askTextSize ? <TextSizeHint /> : <InstallCard place="home" />}
+        {askTextSize ? (
+          <TextSizeHint />
+        ) : install ? (
+          <InstallCard place="home" />
+        ) : (
+          remindBackup && <BackupHint />
+        )}
         <SectionHeader title="Chủ đề" />
         <div class="h-scroll home__categories">
           {homeCategories(index).map((category) => (

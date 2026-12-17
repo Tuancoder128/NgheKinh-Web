@@ -299,7 +299,96 @@ trang này (`globIgnores`, `navigateFallbackDenylist`). Không đổi tên các 
 đường dẫn, mở trang xem trước khi service worker đang chạy (chuyển đúng bài), axe-core không báo lỗi. Máy tính chỉ có
 Facebook và chép đường dẫn. Dòng "Zalo, Messenger, tin nhắn…" thử bằng bảng chia sẻ giả lập (trình duyệt trong app
 Claude không có): đóng bảng của máy mà chưa chọn thì bảng gửi vẫn mở, gửi xong thì đóng, máy nhận đúng tên bài, lời gửi
-kèm và đường dẫn. Trên GitHub Pages, trang xem trước có đủ thẻ Open Graph, ảnh chia-se.jpg tải được. Còn lại:
+kèm và đường dẫn. Trên GitHub Pages, trang xem trước có đủ thẻ Open Graph, ảnh chia-se.jpg tải được. Bảng chia sẻ của
+máy không mở được (lỗi khác với khi bác tự đóng bảng) thì trang chép lời và đường dẫn thay, rồi báo. Còn lại:
 
 - [ ] Thử trên điện thoại thật: bấm Facebook (mở Facebook hay trang chia sẻ), bảng chia sẻ (Zalo, Messenger), tin nhắn;
   xem khung xem trước bằng Facebook Sharing Debugger sau khi đưa lên.
+
+## Đợt A: nghe tiếp, bản sao qua Zalo, bài hay nghe (chỉ có ở bản web)
+
+- **Nghe tiếp:** mở lại trang thì thanh phát nhỏ hiện lại bài nghe gần nhất, dừng ở chỗ nghe dở. Audio chưa tải tới
+  khi bác bấm phát, cho đỡ tốn dữ liệu. Hàng đợi lưu ở `nk.lastQueue` (của riêng máy, không vào bản sao); bấm ✕ ở thanh
+  phát nhỏ thì xoá. Thẻ Hôm nay ở Trang chủ có thêm hàng "Nghe tiếp chỗ đang dở": bài nghe dở gần nhất, người tụng, thời
+  gian còn lại. Hàng chỉ hiện khi bác không đang nghe. Bấm vào là nghe tiếp; bài đó không ở thanh phát nhỏ thì phát cả
+  chủ đề, từ bài đó, để nghe hết phần này thì sang phần kế. Bên Android không có.
+- **Bài hay nghe:** mục mới ở Của tôi, sau "Bài nghe đã lưu": bài đã nghe từ 3 ngày trở lên mà chưa lưu, nhiều ngày
+  nhất trước, tối đa 10 bài. Mỗi ngày tính một lần, nghe liền một phút mới tính (`nk.playCounts`, có trong bản sao).
+  "Nghe gần đây" bỏ các bài đã có ở "Đang nghe dở" và "Bài hay nghe"; nút xoá danh sách nghe gần đây xoá cả "Bài hay
+  nghe".
+- **Gửi bản sao cho chính bác:** nút ở thẻ "Sao lưu dữ liệu" (Cài đặt) và ở thẻ nhắc trên Trang chủ. Bảng gửi có ba
+  cách: bảng chia sẻ của điện thoại (chọn Zalo rồi "Cloud của tôi"), chép bản sao, lưu ra tệp. Nút "Sao lưu ra tệp" cũ
+  nay nằm trong bảng này. Cuối bảng dặn bác đừng gửi bản sao cho người khác; bác đã ghi họ tên, năm sinh hay địa chỉ ở
+  phần văn khấn thì dặn thêm là bản sao có cả những điều đó.
+- **Bản sao là một đường dẫn** `#/lay-lai/1g<dữ liệu>` (`src/data/backupLink.ts`). Nó có cùng dữ liệu với tệp sao lưu,
+  nén gzip, mã base64url, và chỉ giữ chỗ nghe dở, số ngày nghe của 50 bài gần nhất cho gọn. Độ dài đường dẫn, tính
+  bằng mã bài thật trong danh mục:
+  - dùng ít (5 bài lưu, 7 ngày công phu): khoảng 1.000 ký tự;
+  - dùng vừa (15 bài lưu, 90 ngày công phu): khoảng 2.500 ký tự;
+  - dùng nhiều (40 bài lưu, đủ 6 bài tụng, 400 ngày công phu, 50 bài nghe dở): khoảng 5.000 ký tự.
+
+  Dữ liệu nằm sau dấu `#` nên không gửi lên máy chủ. Trình duyệt chưa nén được thì gửi không nén (`1j…`).
+- **Lấy lại bằng đường dẫn:** bấm đường dẫn bản sao thì trang hỏi "Lấy lại bản sao của bác?" (nút đỏ). Hộp hỏi ghi bản
+  sao ngày nào, có bao nhiêu bài đã lưu, bài đang dở, ngày công phu. Trình duyệt đang có dữ liệu thì hộp hỏi nói rõ sẽ
+  bị thay.
+  - Đang mở trong Zalo, Facebook… thì hộp hỏi chỉ cách mở bằng trình duyệt. Trong lúc hỏi, địa chỉ còn giữ dữ liệu để
+    "Mở bằng trình duyệt" mang theo.
+  - Đường dẫn bị cắt thiếu thì trang báo.
+  - Lấy lại xong, lần sao lưu gần nhất là ngày của bản sao.
+- **Thẻ nhắc gửi bản sao** ở Trang chủ: hiện khi bác đã lưu từ 5 bài (nghe và tụng) hay tụng từ 10 ngày, mà 30 ngày
+  chưa gửi bản sao. Thẻ xếp sau thẻ thêm vào màn hình chính. "Để sau" thì 30 ngày sau mới nhắc lại (`nk.backupHint`,
+  của riêng máy).
+- **Sửa thêm:**
+  - Bảng chia sẻ của máy không mở được thì chép thay (xem phần trên).
+  - Lời chỉ thêm vào màn hình chính trên iPhone có thêm "Không thấy nút đó thì bấm nút ••• trước": Safari iOS 26 để
+    nút Chia sẻ trong nút •••.
+  - Trình duyệt Samsung Internet được chỉ nút ≡ ở góc dưới, rồi "Thêm trang vào", "Màn hình chờ".
+  - Thanh phát nhỏ là một vùng có tên "Bài đang phát" cho trình đọc màn hình.
+
+Đã thử trên trình duyệt, ở khổ 375, 900 và 1440 px. Bảng chia sẻ và bộ nhớ chép là bản giả lập, tiếng tắt.
+
+- Nghe tiếp:
+  - Mở lại trang thì thanh phát nhỏ hiện đúng bài, chưa tải audio.
+  - Bấm "Nghe tiếp" thì phát đúng chỗ dở. Hàng ẩn khi đang nghe.
+  - Bấm ✕ rồi mở lại trang thì thanh phát nhỏ không hiện lại. Bấm "Nghe tiếp" thì phát cả chủ đề.
+- Bài hay nghe: nghe liền một phút thì tính một ngày nghe. Mục "Bài hay nghe" và "Nghe gần đây" có đúng bài.
+- Gửi bản sao:
+  - Đóng bảng của máy mà chưa chọn thì bảng gửi vẫn mở.
+  - Gửi xong, chép xong thì ghi ngày sao lưu.
+  - Bảng chia sẻ báo lỗi thì chép thay.
+- Lấy lại:
+  - Mở đường dẫn bản sao ở thẻ mới thì lấy lại đúng dữ liệu.
+  - Bấm "Không", Esc và nút quay lại đều đóng hộp hỏi.
+  - Đường dẫn bị cắt thì trang báo.
+- Thẻ nhắc: thẻ hiện đúng thứ tự, bấm "Để sau" thì ẩn.
+- Bàn phím: Tab vào được hộp hỏi. Esc đóng bảng, tiêu điểm về lại nút đã mở.
+- axe-core 4.14.1 trên bản build: bảng gửi bản sao, hộp hỏi lấy lại không có lỗi.
+- Bản axe này báo hai chỗ có từ trước, đợt này không sửa tới (`label-content-name-mismatch`: tên đọc màn hình không
+  chứa đúng chữ trên dòng, người dùng điều khiển bằng giọng nói khó gọi tên):
+  - hàng công phu ở thẻ Hôm nay (`PracticeRow`);
+  - vài dòng bài ở Của tôi (`TrackRow`), như dòng đang nghe dở: trên dòng ghi "Đang nghe dở · 10:00", tên đọc lại là
+    "đang nghe dở, tới 10:00".
+
+Còn lại:
+
+- [ ] Thử trên điện thoại thật:
+  - gửi bản sao vào "Cloud của tôi" trong Zalo;
+  - Zalo có cắt đường dẫn dài tới khoảng 5.000 ký tự không;
+  - bấm đường dẫn trong Zalo rồi "Mở bằng trình duyệt", xem trang còn hỏi lấy lại không;
+  - lấy lại trên một máy khác.
+- [ ] Máy Samsung: xem chữ "Thêm trang vào", "Màn hình chờ" trong Samsung Internet có đúng không.
+- [ ] iPhone iOS 26: xem nút Chia sẻ có nằm trong nút ••• không.
+- [ ] Sửa hai chỗ axe báo ở trên (`PracticeRow`, `TrackRow`).
+
+## Còn lại: đợt B, C
+
+- **Đợt B (nhanh hơn, ít tốn dữ liệu):** lần đầu mở trang, máy tải trước khoảng 1,2 MB; có thể giảm còn khoảng 0,5 MB.
+  - Bỏ hai biểu tượng 512 px khỏi danh sách tải trước.
+  - Bài Lương Hoàng Sám (507 KB chữ) chỉ tải khi mở.
+  - Ảnh bìa Trang chủ 300 KB đổi sang bản nhỏ cho điện thoại, khoảng 80 KB.
+  - Tách code các phần ít dùng: video, Cài đặt, chuyên đề, tiểu sử, bảng gửi.
+- **Đợt C (thử trên điện thoại thật):**
+  - Xiaomi: kín màn hình và nút quay lại, gửi qua Zalo/Facebook, nghe khi mất mạng, nhắc tụng bằng tệp lịch, TalkBack.
+  - iPhone: thêm vào màn hình chính trên iOS 26, VoiceOver.
+- **Chờ quyết định:** trên Android, màn đọc tự vào kín màn hình. Chạm lần đầu là vào kín màn hình, và phải bấm quay lại
+  hai lần mới ra. Cần chọn giữ như vậy hay đổi sang một nút bấm.

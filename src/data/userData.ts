@@ -273,9 +273,11 @@ function pushRecent(key: string, videos: Record<string, RecentVideo>): void {
   }
 }
 
+/** Xoá danh sách nghe gần đây, cùng số ngày nghe từng bài ("Bài hay nghe" cũng lấy từ những bài đã nghe). */
 export function clearRecents(): void {
   save(recents, 'recents', []);
   save(recentVideos, 'recentVideos', {});
+  save(playCountList, 'playCounts', []);
 }
 
 /** Lưu vị trí nghe dở; bỏ lưu nếu mới nghe vài giây hoặc đã nghe gần hết. */
@@ -290,6 +292,54 @@ export function savePosition(trackId: string, positionMs: number, durationMs: nu
 
 export function positionOf(trackId: string): number {
   return positions.value.get(trackId) ?? 0;
+}
+
+const MAX_PLAY_COUNTS = 200;
+
+const isPlayCounts = (value: unknown): value is [string, number, string][] =>
+  Array.isArray(value) &&
+  value.every(
+    (item) => Array.isArray(item) && typeof item[0] === 'string' && isNumber(item[1]) && typeof item[2] === 'string',
+  );
+
+/**
+ * Số ngày bác đã nghe từng bài và ngày nghe gần nhất (mỗi ngày tính một lần, nghe liền một phút mới tính, xem
+ * playbackWiring.ts), bài nghe gần nhất trước: cho mục "Bài hay nghe" ở Của tôi, để bác không phải nhớ bấm lưu bài mình
+ * hay nghe (chỉ có ở bản web). Tính theo ngày, nên một bài dài nghe nhiều lần trong một ngày vẫn chỉ là một.
+ */
+const playCountList = persisted('playCounts', [] as [string, number, string][], isPlayCounts);
+export const playDays = computed(() => new Map(playCountList.value.map(([id, days]) => [id, days])));
+
+/** Tính bài [trackId] là đã nghe ngày [isoDate] (yyyy-mm-dd); ngày đó đã tính rồi thì thôi. */
+export function countPlay(trackId: string, isoDate: string): void {
+  const list = playCountList.peek();
+  const old = list.find(([id]) => id === trackId);
+  if (old?.[2] === isoDate) return;
+  const entry: [string, number, string] = [trackId, (old?.[1] ?? 0) + 1, isoDate];
+  save(playCountList, 'playCounts', [entry, ...list.filter(([id]) => id !== trackId)].slice(0, MAX_PLAY_COUNTS));
+}
+
+/** Hàng đợi đang nghe: mã các bài và bài đang nghe trong đó. */
+export interface LastQueue {
+  readonly ids: readonly string[];
+  readonly index: number;
+}
+
+const isLastQueue = (value: unknown): value is LastQueue | null =>
+  value === null || (isObject(value) && isStringArray(value.ids) && Number.isInteger(value.index));
+
+/**
+ * Hàng đợi lúc nghe gần nhất: mở lại trang thì thanh phát nhỏ hiện lại bài đó, dừng ở chỗ nghe dở (chỉ có ở bản web).
+ * Bấm ✕ ở thanh phát nhỏ thì xoá. Của riêng máy này, không đưa vào tệp sao lưu.
+ */
+export const lastQueue = persisted('lastQueue', null as LastQueue | null, isLastQueue);
+
+export function saveLastQueue(ids: readonly string[], index: number): void {
+  save(lastQueue, 'lastQueue', { ids: [...ids], index });
+}
+
+export function clearLastQueue(): void {
+  if (lastQueue.peek() !== null) save(lastQueue, 'lastQueue', null);
 }
 
 export function setSpeed(value: number): void {
@@ -409,13 +459,23 @@ export function setKeepListenedAudio(keep: boolean): void {
   save(keepListenedAudio, 'keepAudio', keep);
 }
 
-/** Lần sao lưu ra tệp gần nhất (giờ ISO); không đưa vào tệp sao lưu. */
+/** Lần sao lưu gần nhất, ra tệp hay gửi đường dẫn bản sao (giờ ISO); không đưa vào tệp sao lưu. */
 export const lastBackupAt = persisted('lastBackup', null as string | null, (value): value is string | null =>
   value === null || typeof value === 'string',
 );
 
-export function markBackedUp(): void {
-  save(lastBackupAt, 'lastBackup', new Date().toISOString());
+/** Ghi lần sao lưu gần nhất: [at] (giờ ISO), mặc định là bây giờ. */
+export function markBackedUp(at: string = new Date().toISOString()): void {
+  save(lastBackupAt, 'lastBackup', at);
+}
+
+/** Lần bác bấm "Để sau" ở thẻ nhắc gửi bản sao ở Trang chủ (giờ ISO); của riêng máy này, không đưa vào bản sao. */
+export const backupHintSnoozedAt = persisted('backupHint', null as string | null, (value): value is string | null =>
+  value === null || typeof value === 'string',
+);
+
+export function snoozeBackupHint(): void {
+  save(backupHintSnoozedAt, 'backupHint', new Date().toISOString());
 }
 
 /**

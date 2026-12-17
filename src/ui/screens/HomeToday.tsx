@@ -1,14 +1,16 @@
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { openChant } from '../../app/actions';
-import type { CatalogIndex } from '../../data/catalog';
-import type { Chant } from '../../data/model';
-import { chantProgress, practiceLog, progressFraction } from '../../data/userData';
+import { continueListening, openChant } from '../../app/actions';
+import { trackSubtitle, type CatalogIndex } from '../../data/catalog';
+import type { Chant, Track } from '../../data/model';
+import { chantProgress, positions, practiceLog, progressFraction } from '../../data/userData';
 import { lunarShortLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
 import { today } from '../../domain/localDate';
 import { practiceSummary, type PracticeSummary } from '../../domain/practice';
 import { nextMoonDayLabel, specialDayOf, suggestedChantId } from '../../domain/specialDays';
 import { capitalized, percentLabel } from '../../domain/text';
+import * as player from '../../player/engine';
 import { chantMinutesOf, chantPartTitle } from '../../reading/chantLines';
 import { PracticeSheet } from '../components/PracticeCalendar';
 import { useNow, useOverlay } from '../hooks';
@@ -46,11 +48,40 @@ function latestResume(index: CatalogIndex): ResumeChant | null {
   return null;
 }
 
+/** Bài đang nghe dở: phần đã nghe và số phút nghe nốt (null khi danh mục không ghi độ dài bài). */
+interface ResumeTrack {
+  readonly track: Track;
+  readonly fraction: number;
+  readonly minutesLeft: number | null;
+}
+
+/**
+ * Bài đang nghe dở gần nhất (chỗ nghe dở lưu theo thứ tự mới nhất trước, như mục "Đang nghe dở" ở Của tôi); null khi
+ * không có, hay khi bác đang nghe: đang nghe thì không cần nhắc nghe tiếp.
+ */
+function latestListening(index: CatalogIndex): ResumeTrack | null {
+  if (player.isPlaying.value || player.isBuffering.value) return null;
+  for (const [id, positionMs] of positions.value) {
+    const track = index.trackById.get(id);
+    if (!track) continue;
+    const durationMs = (track.durationSec ?? 0) * 1000;
+    return {
+      track,
+      fraction: durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0,
+      minutesLeft: durationMs > 0 ? Math.max(0, durationMs - positionMs) / 60_000 : null,
+    };
+  }
+  return null;
+}
+
+const leftLabel = (minutes: number | null) => (minutes == null ? null : `còn ${approxDurationLabel(minutes)}`);
+
 /**
  * Thẻ "Hôm nay" ở đầu Trang chủ (TodayPanel bên Android), gom việc của hôm nay vào một chỗ, từ trên xuống:
  * - ngày âm lịch; ngày rằm, mùng 1, ngày vía thì có bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy
  *   ngày nữa tới rằm hay mùng 1;
  * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở. Các bài dở khác nằm ở tab Của tôi;
+ * - bài đang nghe dở gần nhất (chỉ có ở bản web), khi bác không đang nghe: chạm một lần là nghe tiếp ngay chỗ dở;
  * - công phu: số ngày tụng liên tiếp, hôm nay đã tụng chưa; chạm vào thì xem lịch công phu tháng này.
  *
  * Bài đang tụng dở cũng là bài nên tụng hôm nay thì chỉ còn nút "Tụng ngay": màn tụng tự hỏi tụng tiếp hay tụng từ đầu.
@@ -61,6 +92,7 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   const chant = special ? index.standaloneChants.find((item) => item.id === suggestedChantId(special)) : undefined;
   const latest = latestResume(index);
   const resume = latest && latest.chant.id !== chant?.id ? latest : null;
+  const listening = latestListening(index);
   const practice = practiceSummary(practiceLog.value, date);
   const sheet = useOverlay(PRACTICE_SHEET);
   return (
@@ -81,7 +113,38 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
           </button>
         </>
       )}
-      {resume && <ResumeRow resume={resume} onClick={() => openChant(resume.chant.id, true)} />}
+      {resume && (
+        <ResumeRow
+          label="Tụng tiếp chỗ đang dở"
+          title={resume.chant.title}
+          fraction={resume.fraction}
+          progress={`Đã tụng ${percentLabel(resume.fraction)}`}
+          detail={
+            <ResumeDetail
+              first={resume.partTitle}
+              left={leftLabel(resume.minutesLeft)}
+              fallback={`Đã tụng ${percentLabel(resume.fraction)}`}
+            />
+          }
+          onClick={() => openChant(resume.chant.id, true)}
+        />
+      )}
+      {listening && (
+        <ResumeRow
+          label="Nghe tiếp chỗ đang dở"
+          title={listening.track.title}
+          fraction={listening.fraction}
+          progress={`Đã nghe ${percentLabel(listening.fraction)}`}
+          detail={
+            <ResumeDetail
+              first={trackSubtitle(listening.track) || null}
+              left={leftLabel(listening.minutesLeft)}
+              fallback={`Đã nghe ${percentLabel(listening.fraction)}`}
+            />
+          }
+          onClick={() => continueListening(listening.track, index)}
+        />
+      )}
       <hr class="today-panel__divider" />
       <PracticeRow practice={practice} onClick={sheet.show} />
       <PracticeSheet open={sheet.open} onClose={sheet.hide} />
@@ -89,34 +152,44 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   );
 }
 
+interface ResumeRowProps {
+  /** Dòng vàng đậm trên cùng: "Tụng tiếp chỗ đang dở", "Nghe tiếp chỗ đang dở". */
+  readonly label: string;
+  readonly title: string;
+  readonly fraction: number;
+  /** Lời đọc màn hình của vòng tiến độ: "Đã tụng 40%". */
+  readonly progress: string;
+  readonly detail: ComponentChildren;
+  readonly onClick: () => void;
+}
+
 /**
- * Hàng "Tụng tiếp" bài đang tụng dở gần nhất, trên nền đậm hơn thẻ Hôm nay một chút cho nổi. Xếp chữ như đầu thẻ (dòng
- * vàng nhỏ, dưới là chữ to): nút phát giữa vòng tròn tiến độ; dòng "Tụng tiếp chỗ đang dở" đậm, màu vàng để người lớn
- * tuổi nhận ra ngay; tên bài chữ to; phần đang tụng và thời gian tụng nốt. Chạm vào đâu trên hàng cũng tụng tiếp ngay
- * chỗ dở.
+ * Hàng "Tụng tiếp" (hay "Nghe tiếp") bài đang dở gần nhất, trên nền đậm hơn thẻ Hôm nay một chút cho nổi. Xếp chữ như
+ * đầu thẻ (dòng vàng nhỏ, dưới là chữ to): nút phát giữa vòng tròn tiến độ; dòng "Tụng tiếp chỗ đang dở" đậm, màu vàng
+ * để người lớn tuổi nhận ra ngay; tên bài chữ to; phần đang tụng (hay người tụng) và thời gian còn lại. Chạm vào đâu
+ * trên hàng cũng tụng (nghe) tiếp ngay chỗ dở.
  */
-function ResumeRow({ resume, onClick }: { resume: ResumeChant; onClick: () => void }) {
+function ResumeRow({ label, title, fraction, progress, detail, onClick }: ResumeRowProps) {
   return (
     <button type="button" class="resume-row pressable" onClick={onClick}>
-      <ProgressPlay fraction={resume.fraction} />
+      <ProgressPlay fraction={fraction} label={progress} />
       <span class="resume-row__text">
-        <span class="t-title-medium resume-row__label">Tụng tiếp chỗ đang dở</span>
-        <span class="t-title-large clamp-2">{resume.chant.title}</span>
-        <ResumeDetail resume={resume} />
+        <span class="t-title-medium resume-row__label">{label}</span>
+        <span class="t-title-large clamp-2">{title}</span>
+        {detail}
       </span>
     </button>
   );
 }
 
 /**
- * "Phẩm thứ Mười Ba · còn khoảng 25 phút" trên một hàng. Không vừa một hàng (tên phần dài, hay chữ phóng to) thì thời
- * gian còn lại xuống hàng dưới, thay vì cắt tên phần còn "12...."; tên phần dài quá thì cắt bớt, thời gian còn lại luôn
- * hiện đủ. Chưa biết cả hai (bài không chia phần, chưa đếm xong số chữ) thì ghi đã tụng được bao nhiêu.
+ * "Phẩm thứ Mười Ba · còn khoảng 25 phút" (hay "Thầy Thích Thông Lai · còn khoảng 20 phút") trên một hàng. Không vừa
+ * một hàng (chữ đầu dài, hay chữ phóng to) thì thời gian còn lại xuống hàng dưới, thay vì cắt chữ đầu còn "12....";
+ * chữ đầu dài quá thì cắt bớt, thời gian còn lại luôn hiện đủ. Chưa biết cả hai (bài không chia phần, chưa đếm xong số
+ * chữ) thì ghi [fallback], như đã tụng được bao nhiêu.
  */
-function ResumeDetail({ resume }: { resume: ResumeChant }) {
-  const part = resume.partTitle;
-  const left = resume.minutesLeft == null ? null : `còn ${approxDurationLabel(resume.minutesLeft)}`;
-  const line = part != null && left != null ? `${part} · ${left}` : null;
+function ResumeDetail({ first, left, fallback }: { first: string | null; left: string | null; fallback: string }) {
+  const line = first != null && left != null ? `${first} · ${left}` : null;
   const box = useRef<HTMLSpanElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const [fits, setFits] = useState(true);
@@ -134,7 +207,7 @@ function ResumeDetail({ resume }: { resume: ResumeChant }) {
   }, [line]);
 
   if (line == null) {
-    const text = part ?? (left != null ? capitalized(left) : `Đã tụng ${percentLabel(resume.fraction)}`);
+    const text = first ?? (left != null ? capitalized(left) : fallback);
     return <span class="t-body-medium resume-row__detail clamp-1">{text}</span>;
   }
   return (
@@ -146,7 +219,7 @@ function ResumeDetail({ resume }: { resume: ResumeChant }) {
         <span class="clamp-1">{line}</span>
       ) : (
         <>
-          <span class="clamp-1">{part}</span>
+          <span class="clamp-1">{first}</span>
           <span>{capitalized(left!)}</span>
         </>
       )}
@@ -157,11 +230,11 @@ function ResumeDetail({ resume }: { resume: ResumeChant }) {
 const RING_RADIUS = 26;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
-/** Nút phát giữa vòng tròn tiến độ: cung vàng là phần đã tụng, mới tụng chút ít cũng thấy một chấm ở đỉnh vòng. */
-function ProgressPlay({ fraction }: { fraction: number }) {
+/** Nút phát giữa vòng tròn tiến độ: cung vàng là phần đã tụng (đã nghe), mới chút ít cũng thấy một chấm ở đỉnh vòng. */
+function ProgressPlay({ fraction, label }: { fraction: number; label: string }) {
   const sweep = Math.min(1, Math.max(0.015, fraction)) * RING_LENGTH;
   return (
-    <span class="progress-play" role="img" aria-label={`Đã tụng ${percentLabel(fraction)}`}>
+    <span class="progress-play" role="img" aria-label={label}>
       <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
         <circle cx="28" cy="28" r="20" class="progress-play__fill" />
         <circle cx="28" cy="28" r={RING_RADIUS} class="progress-play__track" />

@@ -1,3 +1,4 @@
+import type { CatalogIndex } from '../data/catalog';
 import { showComingSoon, type UserMessage } from '../data/messages';
 import type { Category, Track } from '../data/model';
 import { favoriteSet, toggleFavorite } from '../data/userData';
@@ -10,6 +11,23 @@ import { navigate, openOverlay } from './nav';
 export function playAndOpen(tracks: readonly Track[], index: number): void {
   playTracks(tracks, index);
   openOverlay('player');
+}
+
+/**
+ * Nghe tiếp bài [track] ở chỗ nghe dở rồi mở màn đang phát (hàng "Nghe tiếp chỗ đang dở" ở Trang chủ). Bài đó đang ở
+ * thanh phát nhỏ (tạm dừng, hay hiện lại từ lần trước) thì phát tiếp; không thì phát cả chủ đề của bài, từ bài đó, để
+ * nghe hết phần này thì sang phần kế (như Kinh Địa Tạng – Phần 1/6 rồi Phần 2/6).
+ */
+export function continueListening(track: Track, index: CatalogIndex): void {
+  if (player.currentTrack.value?.id === track.id) {
+    player.play();
+    openOverlay('player');
+    return;
+  }
+  const tracks = index.tracksIn(track.categoryId);
+  const at = tracks.findIndex((item) => item.id === track.id);
+  if (at >= 0) playAndOpen(tracks, at);
+  else playAndOpen([track], 0);
 }
 
 /** Mở bài tụng [id]; [resume] thì tụng tiếp ngay chỗ dở lần trước, không hỏi lại (thẻ "Tụng tiếp" ở Trang chủ). */

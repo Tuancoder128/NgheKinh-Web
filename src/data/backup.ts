@@ -9,11 +9,21 @@ const KIND = 'nghe-kinh-sao-luu';
 const VERSION = 1;
 
 /**
- * Không đưa vào tệp: số chữ từng bài tụng (đếm lại được); lần sao lưu, lần thêm lời nhắc vào lịch gần nhất, danh sách
- * bài đã cất để nghe khi không có mạng, thẻ thêm vào màn hình chính đã bấm "Để sau", thẻ hỏi cỡ chữ đã trả lời (của riêng
- * máy này: máy mới chưa có lời nhắc trong lịch, chưa có bài cất, chưa có biểu tượng trên màn hình chính).
+ * Không đưa vào tệp (hay đường dẫn bản sao): số chữ từng bài tụng (đếm lại được); lần sao lưu, lần thêm lời nhắc vào
+ * lịch gần nhất, danh sách bài đã cất để nghe khi không có mạng, thẻ thêm vào màn hình chính đã bấm "Để sau", thẻ hỏi
+ * cỡ chữ đã trả lời, thẻ nhắc gửi bản sao đã bấm "Để sau", hàng đợi đang nghe (của riêng máy này: máy mới chưa có lời
+ * nhắc trong lịch, chưa có bài cất, chưa có biểu tượng trên màn hình chính).
  */
-const SKIPPED = new Set(['chantLengths', 'lastBackup', 'reminderExport', 'audioCache', 'installHint', 'textSizeHint']);
+const SKIPPED = new Set([
+  'chantLengths',
+  'lastBackup',
+  'reminderExport',
+  'audioCache',
+  'installHint',
+  'textSizeHint',
+  'backupHint',
+  'lastQueue',
+]);
 
 /** Tệp sao lưu lớn hơn chừng này thì chắc chắn không phải tệp của Nghe Kinh. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -26,7 +36,8 @@ export interface Backup {
 
 const isKey = (name: string) => /^[A-Za-z][A-Za-z0-9_-]*$/.test(name) && !SKIPPED.has(name);
 
-function collect(): Record<string, unknown> {
+/** Mọi khoá "nk.…" của bác, trừ những khoá của riêng máy này ([SKIPPED]): nội dung của tệp sao lưu. */
+export function collectBackupData(): Record<string, unknown> {
   const data: Record<string, unknown> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
@@ -49,7 +60,11 @@ function fileName(now: Date): string {
 /** Tải tệp sao lưu về máy (thường vào mục Tải xuống). */
 export function downloadBackup(): void {
   const now = new Date();
-  const content = JSON.stringify({ kind: KIND, version: VERSION, createdAt: now.toISOString(), data: collect() }, null, 2);
+  const content = JSON.stringify(
+    { kind: KIND, version: VERSION, createdAt: now.toISOString(), data: collectBackupData() },
+    null,
+    2,
+  );
   saveFile(fileName(now), content, 'application/json');
   markBackedUp();
 }
@@ -69,8 +84,9 @@ export async function readBackup(file: File): Promise<Backup | null> {
 }
 
 /**
- * Thay dữ liệu đang có trên trình duyệt này bằng dữ liệu trong tệp. Giá trị nào sai kiểu thì khi đọc sẽ tự về mặc định
- * (xem userData.ts), nên tệp sửa tay hỏng một phần cũng không làm hỏng trang.
+ * Thay dữ liệu đang có trên trình duyệt này bằng dữ liệu trong tệp (hay trong đường dẫn bản sao, xem backupLink.ts).
+ * Giá trị nào sai kiểu thì khi đọc sẽ tự về mặc định (xem userData.ts), nên tệp sửa tay hỏng một phần cũng không làm
+ * hỏng trang. Lần sao lưu gần nhất thành ngày của bản sao: trình duyệt này giờ có đúng dữ liệu của bản sao đó.
  */
 export function restoreBackup(backup: Backup): void {
   for (const key of Object.keys(localStorage)) {
@@ -84,5 +100,6 @@ export function restoreBackup(backup: Backup): void {
       // Trình duyệt hết chỗ: phần còn lại vẫn lấy lại được.
     }
   }
+  if (backup.createdAt && !Number.isNaN(Date.parse(backup.createdAt))) markBackedUp(backup.createdAt);
   reloadUserData();
 }

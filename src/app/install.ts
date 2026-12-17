@@ -29,6 +29,9 @@ const isAndroid = /Android/.test(agent);
 /** Điện thoại, máy tính bảng: chỉ ở đây Trang chủ mới nhắc thêm vào màn hình chính. */
 export const isPhone = isIos || isAndroid;
 
+/** Trình duyệt Samsung Internet (có sẵn trên máy Samsung): nút trình đơn ≡ nằm ở góc dưới, không phải ⋮ ở góc trên. */
+export const isSamsungInternet = /SamsungBrowser/.test(agent);
+
 /**
  * Tên nơi đang mở trang, khi đó là trình duyệt riêng bên trong Zalo, Facebook, Messenger… (người thân gửi đường dẫn qua
  * tin nhắn, bác bấm vào là mở ngay trong đó); '' khi không rõ tên; null khi đang ở trình duyệt thật. Ở trong đó không

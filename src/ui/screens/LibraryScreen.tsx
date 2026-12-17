@@ -7,6 +7,7 @@ import {
   clearRecents,
   favoriteChantSet,
   favoriteSet,
+  playDays,
   positions,
   recentVideoKey,
   recentVideos,
@@ -25,6 +26,9 @@ import './Library.css';
 
 /** "Đang nghe dở" chỉ hiện chừng này bài mới nghe nhất; bài cũ hơn vẫn có ở "Nghe gần đây". */
 const MAX_LISTENING = 10;
+/** "Bài hay nghe": bài đã nghe từ chừng này ngày trở lên, nhiều ngày nhất trước, tối đa chừng này bài. */
+const MIN_OFTEN_DAYS = 3;
+const MAX_OFTEN = 10;
 const CONFIRM_CLEAR = 'confirm-clear-recents';
 
 /**
@@ -33,7 +37,9 @@ const CONFIRM_CLEAR = 'confirm-clear-recents';
  * 1. Đang tụng dở: chạm là tụng tiếp ngay đúng chỗ dở, không hỏi lại.
  * 2. Đang nghe dở: chạm là nghe tiếp.
  * 3. Bài tụng đã lưu, 4. Bài nghe đã lưu.
- * 5. Nghe gần đây (cả video đã xem), cuối cùng là nút xoá danh sách này (có hỏi lại, vì chạm nhầm là mất cả danh sách).
+ * 5. Bài hay nghe (chỉ có ở bản web): bài bác nghe nhiều ngày mà chưa lưu, tự có, không phải nhớ bấm lưu.
+ * 6. Nghe gần đây (cả video đã xem; bài đã có ở "Đang nghe dở", "Bài hay nghe" thì thôi), cuối cùng là nút xoá danh
+ *    sách này cùng "Bài hay nghe" (có hỏi lại, vì chạm nhầm là mất cả danh sách).
  * Mục nào chưa có bài thì không hiện.
  */
 export function LibraryScreen() {
@@ -58,6 +64,14 @@ export function LibraryScreen() {
   const listening = pick(positions.value.keys()).slice(0, MAX_LISTENING);
   const listeningIds = new Set(listening.map((track) => track.id));
   const favorites = index.catalog.tracks.filter((track) => favoriteSet.value.has(track.id));
+  // Nhiều ngày nhất trước; bằng nhau thì bài nghe gần đây hơn trước (số ngày nghe lưu theo thứ tự mới nghe nhất trước).
+  const often = pick(
+    [...playDays.value]
+      .filter(([id, days]) => days >= MIN_OFTEN_DAYS && !favoriteSet.value.has(id))
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => id),
+  ).slice(0, MAX_OFTEN);
+  const shownIds = new Set([...listeningIds, ...often.map((track) => track.id)]);
   // "Nghe gần đây" đúng thứ tự đã nghe, gồm bài kinh và video; bài không còn trong danh mục thì bỏ qua.
   const recent: ({ kind: 'track'; track: Track } | { kind: 'video'; video: RecentVideo })[] = [];
   for (const key of recents.value) {
@@ -65,7 +79,7 @@ export function LibraryScreen() {
     const video = videoId ? recentVideos.value[videoId] : undefined;
     const track = videoId ? undefined : index.trackById.get(key);
     if (video) recent.push({ kind: 'video', video });
-    else if (track && !listeningIds.has(track.id)) recent.push({ kind: 'track', track });
+    else if (track && !shownIds.has(track.id)) recent.push({ kind: 'track', track });
   }
   const recentTracks = recent.flatMap((entry) => (entry.kind === 'track' ? [entry.track] : []));
 
@@ -81,6 +95,7 @@ export function LibraryScreen() {
     listening.length === 0 &&
     savedChants.length === 0 &&
     favorites.length === 0 &&
+    often.length === 0 &&
     recent.length === 0;
   if (empty) {
     return (
@@ -125,6 +140,14 @@ export function LibraryScreen() {
             ))}
           </>
         )}
+        {often.length > 0 && (
+          <>
+            <SectionHeader title="Bài hay nghe" subtitle="Bài bác nghe nhiều ngày, tự có ở đây" />
+            {often.map((track, i) => (
+              <TrackRow key={track.id} track={track} onClick={() => playAndOpen(often, i)} onToggleFavorite={toggle(track)} />
+            ))}
+          </>
+        )}
         {recent.length > 0 && (
           <>
             <SectionHeader title="Nghe gần đây" />
@@ -145,11 +168,13 @@ export function LibraryScreen() {
                 />
               ),
             )}
-            <button type="button" class="library__clear pressable" onClick={confirm.show}>
-              <Icon name="deleteOutline" size={22} />
-              <span class="t-title-medium">Xoá danh sách nghe gần đây</span>
-            </button>
           </>
+        )}
+        {(recent.length > 0 || often.length > 0) && (
+          <button type="button" class="library__clear pressable" onClick={confirm.show}>
+            <Icon name="deleteOutline" size={22} />
+            <span class="t-title-medium">Xoá danh sách nghe gần đây</span>
+          </button>
         )}
       </div>
       <ConfirmDialog
@@ -164,8 +189,8 @@ export function LibraryScreen() {
           clearRecents();
         }}
       >
-        Các bài trong mục Nghe gần đây sẽ không còn hiện ở đây và ở Trang chủ. Bài đang nghe dở và các bài đã lưu vẫn giữ
-        nguyên.
+        Các bài trong mục Nghe gần đây và Bài hay nghe sẽ không còn hiện ở đây và ở Trang chủ. Bài đang nghe dở và các
+        bài đã lưu vẫn giữ nguyên.
       </ConfirmDialog>
     </div>
   );

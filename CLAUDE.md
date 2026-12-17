@@ -48,8 +48,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Nút chỉ có icon phải có `aria-label`; nút bật / tắt giữ tên cố định và dùng `aria-pressed`. Dòng trong danh sách có
   `aria-label` riêng thì phải đọc đủ như mắt thấy (tên, người tụng, độ dài, trạng thái), không chỉ tên.
 - Hộp hỏi việc khó lấy lại (xoá, thay dữ liệu) thì truyền `destructive` cho `ConfirmDialog`: nút đồng ý đỏ son.
-- Thẻ nhắc ở Trang chủ (`HintCard.css`: hỏi cỡ chữ, thêm vào màn hình chính, mở bằng trình duyệt) mỗi lúc chỉ hiện một
-  thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng chồng thêm.
+- Thẻ nhắc ở Trang chủ (`HintCard.css`: mở bằng trình duyệt, hỏi cỡ chữ, thêm vào màn hình chính, nhắc gửi bản sao)
+  mỗi lúc chỉ hiện một thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng chồng thêm.
 - Chữ bác phải đọc (tên, nhãn, ghi chú) tối thiểu 14 px ở cỡ chữ "Vừa"; 12 px chỉ cho dòng ghi nguồn, giấy phép ảnh hay
   nhãn bắt buộc nằm một dòng.
 - Thử bằng bàn phím (Tab, Esc) và axe-core trên bản build trước khi xong việc.
@@ -59,7 +59,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).
 - Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`, `#/van-khan/<id>`,
   `#/tung-kinh/<id>`, `#/chuyen-de/<id>`, `#/tieu-su/<id>`, `#/video/<id>`; video đã xem là `#/video/yt:<mã video>`;
-  bài nghe người thân gửi là `#/nghe/<mã bài>`).
+  bài nghe người thân gửi là `#/nghe/<mã bài>`). Đường dẫn bản sao `#/lay-lai/<dữ liệu>` không phải một màn:
+  `src/app/restoreLink.ts` lấy dữ liệu ra khỏi địa chỉ trước `startNavigation()` rồi hỏi lấy lại.
   Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại
   đóng đúng lớp trên cùng (`src/app/nav.ts`, `useOverlay`). `replace(route)` thay màn đang xem mà không thêm mục lịch
   sử (nút "Đời trước" / "Đời kế tiếp" ở trang tiểu sử).
@@ -76,7 +77,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `#/…`. Trang đặt ở chỗ khác GitHub Pages thì sửa `SITE_URL` trong `scripts/sharePages.ts`. Đường dẫn đã gửi đi nằm
   trong tin nhắn của người ta: không đổi địa chỉ (hash) của các màn, tên tệp trang xem trước hay mã bài trong danh
   mục; nếu đổi thì vẫn phải mở được địa chỉ cũ. Service worker không được lưu sẵn hay chặn thư mục `s/` (`globIgnores`,
-  `navigateFallbackDenylist` trong `vite.config.ts`).
+  `navigateFallbackDenylist` trong `vite.config.ts`). Cũng bảng gửi đó gửi bản sao cho chính người dùng
+  (`shareBackup`, `kind: 'backup'`): không có Facebook, tin nhắn.
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được
@@ -87,7 +89,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
 - Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, chỗ tụng dở, lịch công phu, hồi hướng, người tụng, cài
   đặt) ở `localStorage` (`src/data/userData.ts`). Sao lưu ra tệp lấy mọi khoá `nk.*` trừ những khoá của riêng máy (xem
-  `SKIPPED` trong `src/data/backup.ts`): thêm khoá mới là bộ nhớ đệm hay của riêng máy thì thêm vào đó.
+  `SKIPPED` trong `src/data/backup.ts`, như `lastQueue`, `backupHint`): thêm khoá mới là bộ nhớ đệm hay của riêng máy
+  thì thêm vào đó. Đường dẫn bản sao (`src/data/backupLink.ts`) mang cùng dữ liệu, nén gzip sau dấu `#`; nó nằm trong
+  tin nhắn của người dùng, nên đổi cách mã thì vẫn phải đọc được kiểu cũ (số phiên bản ở đầu dữ liệu).
 - Lời bài tụng chia dòng ở luồng nền (`src/reading/chantWorker.ts`, gọi qua `src/reading/chantLines.ts`); trình duyệt
   không chạy được luồng nền thì chia ngay trên trang. Số chữ, số phút của từng bài đếm một lần rồi lưu
   (`nk.chantLengths`), đếm lại mỗi lần build mới.

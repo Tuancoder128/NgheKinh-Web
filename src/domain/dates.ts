@@ -51,3 +51,16 @@ export function greeting(now: Date = new Date()): string {
   if (hour >= 14 && hour <= 17) return 'Chào buổi chiều';
   return 'Chào buổi tối';
 }
+
+/** Ngày của một thời điểm, như "17/12/2026". */
+export function dayLabel(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+/** Ngày của một giờ ISO, như "17/12/2026"; null khi không có hay sai. */
+export function isoDayLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : dayLabel(date);
+}

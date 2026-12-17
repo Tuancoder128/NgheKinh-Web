@@ -67,3 +67,25 @@
 .share-option__detail {
   color: var(--on-surface-variant);
 }
+
+/* Gửi bản sao cho chính bác: lời chỉ gửi vào đâu ở trên, lời dặn đừng gửi cho người khác ở dưới cùng. */
+.share-sheet__intro {
+  margin: 0 0 4px;
+}
+
+.share-sheet__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--shape-small);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+.share-sheet__note .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--primary);
+}

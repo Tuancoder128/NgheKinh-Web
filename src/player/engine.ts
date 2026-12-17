@@ -73,6 +73,8 @@ let ended = false;
 let pausedAtEnd = false;
 /** Chỗ cần tua tới khi audio của bài mới đọc xong thông tin. */
 let pendingSeekMs = 0;
+/** Bài hiện lại từ lần nghe trước khi mở lại trang ([restoreQueue]): chưa tải audio, bấm phát mới tải. */
+let restored = false;
 let saveTimer: number | undefined;
 let sleepTimerId: number | undefined;
 
@@ -121,6 +123,7 @@ function loadItem(index: number, startMs: number, autoplay: boolean): void {
   if (!track) return;
   ended = false;
   pausedAtEnd = false;
+  restored = false;
   pendingSeekMs = startMs > 0 ? startMs : 0;
   batch(() => {
     queueIndex.value = index;
@@ -133,6 +136,7 @@ function loadItem(index: number, startMs: number, autoplay: boolean): void {
   audio.playbackRate = playbackSpeed.value;
   audio.volume = 1;
   userData.addRecent(track.id);
+  userData.saveLastQueue(queue.value.map((item) => item.id), index);
   wantsPlay = autoplay;
   if (autoplay) startAudio();
   else audio.load();
@@ -274,8 +278,31 @@ export function playQueue(tracks: readonly Track[], index: number, startMs: numb
   loadItem(index, startMs, true);
 }
 
+/**
+ * Hiện lại hàng đợi lúc nghe gần nhất khi mở lại trang (chỉ có ở bản web): thanh phát nhỏ có bài [index], dừng ở chỗ
+ * nghe dở [startMs]. Chưa tải audio cho đỡ tốn dữ liệu: bác bấm phát mới tải. Đang có bài thì để yên.
+ */
+export function restoreQueue(tracks: readonly Track[], index: number, startMs: number): void {
+  const track = tracks[index];
+  if (!track || queueIndex.value >= 0) return;
+  restored = true;
+  pendingSeekMs = startMs > 0 ? startMs : 0;
+  batch(() => {
+    queue.value = tracks;
+    queueIndex.value = index;
+    positionMs.value = startMs;
+    durationMs.value = (track.durationSec ?? 0) * 1000;
+    loopIndex.value = 1;
+  });
+}
+
 export function play(): void {
   if (queueIndex.value < 0) return;
+  if (restored) {
+    // Bài hiện lại từ lần trước: giờ mới tải audio, phát từ chỗ nghe dở (hay chỗ bác vừa tua tới).
+    loadItem(queueIndex.value, currentPositionMs(), true);
+    return;
+  }
   if (pausedAtEnd) {
     pausedAtEnd = false;
     onItemEnded();
@@ -392,13 +419,18 @@ export function setSleepTimer(timer: SleepTimer): void {
   }, 250);
 }
 
-/** Tắt hẳn như nút ✕ ở thanh phát nhỏ: dừng phát, xoá hàng đợi; chỗ nghe dở vẫn được lưu. */
+/**
+ * Tắt hẳn như nút ✕ ở thanh phát nhỏ: dừng phát, xoá hàng đợi (mở lại trang cũng không hiện lại); chỗ nghe dở vẫn được
+ * lưu.
+ */
 export function close(): void {
   saveCurrentPosition();
+  userData.clearLastQueue();
   setSleepTimer({ kind: 'off' });
   wantsPlay = false;
   ended = false;
   pausedAtEnd = false;
+  restored = false;
   pendingSeekMs = 0;
   audio.pause();
   audio.removeAttribute('src');

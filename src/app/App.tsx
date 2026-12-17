@@ -5,6 +5,7 @@ import { AppBackdrop } from '../ui/components/AppBackdrop';
 import { BottomNavBar } from '../ui/components/BottomNavBar';
 import { MiniPlayer } from '../ui/components/MiniPlayer';
 import { NetworkBanner } from '../ui/components/NetworkBanner';
+import { RestoreLinkDialog } from '../ui/components/RestoreLinkDialog';
 import { ResumeToast } from '../ui/components/ResumeToast';
 import { ShareSheet } from '../ui/components/ShareSheet';
 import { SnackbarHost } from '../ui/components/Snackbar';
@@ -30,8 +31,11 @@ export function App() {
       <ScreenStack />
       <BottomChrome />
       <PlayerOverlay />
-      {/* Bảng "Gửi cho người thân": mở từ màn đang phát, màn tụng kinh, màn văn khấn (src/app/share.ts). */}
+      {/* Bảng "Gửi cho người thân": mở từ màn đang phát, màn tụng kinh, màn văn khấn (src/app/share.ts); cũng là bảng
+          "Gửi bản sao cho chính bác". */}
       <ShareSheet />
+      {/* Hộp hỏi lấy lại bản sao khi mở đường dẫn bản sao (src/app/restoreLink.ts). */}
+      <RestoreLinkDialog />
       <SnackbarHost />
       <ResumeToast />
     </div>

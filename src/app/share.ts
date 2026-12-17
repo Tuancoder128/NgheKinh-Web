@@ -1,17 +1,22 @@
 import { signal } from '@preact/signals';
+import { createBackupLink } from '../data/backupLink';
 import { showText } from '../data/messages';
 import type { Chant, Prayer, Track } from '../data/model';
+import { markBackedUp } from '../data/userData';
+import { dayLabel } from '../domain/dates';
 import { hashOf, openOverlay, type Route } from './nav';
 
 // Gửi một bài cho người thân (chỉ có ở bản web): bấm "Gửi cho người thân" thì mở bảng gửi (ShareSheet) với các cách gửi
 // to, rõ: Facebook, bảng chia sẻ của điện thoại (Zalo, Messenger…), tin nhắn, chép đường dẫn. Người nhận bấm đường dẫn
-// là mở đúng bài.
+// là mở đúng bài. Cũng bảng đó gửi bản sao những gì bác đã lưu cho chính bác (src/data/backupLink.ts).
 
 /** Mã lớp phủ của bảng gửi. */
 export const SHARE_SHEET = 'share';
 
-/** Bài đang gửi. */
+/** Bài đang gửi, hay bản sao bác gửi cho chính mình. */
 export interface ShareRequest {
+  /** item: một bài gửi cho người thân; backup: bản sao những gì bác đã lưu, gửi cho chính bác. */
+  readonly kind: 'item' | 'backup';
   /** Tên bài, cho bảng chia sẻ của điện thoại. */
   readonly title: string;
   /** Lời gửi kèm, như "Cùng nghe Kinh Địa Tạng – Phần 1/6 (Thầy Thích Thông Lai) trên Nghe Kinh". */
@@ -33,7 +38,25 @@ function shareUrl(route: Route, page: string): string {
 }
 
 function openShare(route: Route, page: string, title: string, text: string): void {
-  shareRequest.value = { title, text, url: shareUrl(route, page) };
+  shareRequest.value = { kind: 'item', title, text, url: shareUrl(route, page) };
+  openOverlay(SHARE_SHEET);
+}
+
+/**
+ * Gửi bản sao mọi thứ bác đã lưu cho chính bác (Cài đặt, thẻ nhắc ở Trang chủ): một đường dẫn chứa cả dữ liệu, gửi vào
+ * Zalo (mục "Cloud của tôi") hay email của mình. Sang máy mới, hay lỡ xoá mất, bấm vào đường dẫn là lấy lại được.
+ */
+export async function shareBackup(): Promise<void> {
+  const now = new Date();
+  const url = await createBackupLink(now);
+  shareRequest.value = {
+    kind: 'backup',
+    title: 'Bản sao Nghe Kinh',
+    text:
+      `Bản sao Nghe Kinh của bác, ngày ${dayLabel(now)}. Sang máy mới, bác bấm vào đường dẫn này để lấy lại các ` +
+      'bài đã lưu.',
+    url,
+  };
   openOverlay(SHARE_SHEET);
 }
 
@@ -72,25 +95,45 @@ export function canShareWithDevice(): boolean {
 }
 
 /**
- * Mở bảng chia sẻ của máy. Gọi ngay khi bấm nút (chưa chờ gì): trình duyệt chỉ mở bảng khi người dùng vừa bấm. Trả về
- * true khi đã gửi; false khi bác đóng bảng mà chưa chọn, hay máy không mở được.
+ * Mở bảng chia sẻ của máy. Gọi ngay khi bấm nút (chưa chờ gì): trình duyệt chỉ mở bảng khi người dùng vừa bấm. Máy
+ * không mở được bảng (lỗi khác với khi bác tự đóng bảng) thì chép lời và đường dẫn thay, rồi báo bác dán vào tin nhắn.
+ * Trả về false khi bác đóng bảng mà chưa chọn (bảng gửi để yên cho bác chọn cách khác), true khi đã xong.
  */
 export async function shareWithDevice(request: ShareRequest): Promise<boolean> {
-  if (!canShareWithDevice()) return false;
-  try {
-    await navigator.share({ title: request.title, text: request.text, url: request.url });
-    return true;
-  } catch {
-    return false;
+  if (canShareWithDevice()) {
+    try {
+      await navigator.share({ title: request.title, text: request.text, url: request.url });
+      if (request.kind === 'backup') markBackedUp();
+      return true;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return false;
+    }
   }
+  await copyShare(request);
+  return true;
 }
 
-/** Chép lời và đường dẫn để bác dán vào tin nhắn ở bất cứ đâu. */
-export async function copyShare(request: ShareRequest): Promise<void> {
+/** Chép lời và đường dẫn để bác dán vào tin nhắn ở bất cứ đâu; true khi đã chép được. */
+export async function copyShare(request: ShareRequest): Promise<boolean> {
+  const backup = request.kind === 'backup';
   try {
     await navigator.clipboard.writeText(`${request.text}\n${request.url}`);
-    showText('Đã chép lời và đường dẫn. Bác mở Zalo, Messenger hay Facebook, dán vào tin nhắn rồi gửi nhé.', true);
+    if (backup) markBackedUp();
+    showText(
+      backup
+        ? 'Đã chép bản sao. Bác mở Zalo, vào mục “Cloud của tôi” (hay mở email của bác), dán vào rồi gửi nhé.'
+        : 'Đã chép lời và đường dẫn. Bác mở Zalo, Messenger hay Facebook, dán vào tin nhắn rồi gửi nhé.',
+      true,
+    );
+    return true;
   } catch {
-    showText(`Bác chép đường dẫn này để gửi nhé: ${request.url}`, true);
+    // Bản sao dài cả nghìn chữ, không chép tay được: lưu ra tệp thay.
+    showText(
+      backup
+        ? 'Chưa chép được bản sao. Bác bấm lại, hay chọn “Lưu ra tệp” nhé.'
+        : `Bác chép đường dẫn này để gửi nhé: ${request.url}`,
+      true,
+    );
+    return false;
   }
 }

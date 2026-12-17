@@ -1,5 +1,12 @@
 import { useId } from 'preact/hooks';
-import { inAppBrowser, installWay, isPhone, promptInstall, type InstallWay } from '../../app/install';
+import {
+  inAppBrowser,
+  installWay,
+  isPhone,
+  isSamsungInternet,
+  promptInstall,
+  type InstallWay,
+} from '../../app/install';
 import { showText } from '../../data/messages';
 import { dismissInstallHint, installHintDismissed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
@@ -12,7 +19,12 @@ const BENEFIT = 'Lần sau bác chạm vào biểu tượng là mở, kín cả 
 
 const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
   ios: [
-    ['iosShare', 'Bấm nút Chia sẻ (ô vuông có mũi tên chỉ lên), ở thanh dưới cùng hoặc trên cùng.'],
+    // Safari trên iOS 26 để nút Chia sẻ trong nút ••• ở cạnh ô địa chỉ.
+    [
+      'iosShare',
+      'Bấm nút Chia sẻ (ô vuông có mũi tên chỉ lên), ở thanh dưới cùng hoặc trên cùng. Không thấy nút đó thì bấm nút ' +
+        '••• trước.',
+    ],
     ['addToHomeScreen', 'Kéo xuống, chọn “Thêm vào MH chính” (hay “Thêm vào Màn hình chính”).'],
     ['check', 'Bấm “Thêm” ở góc trên bên phải.'],
   ],
@@ -27,6 +39,20 @@ const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
   ],
 };
 
+/** Trình duyệt Samsung Internet: trình đơn ≡ ở góc dưới, mục "Thêm trang vào" rồi "Màn hình chờ". */
+const SAMSUNG_STEPS: readonly Step[] = [
+  ['menu', 'Bấm nút ≡ ở góc dưới bên phải của trình duyệt.'],
+  ['addToHomeScreen', 'Chọn “Thêm trang vào”, rồi chọn “Màn hình chờ”.'],
+  ['check', 'Bấm “Thêm”.'],
+];
+
+/** Thẻ thêm vào màn hình chính có hiện ở [place] không (Trang chủ xếp các thẻ nhắc theo thứ tự, mỗi lúc một thẻ). */
+export function showsInstallCard(place: 'home' | 'settings'): boolean {
+  const way = installWay.value;
+  if (way === 'installed' || way === 'none') return false;
+  return place === 'settings' || (isPhone && !installHintDismissed.value);
+}
+
 /**
  * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Trang chủ trên điện thoại, tới khi bác bấm "Để sau", và ở
  * Cài đặt. Trình duyệt cho trang tự hỏi thì một nút to; iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đang
@@ -36,8 +62,7 @@ const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
 export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const id = useId();
   const way = installWay.value;
-  if (way === 'installed' || way === 'none') return null;
-  if (place === 'home' && (!isPhone || installHintDismissed.value)) return null;
+  if (!showsInstallCard(place)) return null;
   const home = place === 'home';
   const title =
     way !== 'inApp'
@@ -52,7 +77,7 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
       : way === 'ios'
         ? `${BENEFIT} Bài đã lưu, chỗ tụng dở cũng được giữ kỹ hơn: Safari xoá dữ liệu của trang nào bảy ngày không mở.`
         : BENEFIT;
-  const steps = STEPS[way] ?? [];
+  const steps = way === 'android' && isSamsungInternet ? SAMSUNG_STEPS : (STEPS[way] ?? []);
   return (
     <section
       class={home ? 'hint-card hint-card--home' : 'settings-card hint-card'}

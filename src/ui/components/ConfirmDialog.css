@@ -49,6 +49,14 @@
   color: var(--on-surface-variant);
 }
 
+.dialog__text p {
+  margin: 0;
+}
+
+.dialog__text p + p {
+  margin-top: 12px;
+}
+
 .dialog__buttons {
   display: flex;
   justify-content: flex-end;

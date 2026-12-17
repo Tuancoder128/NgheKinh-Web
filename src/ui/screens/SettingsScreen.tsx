@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { downloadBackup, readBackup, restoreBackup, type Backup } from '../../data/backup';
+import { shareBackup } from '../../app/share';
+import { readBackup, restoreBackup, type Backup } from '../../data/backup';
 import { addRemindersToCalendar, CALENDAR_FILE_NAME } from '../../data/reminders';
 import { cachedAudio, canPlayOffline, clearAudioCache, MAX_CACHE_BYTES, savesData } from '../../player/audioCache';
 import { catalogIndex } from '../../data/catalog';
@@ -26,7 +27,7 @@ import {
   type ThemeMode,
 } from '../../data/userData';
 import { showText } from '../../data/messages';
-import { timeLabel } from '../../domain/dates';
+import { isoDayLabel, timeLabel } from '../../domain/dates';
 import { isoDate, parseIsoDate, plusDays, today } from '../../domain/localDate';
 import type { ReminderSettings } from '../../domain/reminderCalendar';
 import {
@@ -407,7 +408,8 @@ function CalendarStatus({ settings, exported }: { settings: ReminderSettings; ex
       ? `Lời nhắc ngày rằm, mùng 1 trong lịch chỉ có tới ngày ${pad(until.day)}/${pad(until.month)}/${until.year}. Bác bấm "Thêm vào lịch" để thêm tiếp nhé.`
       : // Trang chỉ tạo được tệp, không biết bác đã mở tệp và thêm vào lịch chưa: nói đúng việc đã làm, và nhắc việc còn
         // lại, kẻo bác tưởng đã có nhắc mà lịch chưa có gì.
-        `Đã tạo tệp lịch ngày ${dateLabel(exported.at)}. Bác mở tệp đó và bấm thêm vào lịch thì điện thoại mới nhắc.` +
+        `Đã tạo tệp lịch ngày ${isoDayLabel(exported.at)}. Bác mở tệp đó và bấm thêm vào lịch thì điện thoại mới ` +
+        'nhắc.' +
         (until ? ` Ngày rằm, mùng 1, ngày vía có tới tháng ${until.month}/${until.year}.` : '');
   return (
     <>
@@ -508,11 +510,10 @@ function BackupCard() {
   const input = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<Backup | null>(null);
   const [wrongFile, setWrongFile] = useState(false);
-  const last = dateLabel(lastBackupAt.value);
-  const save = () => {
-    downloadBackup();
+  const last = isoDayLabel(lastBackupAt.value);
+  const send = () => {
     setWrongFile(false);
-    showText('Đã tạo tệp sao lưu. Tệp thường nằm trong mục Tải xuống của máy, tên bắt đầu bằng "nghe-kinh-sao-luu".', true);
+    void shareBackup();
   };
   const pick = async (event: Event) => {
     const field = event.currentTarget as HTMLInputElement;
@@ -526,19 +527,20 @@ function BackupCard() {
     setBackup(read);
     confirm.show();
   };
-  const backupDate = backup ? dateLabel(backup.createdAt) : null;
+  const backupDate = backup ? isoDayLabel(backup.createdAt) : null;
   return (
     <SettingsCard title="Sao lưu dữ liệu">
       <p class="t-body-medium settings__muted">
         Bài đã lưu, chỗ nghe dở, chỗ tụng dở, lịch công phu, người tụng và cài đặt đều nằm trong trình duyệt này. Xoá
-        dữ liệu trình duyệt hay đổi điện thoại là mất. Bác thỉnh thoảng bấm "Sao lưu ra tệp" rồi cất tệp đó đi (gửi vào
-        Zalo hay email của mình); sang máy mới thì bấm "Lấy lại từ tệp".
+        dữ liệu trình duyệt hay đổi điện thoại là mất. Bác thỉnh thoảng gửi một bản sao cho chính mình (vào Zalo, mục
+        “Cloud của tôi”, hay email của bác); sang máy mới, bác bấm vào bản sao là lấy lại được. Bản sao lưu ra tệp thì
+        lấy lại bằng nút “Lấy lại từ tệp”.
       </p>
       <p class="t-title-small settings__gap">{last ? `Lần sao lưu gần nhất: ngày ${last}` : 'Chưa sao lưu lần nào.'}</p>
       <div class="settings__actions">
-        <button type="button" class="filled-button pressable" onClick={save}>
-          <Icon name="download" size={18} />
-          <span>Sao lưu ra tệp</span>
+        <button type="button" class="filled-button pressable" onClick={send}>
+          <Icon name="cloudUpload" size={18} />
+          <span>Gửi bản sao cho chính bác</span>
         </button>
         <button type="button" class="outlined-button pressable" onClick={() => input.current?.click()}>
           <Icon name="settingsBackupRestore" size={18} />
@@ -573,14 +575,6 @@ function BackupCard() {
       </ConfirmDialog>
     </SettingsCard>
   );
-}
-
-/** Ngày của một giờ ISO, như "14/12/2026"; null khi không có hay sai. */
-function dateLabel(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
 /**

@@ -8,7 +8,8 @@ import './MiniPlayer.css';
 
 /**
  * Thanh phát nhỏ trên thanh điều hướng (MiniPlayer.kt bên Android): ảnh bìa, tên bài, người tụng, nút phát / tạm dừng,
- * bài kế và tắt hẳn; chạm vào thẻ thì mở màn đang phát. Vạch mảnh ở đáy là phần đã nghe.
+ * bài kế và tắt hẳn; chạm vào thẻ thì mở màn đang phát. Vạch mảnh ở đáy là phần đã nghe. Là một vùng có tên ("Bài đang
+ * phát") để trình đọc màn hình nhảy tới được, như thanh điều hướng.
  */
 export function MiniPlayer() {
   const track = player.currentTrack.value;
@@ -16,7 +17,7 @@ export function MiniPlayer() {
   const category = catalogIndex.value?.categoryById.get(track.categoryId);
   const playing = player.isPlaying.value;
   return (
-    <div class="mini-player">
+    <section class="mini-player" aria-label="Bài đang phát">
       <button
         type="button"
         class="mini-player__open"
@@ -60,7 +61,7 @@ export function MiniPlayer() {
         </button>
       </div>
       <MiniProgress />
-    </div>
+    </section>
   );
 }
 

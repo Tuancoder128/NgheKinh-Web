@@ -8,6 +8,7 @@ import { startAppearance } from './app/appearance';
 import { startInstallHelp } from './app/install';
 import { startNavigation } from './app/nav';
 import { startPlaybackWiring } from './app/playbackWiring';
+import { startRestoreLink } from './app/restoreLink';
 import { loadCatalog } from './data/catalog';
 import { startNetworkMonitor } from './data/network';
 import { askToKeepData } from './data/userData';
@@ -17,6 +18,8 @@ import { startChantLengths } from './reading/chantLines';
 startAppearance();
 // Trình duyệt có thể báo "thêm vào màn hình chính được" ngay lúc mở trang: nghe trước khi vẽ.
 startInstallHelp();
+// Đường dẫn bản sao (#/lay-lai/…) không phải một màn hình: lấy dữ liệu ra khỏi địa chỉ trước khi dựng các màn hình.
+startRestoreLink();
 startNavigation();
 startNetworkMonitor();
 startMediaSession();
