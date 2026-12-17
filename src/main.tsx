@@ -9,6 +9,7 @@ import { startAppearance } from './app/appearance';
 import { startInstallHelp } from './app/install';
 import { startInstallNudge } from './app/installNudge';
 import { startNavigation } from './app/nav';
+import { startAutoOpenInBrowser } from './app/openInBrowser';
 import { startPlaybackWiring } from './app/playbackWiring';
 import { startRestoreLink } from './app/restoreLink';
 import { startUpdateWatch } from './app/update';
@@ -21,6 +22,9 @@ import { startChantLengths } from './reading/chantLines';
 startAppearance();
 // Trình duyệt có thể báo "thêm vào màn hình chính được" ngay lúc mở trang: nghe trước khi vẽ.
 startInstallHelp();
+// Bấm đường dẫn trong Zalo, Facebook…: tự mở bằng Chrome (Android), Safari (iPhone). Gọi trước khi đường dẫn bản sao
+// (#/lay-lai/…) bị lấy ra khỏi địa chỉ, để bản sao đi theo sang trình duyệt.
+startAutoOpenInBrowser();
 // Mở trang trơn (biểu tượng trên màn hình chính, địa chỉ trang), không phải đường dẫn tới một bài hay đường dẫn bản sao.
 const openedPlain = /^#?\/?$/.test(location.hash);
 // Đường dẫn bản sao (#/lay-lai/…) không phải một màn hình: lấy dữ liệu ra khỏi địa chỉ trước khi dựng các màn hình.

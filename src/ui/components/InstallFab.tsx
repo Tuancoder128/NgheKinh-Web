@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { addToHomeScreen, ASK_FAILED_NOTE, askingToInstall, installAskFailed } from '../../app/install';
+import { addToHomeScreen, ASK_FAILED_NOTE, askingToInstall, installAskFailed, installReadyAgain } from '../../app/install';
 import { installFabShown, openInstallHelp } from '../../app/installNudge';
 import { showInstallFabHidden } from '../../data/messages';
 import { hideInstallFab } from '../../data/userData';
@@ -13,13 +13,20 @@ let firstShow = true;
 /**
  * Nút nổi "Thêm Nghe Kinh vào màn hình chính", ngay trên thanh phát nhỏ và thanh điều hướng (chỉ có ở bản web): hiện
  * ngay từ lần đầu bác mở trang bằng trình duyệt trên điện thoại, màu vàng nổi bật cho dễ thấy, tới khi bác thêm xong
- * (src/app/installNudge.ts). Chạm vào là hiện ngay hộp hỏi "Cài đặt" của trình duyệt (trình duyệt chưa báo thì chờ một
- * chút, có vòng xoay); iPhone hay trình duyệt chưa cho tự hỏi thì mở bảng chỉ từng bước (InstallSheet). Dấu ✕ ẩn nút
- * 14 ngày, kèm nút "Hiện lại" ở thông báo phòng khi chạm nhầm.
+ * (src/app/installNudge.ts). Chạm vào là hiện ngay hộp hỏi "Cài đặt" của trình duyệt; trình duyệt chưa sẵn sàng (lần
+ * đầu mở bằng Chrome) thì chờ tới khi sẵn sàng, có vòng xoay, không chỉ từng bước. iPhone, hay chờ hết cỡ mà trình duyệt
+ * vẫn không cho, thì mở bảng chỉ từng bước (InstallSheet). Dấu ✕ ẩn nút 14 ngày, kèm nút "Hiện lại" ở thông báo phòng
+ * khi chạm nhầm.
  */
 export function InstallFab() {
   const shown = installFabShown();
   const asking = askingToInstall.value;
+  // Đang chờ trình duyệt sẵn sàng (lần đầu mở bằng Chrome có khi tới nửa phút), hay đã sẵn sàng sau khi chờ.
+  const detail = asking
+    ? 'Đang chuẩn bị, bác chờ chút (có khi nửa phút)…'
+    : installReadyAgain.value
+      ? 'Xong rồi, bác chạm vào đây để thêm'
+      : 'Lần sau chạm một lần là mở';
   const [enter] = useState(() => {
     const enter = firstShow && shown;
     if (shown) firstShow = false;
@@ -52,7 +59,7 @@ export function InstallFab() {
         </span>
         <span class="install-fab__text">
           <span class="install-fab__title">Thêm Nghe Kinh vào màn hình chính</span>
-          <span class="install-fab__detail">{asking ? 'Đang mở hộp thêm, bác chờ chút…' : 'Lần sau chạm một lần là mở'}</span>
+          <span class="install-fab__detail">{detail}</span>
         </span>
       </button>
       <button

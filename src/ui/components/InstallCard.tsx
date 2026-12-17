@@ -1,5 +1,6 @@
 import { useId } from 'preact/hooks';
 import {
+  addButtonLabel,
   addToHomeScreen,
   ASK_FAILED_NOTE,
   askingToInstall,
@@ -7,15 +8,17 @@ import {
   inAppBrowser,
   installAskFailed,
   installWay,
+  isIos,
   isSamsungInternet,
   launchedStandalone,
   type InstallWay,
+  WAITING_NOTE,
 } from '../../app/install';
 import { installCardDue } from '../../app/installNudge';
 import { showText } from '../../data/messages';
 import { markStandaloneWelcomed, snoozeInstallHint, standaloneWelcomed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
-import { OpenInChromeButton, showsOpenInChrome } from './InAppNotice';
+import { OpenInBrowserButton, showsOpenInBrowser } from './InAppNotice';
 import { Spinner } from './Spinner';
 import './HintCard.css';
 
@@ -43,11 +46,24 @@ const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
     ['addToHomeScreen', 'Chọn “Thêm vào màn hình chính” (có máy ghi “Cài đặt…”).'],
     ['check', 'Bấm “Cài đặt” (hay “Thêm”).'],
   ],
-  inApp: [
-    ['moreVert', 'Bấm nút có ba chấm (⋮ hoặc •••) ở góc trên.'],
-    ['openInBrowser', 'Chọn mở bằng trình duyệt (Chrome hoặc Safari).'],
-  ],
+  inApp: isIos
+    ? [
+        ['moreHoriz', 'Bấm nút ba chấm ••• ở góc trên hay góc dưới.'],
+        ['openInBrowser', 'Chọn “Mở bằng trình duyệt” (hay “Mở bằng Safari”).'],
+      ]
+    : [
+        ['moreVert', 'Bấm nút ba chấm ⋮ ở góc trên bên phải.'],
+        ['openInBrowser', 'Chọn “Mở bằng trình duyệt” (hay “Mở bằng Chrome”).'],
+      ],
 };
+
+/**
+ * Trong Zalo có chỗ chọn mở mọi đường dẫn bằng trình duyệt của máy (Cá nhân → Cài đặt → Quyền riêng tư → Tiện ích):
+ * chọn một lần là lần sau bấm đường dẫn Nghe Kinh trong Zalo thì mở thẳng bằng Chrome (iPhone: Safari).
+ */
+export const ZALO_SETTING_TIP =
+  'Muốn lần sau Zalo tự mở bằng trình duyệt: trong Zalo, bấm Cá nhân → hình bánh răng (Cài đặt) → Quyền riêng tư → ' +
+  'Tiện ích, rồi chọn “Mở bằng trình duyệt web”.';
 
 /** Trình duyệt Samsung Internet: trình đơn ≡ ở góc dưới, mục "Thêm trang vào" rồi "Màn hình chờ". */
 const SAMSUNG_STEPS: readonly Step[] = [
@@ -136,11 +152,14 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
       </div>
       <p class="t-body-large hint-card__text">{failed ? ASK_FAILED_NOTE : text}</p>
       {/* Có nút "Mở bằng Chrome" thì không kèm các bước làm tay (Zalo chặn nút thì bảng chỉ cách mở ra, có các bước). */}
-      {!ask && !showsOpenInChrome() && <InstallSteps steps={steps} />}
+      {!ask && !showsOpenInBrowser() && <InstallSteps steps={steps} />}
+      {way === 'inApp' && inAppBrowser === 'Zalo' && !showsOpenInBrowser() && (
+        <p class="t-body-large hint-card__tip">{ZALO_SETTING_TIP}</p>
+      )}
       {(ask || way === 'inApp' || home) && (
         <div class="hint-card__actions">
-          {/* Đang ở trong Zalo, Facebook… trên Android: chạm một lần là mở bằng Chrome. */}
-          <OpenInChromeButton />
+          {/* Đang ở trong Zalo, Facebook…: chạm một lần là mở bằng Chrome (iPhone: Safari). */}
+          <OpenInBrowserButton />
           {ask && (
             <button
               type="button"
@@ -155,8 +174,13 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
                   <Icon name="addToHomeScreen" size={20} />
                 )}
               </span>
-              <span>{asking ? 'Đang mở hộp thêm, bác chờ chút…' : 'Thêm vào màn hình chính'}</span>
+              <span>{addButtonLabel()}</span>
             </button>
+          )}
+          {ask && asking && (
+            <p class="t-body-large hint-card__waiting" role="status">
+              {WAITING_NOTE}
+            </p>
           )}
           {home && (
             <button

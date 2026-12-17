@@ -14,8 +14,9 @@
     </style>
     <script>
       // Mở Nghe Kinh ở đúng màn d (như "/tung-kinh/kinh-a-di-da"). Dùng khi chuyển từ trình duyệt riêng của Zalo,
-      // Facebook… sang Chrome (src/app/openInBrowser.ts): đường dẫn mở Chrome không mang được phần sau dấu #, nên màn cần
-      // mở đi theo ?d=, rồi trang này đổi thành địa chỉ #… của Nghe Kinh. Chỉ nhận địa chỉ màn hình (bắt đầu bằng /).
+      // Facebook… sang Chrome hay Safari (src/app/openInBrowser.ts): đường dẫn mở Chrome không mang được phần sau dấu #,
+      // nên màn cần mở đi theo ?d=, rồi trang này đổi thành địa chỉ #… của Nghe Kinh. Chỉ nhận địa chỉ màn hình (bắt đầu
+      // bằng /).
       // Ghi dấu "vừa chuyển sang" để Nghe Kinh mở ngay bảng thêm vào màn hình chính (src/app/installNudge.ts).
       (function () {
         var d = new URLSearchParams(location.search).get('d') || '/';

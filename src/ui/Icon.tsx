@@ -56,6 +56,7 @@ import stop from '@material-design-icons/svg/round/stop.svg?raw';
 import undo from '@material-design-icons/svg/round/undo.svg?raw';
 import addToHomeScreen from '@material-design-icons/svg/round/add_to_home_screen.svg?raw';
 import iosShare from '@material-design-icons/svg/round/ios_share.svg?raw';
+import moreHoriz from '@material-design-icons/svg/round/more_horiz.svg?raw';
 import moreVert from '@material-design-icons/svg/round/more_vert.svg?raw';
 import openInBrowser from '@material-design-icons/svg/round/open_in_browser.svg?raw';
 import sms from '@material-design-icons/svg/round/sms.svg?raw';
@@ -112,6 +113,7 @@ const MATERIAL = {
   menu,
   menuBook,
   mic,
+  moreHoriz,
   moreVert,
   notificationsActive,
   notificationsNone,

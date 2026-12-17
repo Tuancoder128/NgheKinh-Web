@@ -165,27 +165,46 @@
   min-height: 52px;
 }
 
-/* Nút "Mở bằng Chrome" (OpenInChromeButton): to, nền đầy, trải hết bề ngang trên điện thoại. */
-.open-in-chrome {
+/* Nút "Mở bằng Chrome" ("Mở bằng Safari" trên iPhone, OpenInBrowserButton): to, nền đầy, trải hết bề ngang trên
+   điện thoại. */
+.open-in-browser {
   align-self: stretch;
   min-height: 56px;
   font-size: 1.125rem;
 }
 
-.hint-card__actions .open-in-chrome {
+.hint-card__actions .open-in-browser {
   flex: 1 1 100%;
 }
 
-.install-sheet .open-in-chrome {
+.install-sheet .open-in-browser {
   width: 100%;
   max-width: 480px;
   margin-top: 16px;
 }
 
+/* Lời dưới nút thêm lúc đang chờ trình duyệt sẵn sàng: nằm riêng một dòng dưới nút. */
+.hint-card__waiting {
+  flex: 1 1 100%;
+  max-width: 480px;
+  margin: 12px 0 0;
+  color: var(--on-surface-variant);
+}
+
+.hint-card__actions .hint-card__waiting {
+  margin-top: 4px;
+}
+
+/* Mẹo chọn trong Zalo cho lần sau tự mở bằng trình duyệt. */
+.hint-card__tip {
+  margin: 16px 0 0;
+  color: var(--on-surface-variant);
+}
+
 /* Máy tính bảng, máy tính: nút vừa chữ, không dãn hết bề ngang. */
 @media (min-width: 600px) {
   .in-app-notice__button,
-  .open-in-chrome {
+  .open-in-browser {
     align-self: flex-start;
     padding: 0 24px;
   }

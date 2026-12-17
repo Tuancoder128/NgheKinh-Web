@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { showText } from '../data/messages';
 import { installFabHidden, installSnooze, onItemSaved, snoozeInstallHint } from '../data/userData';
-import { inAppBrowser, installWay, isPhone } from './install';
+import { browserName, inAppBrowser, installedAlready, installWay, isPhone } from './install';
 import { openOverlay, overlays } from './nav';
 
 // Nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web):
@@ -19,7 +19,7 @@ export const INSTALL_SHEET = 'install';
 export interface InstallNudge {
   /**
    * chant: vừa rời bài đang tụng dở; saved: vừa lưu một bài; help: bác bấm nút nổi, hay "Xem cách mở bằng trình
-   * duyệt"; switched: vừa chuyển từ Zalo, Facebook… sang trình duyệt bằng nút "Mở bằng Chrome".
+   * duyệt"; switched: vừa chuyển từ Zalo, Facebook… sang trình duyệt (tự chuyển, hay nút "Mở bằng Chrome").
    */
   readonly reason: 'chant' | 'saved' | 'help' | 'switched';
   /** Lời báo trên đầu bảng, như "Đã nhớ chỗ bác tụng tới: Quyển Thượng." */
@@ -115,16 +115,16 @@ export function startInstallNudge(): void {
   offerAfterSwitch();
 }
 
-/** Dấu trang s/mo.html ghi khi bác vừa chuyển từ Zalo, Facebook… sang trình duyệt bằng nút "Mở bằng Chrome". */
+/** Dấu trang s/mo.html ghi khi trang vừa chuyển từ Zalo, Facebook… sang trình duyệt (src/app/openInBrowser.ts). */
 const SWITCHED_KEY = 'nk.switchedFromInApp';
 
 /** Chờ màn đầu tiên hiện xong rồi mới mở bảng, cho bác thấy đã sang đúng bài. */
 const SWITCHED_SHEET_DELAY_MS = 700;
 
 /**
- * Bác vừa bấm "Mở bằng Chrome" trong Zalo, Facebook… (src/app/openInBrowser.ts) và trang đã mở bằng trình duyệt: mở
- * ngay bảng thêm vào màn hình chính, một nút là hiện hộp hỏi "Cài đặt", vì bác chuyển sang đây chính là để có biểu
- * tượng. Không tính là một lần nhắc.
+ * Trang vừa chuyển từ Zalo, Facebook… sang trình duyệt (tự chuyển, hay bác bấm "Mở bằng Chrome", src/app/openInBrowser.ts):
+ * mở ngay bảng thêm vào màn hình chính, một nút là hiện hộp hỏi "Cài đặt" (iPhone: các bước trong Safari), vì sang đây
+ * là để có biểu tượng. Máy đã có biểu tượng rồi thì chỉ báo cho bác biết. Không tính là một lần nhắc.
  */
 function offerAfterSwitch(): void {
   let switched = false;
@@ -137,9 +137,17 @@ function offerAfterSwitch(): void {
   if (!switched) return;
   window.setTimeout(() => {
     const way = installWay.peek();
+    if (installedAlready.peek()) {
+      showText(
+        'Nghe Kinh đã có trên màn hình chính của máy này. Lần sau bác chạm vào biểu tượng Nghe Kinh là mở, không phải ' +
+          'tìm đường dẫn.',
+        true,
+      );
+      return;
+    }
     if (!isPhone || way === 'installed' || way === 'inApp' || way === 'none') return;
     if (overlays.peek().length > 0) return;
-    installNudge.value = { reason: 'switched', note: 'Đã mở Nghe Kinh bằng trình duyệt.' };
+    installNudge.value = { reason: 'switched', note: `Đã mở Nghe Kinh bằng ${browserName ?? 'trình duyệt'}.` };
     openOverlay(INSTALL_SHEET);
   }, SWITCHED_SHEET_DELAY_MS);
 }

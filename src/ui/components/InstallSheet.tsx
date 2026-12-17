@@ -1,17 +1,20 @@
 import { useEffect } from 'preact/hooks';
 import {
+  addButtonLabel,
   addToHomeScreen,
   ASK_FAILED_NOTE,
   askingToInstall,
   canAskToInstall,
+  inAppBrowser,
   installWay,
   type InstallWay,
+  WAITING_NOTE,
 } from '../../app/install';
 import { INSTALL_SHEET, installNudge, type InstallNudge } from '../../app/installNudge';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
-import { OpenInChromeButton } from './InAppNotice';
-import { installCopy, InstallSteps } from './InstallCard';
+import { OpenInBrowserButton } from './InAppNotice';
+import { installCopy, InstallSteps, ZALO_SETTING_TIP } from './InstallCard';
 import { Sheet, SheetHeader } from './Sheet';
 import { Spinner } from './Spinner';
 import './HintCard.css';
@@ -53,10 +56,11 @@ function sheetCopy(way: InstallWay, nudge: InstallNudge | null, ask: boolean): {
 /**
  * Bảng nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web), hiện đúng lúc bác cần (src/app/installNudge.ts): vừa
  * rời bài đang tụng dở (trên đầu báo đã nhớ chỗ tụng tới đâu), vừa lưu một bài, vừa chuyển từ Zalo, Facebook… sang
- * trình duyệt bằng nút "Mở bằng Chrome". Trình duyệt cho trang tự hỏi (hay có thể cho, chỉ chưa báo) thì một nút to:
- * bấm là hiện hộp hỏi "Cài đặt" của trình duyệt; trình duyệt chưa cho thì chỉ từng bước. Đang mở trong Zalo,
- * Facebook… thì chỉ cách mở bằng trình duyệt trước; bảng này cũng mở khi bác bấm "Xem cách mở bằng trình duyệt". Thêm
- * xong thì bảng tự đóng.
+ * trình duyệt (tự chuyển, hay nút "Mở bằng Chrome"). Trình duyệt cho trang tự hỏi (hay có thể cho, chỉ chưa báo) thì
+ * một nút to: bấm là hiện hộp hỏi "Cài đặt" của trình duyệt, chưa sẵn sàng thì nút quay vòng chờ; iPhone, hay chờ hết cỡ
+ * mà trình duyệt vẫn không cho, thì chỉ từng bước. Đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt trước
+ * (Zalo: kèm mẹo chọn mở bằng trình duyệt cho lần sau); bảng này cũng mở khi bác bấm "Xem cách mở bằng trình duyệt".
+ * Thêm xong thì bảng tự đóng.
  */
 export function InstallSheet() {
   const overlay = useOverlay(INSTALL_SHEET);
@@ -75,19 +79,23 @@ export function InstallSheet() {
     if (result === 'asked') {
       overlay.hide();
     } else if (result === 'notAllowed') {
-      // Trình duyệt chưa cho: bảng ở lại, hiện các bước tự làm, trên đầu báo vì sao.
+      // Chờ hết cỡ mà trình duyệt vẫn không cho: bảng ở lại, hiện các bước tự làm, trên đầu báo vì sao.
       const current = installNudge.peek();
       if (current) installNudge.value = { ...current, note: ASK_FAILED_NOTE };
     }
+    // ready: bảng ở lại, nút đã đổi thành "Xong rồi, bác bấm vào đây để thêm".
   };
+  // Trình duyệt đã cho trang tự hỏi (báo muộn) thì lời "chưa cho" trên đầu bảng không còn đúng.
+  const note = ask && nudge?.note === ASK_FAILED_NOTE ? null : (nudge?.note ?? null);
   return (
     <Sheet open={overlay.open && nudge != null && !done} onClose={overlay.hide} label={title}>
-      <SheetHeader title={title} subtitle={nudge?.note ?? null} onClose={overlay.hide} />
+      <SheetHeader title={title} subtitle={note} onClose={overlay.hide} />
       <div class="sheet-body hint-card install-sheet">
         <p class="t-body-large install-sheet__text">{text}</p>
-        {/* Đang ở trong Zalo, Facebook… trên Android: chạm một lần là mở bằng Chrome, không phải làm theo các bước. */}
-        <OpenInChromeButton />
+        {/* Đang ở trong Zalo, Facebook…: chạm một lần là mở bằng Chrome (iPhone: Safari), không phải làm theo các bước. */}
+        <OpenInBrowserButton />
         {!ask && <InstallSteps steps={steps} />}
+        {way === 'inApp' && inAppBrowser === 'Zalo' && <p class="t-body-large hint-card__tip">{ZALO_SETTING_TIP}</p>}
         {ask && (
           // data-no-fullscreen: ở màn đọc, chạm nút này thì không vào kín màn hình, để hộp hỏi của trình duyệt hiện.
           <button
@@ -104,8 +112,13 @@ export function InstallSheet() {
                 <Icon name="addToHomeScreen" size={22} />
               )}
             </span>
-            <span>{asking ? 'Đang mở hộp thêm, bác chờ chút…' : 'Thêm vào màn hình chính'}</span>
+            <span>{addButtonLabel()}</span>
           </button>
+        )}
+        {ask && asking && (
+          <p class="t-body-large hint-card__waiting" role="status">
+            {WAITING_NOTE}
+          </p>
         )}
       </div>
     </Sheet>

@@ -32,6 +32,10 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
+        // Cho Chrome trên Android biết trang này chính là Nghe Kinh đã thêm vào màn hình chính (getInstalledRelatedApps,
+        // src/app/install.ts): bác bấm đường dẫn mà máy đã có biểu tượng thì thôi nhắc thêm. Không có
+        // prefer_related_applications: Chrome vẫn cho thêm như thường.
+        related_applications: [{ platform: 'webapp', url: './manifest.webmanifest' }],
         background_color: '#17120E',
         theme_color: '#17120E',
         icons: [
