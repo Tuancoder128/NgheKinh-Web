@@ -1,15 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { chantRemembered } from '../../app/installNudge';
 import { back, openOverlay } from '../../app/nav';
 import { shareChant } from '../../app/share';
 import { catalogIndex } from '../../data/catalog';
+import { showText } from '../../data/messages';
 import type { Chant, Source } from '../../data/model';
 import {
   chantPace,
   chantProgress,
+  clearLastChant,
+  dailyAsked,
   dailyChantMinutes,
   favoriteChantSet,
+  lastChant,
+  markChantOpen,
+  markChantPortionDone,
+  markDailyAsked,
   prayerProfile,
   progressFraction,
+  saveChantPlan,
   saveChantProgress,
   setChantPace,
   setDailyChantMinutes,
@@ -23,7 +32,7 @@ import { fillChantBlanks, type ChantFill } from '../../domain/chantFill';
 import { chantReadAlong, needsDefaultBells } from '../../domain/chantLength';
 import { partTitles } from '../../domain/chantText';
 import { approxDurationLabel } from '../../domain/durations';
-import { today } from '../../domain/localDate';
+import { isoDate, today } from '../../domain/localDate';
 import type { ChantPace } from '../../domain/pace';
 import { isEditableBlank } from '../../domain/prayerFill';
 import type { ReadAlongText, ReadingLine } from '../../domain/readingText';
@@ -32,6 +41,7 @@ import { unlockBell } from '../../reading/bell';
 import { chantLinesOf } from '../../reading/chantLines';
 import { liveReadingTextSize, PracticeTimer } from '../../reading/practice';
 import { ReadAlongSession, readAlongState, type FollowState, type LineRange } from '../../reading/readAlong';
+import { InAppNotice } from '../components/InAppNotice';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import {
@@ -206,6 +216,9 @@ interface ScreenState {
 /** Chờ người tụng dừng cuộn, dừng tụng một lúc rồi mới ghi chỗ đang tụng vào máy. */
 const SAVE_DELAY_MS = 800;
 
+/** Bài dài từ chừng này phút trở lên thì lần đầu mở hỏi mỗi ngày tụng bao lâu (DailyPortionCard). */
+const LONG_CHANT_MINUTES = 90;
+
 /**
  * Tụng một bài kinh với chữ to (ChantScreen.kt bên Android). Bấm "Tự chạy": đếm ngược 3-2-1 rồi chữ tự chạy theo nhịp,
  * không cần audio hay mạng, tới dấu chuông thì thỉnh chuông. Bấm "Câu tiếp" (hay phím mũi tên, phím cách): tự sang
@@ -268,6 +281,8 @@ export function ChantScreen({
     const saved = chantProgress.peek().get(id) ?? null;
     return { saved, decided: saved == null, jumpToLine: null, sessionStart: null, sessionDone: false };
   });
+  // Chỗ tụng dở lúc mở bài: rời bài mà chỗ tụng đã khác thì báo đã nhớ chỗ mới.
+  const openedWith = useRef(screen.saved);
   // Các dòng đang thấy trên màn hình: dòng đang xem cho thanh tiến độ, và chỗ chữ bắt đầu chạy.
   const [visibleLines, setVisibleLines] = useState<LineRange | null>(null);
   const visibleRef = useRef<LineRange | null>(null);
@@ -309,27 +324,66 @@ export function ChantScreen({
   const saveLine = finished ? 0 : line;
   const lineCount = reading?.lines.length ?? 0;
   const pendingSave = useRef<(() => void) | null>(null);
+  /**
+   * Ghi phần tụng lần tới cho hàng "Phần tụng hôm nay" ở Trang chủ (chantPlan), khi bác đã chọn số phút tụng mỗi ngày:
+   * tính từ chỗ vừa ghi, như buổi tụng lần sau mở bài sẽ tính.
+   */
+  const savePlan = () => {
+    const text = contentRef.current;
+    const minutes = dailyChantMinutes.peek();
+    const saved = chantProgress.peek().get(id);
+    if (!text || minutes <= 0 || !saved) return;
+    const session = text.session(saved.line, minutes, chantPace.peek());
+    if (!session) return;
+    saveChantPlan({
+      id,
+      line: saved.line,
+      minutes: session.minutes,
+      endTitle: session.endTitle,
+      endsAtPart: session.endsAtPart,
+      toEnd: session.endLine >= text.reading.lines.length - 1,
+    });
+  };
   useEffect(() => {
     if (!screen.decided || lineCount === 0) return;
     const run = () => {
       pendingSave.current = null;
       saveChantProgress(id, saveLine, lineCount);
+      savePlan();
     };
     pendingSave.current = run;
     const timer = window.setTimeout(run, SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [screen.decided, saveLine, lineCount]);
+  }, [screen.decided, saveLine, lineCount, dailyMinutes, pace]);
+  // Trang bị ẩn giữa lúc đang ở bài (khoá màn hình, sang việc khác): nhớ là đang mở bài này, để trang bị tắt rồi mở lại
+  // ngay thì vào thẳng bài (reopenRecentChant trong actions.ts). Rời bài thì thôi nhớ, và báo đã nhớ chỗ tụng tới đâu.
+  const decidedRef = useRef(screen.decided);
+  decidedRef.current = screen.decided;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   useEffect(() => {
     const flush = () => pendingSave.current?.();
+    const hiding = () => {
+      flush();
+      if (decidedRef.current && activeRef.current) markChantOpen(id);
+    };
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flush();
+      if (document.visibilityState === 'hidden') hiding();
     };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', flush);
+    window.addEventListener('pagehide', hiding);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('pagehide', hiding);
       flush();
+      if (lastChant.peek()?.id === id) clearLastChant();
+      // Chờ màn bên dưới hiện lại xong rồi mới báo (hay mở bảng nhắc thêm vào màn hình chính).
+      window.setTimeout(() => {
+        const saved = chantProgress.peek().get(id);
+        const before = openedWith.current;
+        if (!saved || (before != null && before.line === saved.line)) return;
+        chantRemembered(contentRef.current?.partTitles[saved.line] ?? null, percentLabel(progressFraction(saved)));
+      }, 0);
     };
   }, []);
 
@@ -339,7 +393,11 @@ export function ChantScreen({
   /** Tụng xong (hết buổi hôm nay hay hết bài): hiện bảng hồi hướng và công phu. */
   const complete = (kind: ChantCompletion) => {
     setCompletion(kind);
-    if (kind === 'SESSION') setScreen((state) => ({ ...state, sessionDone: true }));
+    if (kind === 'SESSION') {
+      setScreen((state) => ({ ...state, sessionDone: true }));
+      // Trang chủ ghi "Hôm nay bác đã tụng xong" (HomeToday.tsx).
+      markChantPortionDone(id, isoDate(today()));
+    }
     openOverlay(completionId);
   };
 
@@ -401,6 +459,32 @@ export function ChantScreen({
   const contentsMinutes = useMemo(() => content?.contentsMinutes(pace) ?? [], [content, pace]);
 
   const askName = content != null && content.hasNameBlank && profile.name === '' && !profile.askDismissed;
+  const totalMinutes = useMemo(() => content?.totalMinutes(pace) ?? 0, [content, pace]);
+  // Lần đầu mở một bài dài (chưa tụng dở, chưa chọn số phút mỗi ngày): hỏi mỗi ngày tụng bao lâu, trước khi hỏi tên.
+  const askDaily =
+    content != null &&
+    openedWith.current == null &&
+    dailyMinutes === 0 &&
+    !dailyAsked.value &&
+    totalMinutes >= LONG_CHANT_MINUTES;
+  /** Bác chọn ở thẻ hỏi đầu bài dài: [minutes] phút mỗi ngày (0: tụng cả bài, không chia). */
+  const chooseDaily = (minutes: number) => {
+    markDailyAsked();
+    const where = 'Đổi được ở nút Mục lục (hình danh sách) ở trên cùng.';
+    if (minutes > 0) {
+      setScreen((state) => ({ ...state, sessionDone: false }));
+      setDailyChantMinutes(minutes);
+      showText(`Mỗi ngày bác tụng ${approxDurationLabel(minutes)}, tụng tới đó chữ sẽ tự dừng. ${where}`, true);
+    } else {
+      showText(`Bác tụng cả bài, không chia theo ngày. ${where}`, true);
+    }
+    // Thẻ biến mất: tiêu điểm về tên màn, phím Tab đi tiếp từ đầu màn.
+    const title = document.querySelector<HTMLElement>('.screen:not([hidden]) h1');
+    if (title) {
+      if (!title.hasAttribute('tabindex')) title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
+  };
   // Dòng đánh dấu hết buổi tụng hôm nay (buổi tụng tới hết bài thì không cần). Giữ nguyên hàm khi dòng và số phút ghi
   // trên đó không đổi, để chữ chạy thì các khối dòng khác không phải vẽ lại.
   const endLine = daySession && daySession.endLine < lastLine ? daySession.endLine : null;
@@ -460,12 +544,17 @@ export function ChantScreen({
                 isFavorite={favoriteChantSet.value.has(id)}
                 onToggleFavorite={() => toggleFavoriteChant(id)}
               />
-              {askName && (
-                <AskNameCard
-                  where="bài tụng"
-                  onSpeak={() => openFields(PERSON_FIELDS[0], true)}
-                  onLater={() => updatePrayerProfile((old) => ({ ...old, askDismissed: true }))}
-                />
+              <InAppNotice why="chỗ tụng dở chỉ được nhớ ở đây, và không thêm được Nghe Kinh ra màn hình chính." />
+              {askDaily ? (
+                <DailyPortionCard minutes={totalMinutes} onChoose={chooseDaily} />
+              ) : (
+                askName && (
+                  <AskNameCard
+                    where="bài tụng"
+                    onSpeak={() => openFields(PERSON_FIELDS[0], true)}
+                    onLater={() => updatePrayerProfile((old) => ({ ...old, askDismissed: true }))}
+                  />
+                )
               )}
             </>
           )
@@ -502,7 +591,7 @@ export function ChantScreen({
           contents={content.contents}
           contentsMinutes={contentsMinutes}
           currentLine={line}
-          totalMinutes={content.totalMinutes(pace)}
+          totalMinutes={totalMinutes}
           dailyMinutes={dailyMinutes}
           session={daySession}
           onJump={(target) => {
@@ -573,6 +662,43 @@ function ChantHeader({
       </p>
       <hr class="chant-header__divider" />
     </div>
+  );
+}
+
+/** Các mức số phút tụng mỗi ngày ở thẻ hỏi đầu bài dài (như ở Mục lục, trừ "Không giới hạn": nút riêng bên dưới). */
+const DAILY_CHOICES = [15, 30, 45, 60] as const;
+
+/**
+ * Lần đầu mở một bài dài (như Kinh Địa Tạng, khoảng 5 giờ 50 phút): hỏi mỗi ngày bác muốn tụng bao lâu (chỉ có ở bản
+ * web). Chọn số phút thì cuối buổi có dòng đánh dấu và chữ tự dừng ở đó, như chọn ở Mục lục; "Tụng cả bài" thì không
+ * chia. Hỏi một lần thôi.
+ */
+function DailyPortionCard({ minutes, onChoose }: { minutes: number; onChoose: (minutes: number) => void }) {
+  const id = useId();
+  return (
+    <section class="ask-name daily-ask" aria-labelledby={`${id}-title`}>
+      <p id={`${id}-title`} class="ask-name__title">
+        Bài này dài {approxDurationLabel(minutes)}. Mỗi ngày bác muốn tụng bao lâu?
+      </p>
+      <p class="t-body-large">
+        Tụng tới đó chữ sẽ tự dừng; hôm sau bấm “Tụng tiếp” ở Trang chủ là tụng tiếp. Đổi lúc nào cũng được ở Mục lục.
+      </p>
+      <div class="daily-ask__choices">
+        {DAILY_CHOICES.map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            class="filled-button pressable daily-ask__choice"
+            onClick={() => onChoose(choice)}
+          >
+            {choice === 60 ? '1 giờ' : `${choice} phút`}
+          </button>
+        ))}
+      </div>
+      <button type="button" class="outlined-button pressable daily-ask__whole" onClick={() => onChoose(0)}>
+        Tụng cả bài, không chia
+      </button>
+    </section>
   );
 }
 

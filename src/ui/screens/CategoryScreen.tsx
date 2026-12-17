@@ -5,6 +5,7 @@ import { catalogIndex } from '../../data/catalog';
 import type { Category, Track } from '../../data/model';
 import { formatLength } from '../../domain/text';
 import { endColor, gradient } from '../colors';
+import { InAppNotice } from '../components/InAppNotice';
 import { EmptyState, TrackRow } from '../components/Rows';
 import { Icon, TopicIcon } from '../Icon';
 import './Category.css';
@@ -34,7 +35,10 @@ export function CategoryScreen({ id, sharedTrack = null }: { id: string; sharedT
         <div class="screen-scroll">
           <div class="screen-content">
             {sharedTrack && sharedIndex >= 0 && (
-              <SharedTrackCard track={sharedTrack} onPlay={() => playAndOpen(tracks, sharedIndex)} />
+              <>
+                <SharedTrackCard track={sharedTrack} onPlay={() => playAndOpen(tracks, sharedIndex)} />
+                <InAppNotice why="kinh có thể tắt khi tắt màn hình. Mở bằng trình duyệt thì nghe được cả lúc tắt màn hình." />
+              </>
             )}
             <CategoryHeader
               category={category}

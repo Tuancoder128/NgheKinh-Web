@@ -138,6 +138,36 @@
   min-height: 52px;
 }
 
+/* Thẻ hỏi mỗi ngày tụng bao lâu ở đầu bài dài (DailyPortionCard, chỉ có ở bản web): bốn nút chia đều bề ngang (màn
+   hẹp thì hai hàng), dưới là nút tụng cả bài. Khung, màu chữ như thẻ hỏi tên (.ask-name, Prayer.css). */
+.daily-ask__choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 720px;
+  margin-top: 12px;
+}
+
+.daily-ask__choice,
+.daily-ask__whole {
+  min-height: 56px;
+  padding: 0 8px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.daily-ask__whole {
+  width: 100%;
+  max-width: 720px;
+  margin-top: 8px;
+}
+
+@media (max-width: 380px) {
+  .daily-ask__choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .contents-daily__session {
   margin-top: 4px !important;
   color: var(--primary);

@@ -85,6 +85,8 @@ export function ReadingScreen(props: ReadingScreenProps) {
   const dark = appearance.theme === 'NIGHT' || (appearance.theme === 'APP' && isDarkTheme.value);
   const keysEnabled = active && overlays.value.length === 0;
   useStepKeys(keysEnabled, readAlong.stepping, props.onStep, props.onStepBack);
+  const controls = useRef<HTMLDivElement>(null);
+  useControlsClearance(controls, active && lines != null && lines.length > 0);
 
   const classes = [
     'reading',
@@ -157,7 +159,7 @@ export function ReadingScreen(props: ReadingScreenProps) {
           )}
           {readAlong.countdown != null && <CountdownOverlay count={readAlong.countdown} />}
           {lines.length > 0 && (
-            <div class="reading-controls">
+            <div class="reading-controls" ref={controls}>
               {props.aboveControls}
               <FollowControls
                 readAlong={readAlong}
@@ -839,6 +841,34 @@ function usePinchToResize(ref: RefObject<HTMLElement>, textSize: number): void {
       element.removeEventListener('touchcancel', onEnd);
     };
   }, []);
+}
+
+/**
+ * Thông báo ở đáy trang (Snackbar) nổi lên trên các nút cho chữ chạy của màn đọc đang mở (và thẻ hỏi tụng tiếp ngay
+ * trên các nút), không che "Tự chạy", "Câu tiếp": đo từ đầu khối nút tới đáy màn hình, ghi vào biến --reading-controls
+ * (Snackbar.css). Rời màn đọc thì xoá.
+ */
+function useControlsClearance(controls: RefObject<HTMLDivElement>, enabled: boolean): void {
+  useLayoutEffect(() => {
+    const element = controls.current;
+    if (!enabled || !element) return;
+    const root = document.documentElement.style;
+    const update = () => {
+      const clearance = Math.max(0, Math.round(window.innerHeight - element.getBoundingClientRect().top));
+      root.setProperty('--reading-controls', `${clearance}px`);
+    };
+    update();
+    // Khối nút đổi cỡ (hiện thẻ hỏi tụng tiếp, nút quay lại chỗ cũ), hay vùng chữ đổi cỡ (hiện thanh nhịp tụng).
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    if (element.parentElement) observer.observe(element.parentElement);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+      root.removeProperty('--reading-controls');
+    };
+  }, [enabled]);
 }
 
 /**

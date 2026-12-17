@@ -3,10 +3,18 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { continueListening, openChant } from '../../app/actions';
 import { trackSubtitle, type CatalogIndex } from '../../data/catalog';
 import type { Chant, Track } from '../../data/model';
-import { chantProgress, positions, practiceLog, progressFraction } from '../../data/userData';
+import {
+  chantPlan,
+  chantProgress,
+  dailyChantMinutes,
+  positions,
+  practiceLog,
+  progressFraction,
+  type ChantPlan,
+} from '../../data/userData';
 import { lunarShortLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
-import { today } from '../../domain/localDate';
+import { isoDate, today } from '../../domain/localDate';
 import { practiceSummary, type PracticeSummary } from '../../domain/practice';
 import { nextMoonDayLabel, specialDayOf, suggestedChantId } from '../../domain/specialDays';
 import { capitalized, percentLabel } from '../../domain/text';
@@ -19,13 +27,14 @@ import { Icon } from '../Icon';
 const PRACTICE_SHEET = 'practice-calendar';
 
 /**
- * Bài tụng dở: phần đã tụng, tên phần (quyển, phẩm…) đang tụng và số phút tụng nốt ước tính.
+ * Bài tụng dở: dòng tụng dở, phần đã tụng, tên phần (quyển, phẩm…) đang tụng và số phút tụng nốt ước tính.
  *
  * @param partTitle null khi bài không chia phần hay chưa chia dòng xong
  * @param minutesLeft theo nhịp người tụng đang chọn; null khi chưa đếm xong số chữ của bài
  */
 interface ResumeChant {
   readonly chant: Chant;
+  readonly line: number;
   readonly fraction: number;
   readonly partTitle: string | null;
   readonly minutesLeft: number | null;
@@ -40,6 +49,7 @@ function latestResume(index: CatalogIndex): ResumeChant | null {
     const minutes = chantMinutesOf(id);
     return {
       chant,
+      line: saved.line,
       fraction,
       partTitle: chantPartTitle(id, saved.line),
       minutesLeft: minutes == null ? null : minutes * (1 - fraction),
@@ -77,10 +87,29 @@ function latestListening(index: CatalogIndex): ResumeTrack | null {
 const leftLabel = (minutes: number | null) => (minutes == null ? null : `còn ${approxDurationLabel(minutes)}`);
 
 /**
+ * Phần tụng hôm nay của bài tụng dở [resume], khi bác đã chọn số phút tụng mỗi ngày (màn tụng tính rồi ghi lại, xem
+ * chantPlan): null khi không chọn, hay khi phần đã ghi không khớp chỗ tụng dở (của bài khác, hay ghi từ chỗ khác).
+ */
+function todayPortion(resume: ResumeChant, todayIso: string): ChantPlan | null {
+  const plan = chantPlan.value;
+  if (dailyChantMinutes.value <= 0 || plan?.id !== resume.chant.id) return null;
+  return plan.doneOn === todayIso || plan.line === resume.line ? plan : null;
+}
+
+/** "Tới hết Quyển Thượng" (hay "Tới giữa Phẩm thứ Hai", "Tới hết bài"): phần tụng hôm nay dừng ở đâu. */
+function portionEnd(plan: ChantPlan): string | null {
+  if (plan.toEnd) return 'Tới hết bài';
+  if (!plan.endTitle) return null;
+  return plan.endsAtPart ? `Tới hết ${plan.endTitle}` : `Tới giữa ${plan.endTitle}`;
+}
+
+/**
  * Thẻ "Hôm nay" ở đầu Trang chủ (TodayPanel bên Android), gom việc của hôm nay vào một chỗ, từ trên xuống:
  * - ngày âm lịch; ngày rằm, mùng 1, ngày vía thì có bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy
  *   ngày nữa tới rằm hay mùng 1;
- * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở. Các bài dở khác nằm ở tab Của tôi;
+ * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở. Đã chọn số phút tụng mỗi ngày thì ghi phần tụng
+ *   hôm nay (tới hết phần nào, khoảng bao lâu), tụng xong thì ghi "Hôm nay bác đã tụng xong" và mai tụng tiếp phần nào
+ *   (chỉ có ở bản web). Các bài dở khác nằm ở tab Của tôi;
  * - bài đang nghe dở gần nhất (chỉ có ở bản web), khi bác không đang nghe: chạm một lần là nghe tiếp ngay chỗ dở;
  * - công phu: số ngày tụng liên tiếp, hôm nay đã tụng chưa; chạm vào thì xem lịch công phu tháng này.
  *
@@ -92,6 +121,9 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   const chant = special ? index.standaloneChants.find((item) => item.id === suggestedChantId(special)) : undefined;
   const latest = latestResume(index);
   const resume = latest && latest.chant.id !== chant?.id ? latest : null;
+  const todayIso = isoDate(date);
+  const portion = resume ? todayPortion(resume, todayIso) : null;
+  const portionDone = portion?.doneOn === todayIso;
   const listening = latestListening(index);
   const practice = practiceSummary(practiceLog.value, date);
   const sheet = useOverlay(PRACTICE_SHEET);
@@ -115,16 +147,30 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
       )}
       {resume && (
         <ResumeRow
-          label="Tụng tiếp chỗ đang dở"
+          label={portion ? (portionDone ? 'Hôm nay bác đã tụng xong' : 'Phần tụng hôm nay') : 'Tụng tiếp chỗ đang dở'}
           title={resume.chant.title}
           fraction={resume.fraction}
           progress={`Đã tụng ${percentLabel(resume.fraction)}`}
           detail={
-            <ResumeDetail
-              first={resume.partTitle}
-              left={leftLabel(resume.minutesLeft)}
-              fallback={`Đã tụng ${percentLabel(resume.fraction)}`}
-            />
+            portion && portionDone ? (
+              <ResumeDetail
+                first={resume.partTitle ? `Mai tụng tiếp: ${resume.partTitle}` : 'Mai tụng tiếp chỗ đang dở'}
+                left={null}
+                fallback=""
+              />
+            ) : portion ? (
+              <ResumeDetail
+                first={portionEnd(portion)}
+                left={approxDurationLabel(portion.minutes)}
+                fallback={`Đã tụng ${percentLabel(resume.fraction)}`}
+              />
+            ) : (
+              <ResumeDetail
+                first={resume.partTitle}
+                left={leftLabel(resume.minutesLeft)}
+                fallback={`Đã tụng ${percentLabel(resume.fraction)}`}
+              />
+            )
           }
           onClick={() => openChant(resume.chant.id, true)}
         />

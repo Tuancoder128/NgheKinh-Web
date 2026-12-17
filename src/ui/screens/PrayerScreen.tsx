@@ -18,6 +18,7 @@ import { ReadAlongText, readingLine, spokenWords, type ReadingLine } from '../..
 import { unlockBell } from '../../reading/bell';
 import { PracticeTimer } from '../../reading/practice';
 import { ReadAlongSession, readAlongState, type LineRange } from '../../reading/readAlong';
+import { InAppNotice } from '../components/InAppNotice';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import {
@@ -186,6 +187,7 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
           content && (
             <>
               <PrayerHeader prayer={content.prayer} showPromptHint={content.hasPrompts && !askName} />
+              <InAppNotice why="những gì bác lưu chỉ nằm ở đây, và không thêm được Nghe Kinh ra màn hình chính." />
               {askName && (
                 <AskNameCard
                   onSpeak={() => openFields(PERSON_FIELDS[0], true)}

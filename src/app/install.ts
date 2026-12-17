@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { showText } from '../data/messages';
 
 // Thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web). Có biểu tượng riêng thì người lớn tuổi mở lại dễ, không phải tìm
 // đường dẫn trong tin nhắn, và mở từ biểu tượng thì trang hiện kín màn hình, không có thanh địa chỉ. Trên iPhone, Safari
@@ -55,8 +56,14 @@ function isStandalone(): boolean {
   );
 }
 
+/**
+ * Lần mở này bác mở từ biểu tượng Nghe Kinh trên màn hình chính (trang kín màn hình, không có thanh địa chỉ): Trang chủ
+ * chào một lần (InstalledWelcome).
+ */
+export const launchedStandalone = signal(isStandalone());
+
 function firstWay(): InstallWay {
-  if (isStandalone()) return 'installed';
+  if (launchedStandalone.peek()) return 'installed';
   if (inAppBrowser != null) return 'inApp';
   if (isIos) return 'ios';
   if (isAndroid) return 'android';
@@ -82,6 +89,7 @@ export function startInstallHelp(): void {
   window.addEventListener('appinstalled', () => {
     deferred = null;
     installWay.value = 'installed';
+    showText('Đã thêm Nghe Kinh vào màn hình chính. Lần sau bác chạm vào biểu tượng Nghe Kinh là mở.', true);
   });
 }
 

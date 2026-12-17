@@ -48,8 +48,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Nút chỉ có icon phải có `aria-label`; nút bật / tắt giữ tên cố định và dùng `aria-pressed`. Dòng trong danh sách có
   `aria-label` riêng thì phải đọc đủ như mắt thấy (tên, người tụng, độ dài, trạng thái), không chỉ tên.
 - Hộp hỏi việc khó lấy lại (xoá, thay dữ liệu) thì truyền `destructive` cho `ConfirmDialog`: nút đồng ý đỏ son.
-- Thẻ nhắc ở Trang chủ (`HintCard.css`: mở bằng trình duyệt, hỏi cỡ chữ, thêm vào màn hình chính, nhắc gửi bản sao)
-  mỗi lúc chỉ hiện một thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng chồng thêm.
+- Thẻ nhắc ở Trang chủ (`HintCard.css`: mở bằng trình duyệt, hỏi cỡ chữ, chào lần đầu mở từ biểu tượng, thêm vào màn
+  hình chính, nhắc gửi bản sao) mỗi lúc chỉ hiện một thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng
+  chồng thêm.
+- Nhắc thêm vào màn hình chính (`src/app/installNudge.ts`): bảng nhắc chỉ mở khi bác rời bài tụng đang dở hay vừa lưu
+  bài; bảng nhắc và "Để sau" ở thẻ Trang chủ dùng chung một lượt (`installNudgeDue`: 14 ngày mới nhắc lại, nhiều nhất
+  3 lần). Chỗ nhắc mới cũng phải qua `installNudgeDue`, đừng nhắc ngoài lượt đó.
 - Chữ bác phải đọc (tên, nhãn, ghi chú) tối thiểu 14 px ở cỡ chữ "Vừa"; 12 px chỉ cho dòng ghi nguồn, giấy phép ảnh hay
   nhãn bắt buộc nằm một dòng.
 - Thử bằng bàn phím (Tab, Esc) và axe-core trên bản build trước khi xong việc.
@@ -64,6 +68,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại
   đóng đúng lớp trên cùng (`src/app/nav.ts`, `useOverlay`). `replace(route)` thay màn đang xem mà không thêm mục lịch
   sử (nút "Đời trước" / "Đời kế tiếp" ở trang tiểu sử).
+- Mở trang trơn (`#/`, như từ biểu tượng) trong 30 phút sau khi trang bị ẩn giữa lúc đang ở bài tụng thì vào thẳng bài
+  đó, đúng chỗ (`reopenRecentChant` trong `src/app/actions.ts`, gọi trong `main.tsx`).
+- Thẻ báo ở đáy trang (`Snackbar`) nổi trên hàng nút "Tự chạy" / "Câu tiếp" của màn đọc nhờ biến `--reading-controls`
+  (đo trong `ReadingScreen.tsx`): màn đọc mới dùng `ReadingScreen` thì có sẵn, đừng tự đẩy thẻ báo lên.
 - Trình phát: một thẻ `<audio>` cho cả trang (`src/player/engine.ts`), điều khiển trên màn hình khoá qua Media Session
   (`src/player/mediaSession.ts`). Bài đã cất để nghe khi không có mạng (`src/player/audioCache.ts`) mở bằng địa chỉ
   `audio-offline/<mã bài>` cùng trang; `public/audio-sw.js` (sw.js nạp vào) trả bài từ Cache Storage, kể cả từng đoạn

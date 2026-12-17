@@ -2,18 +2,20 @@ import { useId } from 'preact/hooks';
 import {
   inAppBrowser,
   installWay,
-  isPhone,
   isSamsungInternet,
+  launchedStandalone,
   promptInstall,
   type InstallWay,
 } from '../../app/install';
+import { installCardDue } from '../../app/installNudge';
 import { showText } from '../../data/messages';
-import { dismissInstallHint, installHintDismissed } from '../../data/userData';
+import { markStandaloneWelcomed, snoozeInstallHint, standaloneWelcomed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
 import './HintCard.css';
 
 /** Một bước bác tự làm trên máy: icon của nút cần bấm, rồi lời chỉ. */
-type Step = readonly [IconName, string];
+export type InstallStep = readonly [IconName, string];
+type Step = InstallStep;
 
 const BENEFIT = 'Lần sau bác chạm vào biểu tượng là mở, kín cả màn hình, không phải tìm lại đường dẫn.';
 
@@ -46,24 +48,8 @@ const SAMSUNG_STEPS: readonly Step[] = [
   ['check', 'Bấm “Thêm”.'],
 ];
 
-/** Thẻ thêm vào màn hình chính có hiện ở [place] không (Trang chủ xếp các thẻ nhắc theo thứ tự, mỗi lúc một thẻ). */
-export function showsInstallCard(place: 'home' | 'settings'): boolean {
-  const way = installWay.value;
-  if (way === 'installed' || way === 'none') return false;
-  return place === 'settings' || (isPhone && !installHintDismissed.value);
-}
-
-/**
- * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Trang chủ trên điện thoại, tới khi bác bấm "Để sau", và ở
- * Cài đặt. Trình duyệt cho trang tự hỏi thì một nút to; iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đang
- * mở bên trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt trước. Đã có biểu tượng, hay đang ở máy tính mà trình
- * duyệt không cho thêm, thì không hiện.
- */
-export function InstallCard({ place }: { place: 'home' | 'settings' }) {
-  const id = useId();
-  const way = installWay.value;
-  if (!showsInstallCard(place)) return null;
-  const home = place === 'home';
+/** Tên, lời giải thích và các bước tự làm của thẻ (hay bảng) thêm vào màn hình chính, theo cách thêm trên máy [way]. */
+export function installCopy(way: InstallWay): { title: string; text: string; steps: readonly Step[] } {
   const title =
     way !== 'inApp'
       ? 'Thêm Nghe Kinh vào màn hình chính'
@@ -78,6 +64,49 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
         ? `${BENEFIT} Bài đã lưu, chỗ tụng dở cũng được giữ kỹ hơn: Safari xoá dữ liệu của trang nào bảy ngày không mở.`
         : BENEFIT;
   const steps = way === 'android' && isSamsungInternet ? SAMSUNG_STEPS : (STEPS[way] ?? []);
+  return { title, text, steps };
+}
+
+/** Các bước bác tự làm trên máy, đánh số, mỗi bước có hình nút cần bấm. */
+export function InstallSteps({ steps }: { steps: readonly Step[] }) {
+  if (steps.length === 0) return null;
+  return (
+    <ol class="hint-card__steps">
+      {steps.map(([icon, step], index) => (
+        <li key={step} class="hint-card__step">
+          <span class="hint-card__number" aria-hidden="true">
+            {index + 1}
+          </span>
+          <Icon name={icon} size={24} class="hint-card__step-icon" />
+          <span class="t-body-large">{step}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * Thẻ thêm vào màn hình chính có hiện ở [place] không (Trang chủ xếp các thẻ nhắc theo thứ tự, mỗi lúc một thẻ). Ở
+ * Trang chủ thì theo lượt nhắc của src/app/installNudge.ts.
+ */
+export function showsInstallCard(place: 'home' | 'settings'): boolean {
+  const way = installWay.value;
+  if (way === 'installed' || way === 'none') return false;
+  return place === 'settings' || installCardDue();
+}
+
+/**
+ * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Cài đặt, và ở Trang chủ trên điện thoại khi tới lượt nhắc
+ * (bấm "Để sau" thì 14 ngày sau mới nhắc lại, ba lần thì thôi). Trình duyệt cho trang tự hỏi thì một nút to; iPhone hay
+ * trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đang mở bên trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt
+ * trước. Đã có biểu tượng, hay đang ở máy tính mà trình duyệt không cho thêm, thì không hiện.
+ */
+export function InstallCard({ place }: { place: 'home' | 'settings' }) {
+  const id = useId();
+  const way = installWay.value;
+  if (!showsInstallCard(place)) return null;
+  const home = place === 'home';
+  const { title, text, steps } = installCopy(way);
   return (
     <section
       class={home ? 'hint-card hint-card--home' : 'settings-card hint-card'}
@@ -92,19 +121,7 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
         </h2>
       </div>
       <p class="t-body-large hint-card__text">{text}</p>
-      {steps.length > 0 && (
-        <ol class="hint-card__steps">
-          {steps.map(([icon, step], index) => (
-            <li key={step} class="hint-card__step">
-              <span class="hint-card__number" aria-hidden="true">
-                {index + 1}
-              </span>
-              <Icon name={icon} size={24} class="hint-card__step-icon" />
-              <span class="t-body-large">{step}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <InstallSteps steps={steps} />
       {(way === 'prompt' || home) && (
         <div class="hint-card__actions">
           {way === 'prompt' && (
@@ -118,7 +135,7 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
               type="button"
               class="text-button pressable"
               onClick={() => {
-                dismissInstallHint();
+                snoozeInstallHint();
                 showText('Khi cần, bác vào Cài đặt để xem lại cách thêm Nghe Kinh vào màn hình chính.', true);
               }}
             >
@@ -127,6 +144,41 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+/** Thẻ chào có hiện ở Trang chủ không: lần đầu bác mở Nghe Kinh từ biểu tượng trên màn hình chính. */
+export function showsInstalledWelcome(): boolean {
+  return launchedStandalone.value && !standaloneWelcomed.value;
+}
+
+/**
+ * Thẻ chào ở Trang chủ, lần đầu bác mở Nghe Kinh từ biểu tượng trên màn hình chính (chỉ có ở bản web): cho bác biết từ
+ * nay mở bằng cách nào, và trang tự nhớ chỗ đang tụng, đang nghe. Không nói bài đã lưu bên trình duyệt có sẵn ở đây:
+ * trên iPhone, mở từ biểu tượng có thể là một kho riêng.
+ */
+export function InstalledWelcome() {
+  const id = useId();
+  return (
+    <section class="hint-card hint-card--home" aria-labelledby={`${id}-title`}>
+      <div class="hint-card__head">
+        <span class="hint-card__badge" aria-hidden="true">
+          <Icon name="checkCircle" size={26} />
+        </span>
+        <h2 id={`${id}-title`} class="t-title-large">
+          Bác đã mở Nghe Kinh từ màn hình chính
+        </h2>
+      </div>
+      <p class="t-body-large hint-card__text">
+        Từ nay bác chạm vào biểu tượng Nghe Kinh là mở, kín cả màn hình. Trang tự nhớ chỗ bác đang tụng, đang nghe: lần
+        sau bấm “Tụng tiếp” hay “Nghe tiếp” ở Trang chủ là tiếp tục.
+      </p>
+      <div class="hint-card__actions">
+        <button type="button" class="filled-button pressable hint-card__done" onClick={markStandaloneWelcomed}>
+          Đã hiểu
+        </button>
+      </div>
     </section>
   );
 }

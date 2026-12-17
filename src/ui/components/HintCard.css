@@ -106,3 +106,60 @@
   min-height: 52px;
   font-size: 1rem;
 }
+
+/* Bảng nhắc thêm vào màn hình chính (InstallSheet): cùng các bước như thẻ, nút thêm to trải hết bề ngang. */
+.install-sheet {
+  padding: 4px 20px 24px;
+}
+
+.install-sheet__text {
+  color: var(--on-surface-variant);
+}
+
+.install-sheet__add {
+  width: 100%;
+  max-width: 480px;
+  min-height: 56px;
+  margin-top: 20px;
+  font-size: 1.125rem;
+}
+
+/* Dòng nhắc đang mở trong Zalo, Facebook… (InAppNotice): ở đầu bài tụng, văn khấn, bài nghe được gửi. */
+.in-app-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 8px 16px;
+  padding: 14px 16px 16px;
+  border-radius: var(--shape-large);
+  background: var(--surface-low);
+  border: 1px solid var(--outline-variant);
+}
+
+.in-app-notice__text {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+}
+
+.in-app-notice__icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--primary);
+}
+
+.in-app-notice__button {
+  align-self: stretch;
+  justify-content: center;
+  min-height: 52px;
+}
+
+/* Máy tính bảng, máy tính: nút vừa chữ, không dãn hết bề ngang. */
+@media (min-width: 600px) {
+  .in-app-notice__button {
+    align-self: flex-start;
+    padding: 0 24px;
+  }
+}

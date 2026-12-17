@@ -1,11 +1,11 @@
 import type { CatalogIndex } from '../data/catalog';
-import { showComingSoon, type UserMessage } from '../data/messages';
+import { showComingSoon, showText, type UserMessage } from '../data/messages';
 import type { Category, Track } from '../data/model';
-import { favoriteSet, toggleFavorite } from '../data/userData';
+import { chantProgress, favoriteSet, lastChant, toggleFavorite } from '../data/userData';
 import * as player from '../player/engine';
 import { playTracks } from '../player/playTracks';
 import { FEATURES } from './features';
-import { navigate, openOverlay } from './nav';
+import { navigate, openOverlay, screens } from './nav';
 
 /** Phát danh sách [tracks] từ bài [index] rồi mở màn đang phát (onOpenPlayer bên Android). */
 export function playAndOpen(tracks: readonly Track[], index: number): void {
@@ -34,6 +34,25 @@ export function continueListening(track: Track, index: CatalogIndex): void {
 export function openChant(id: string, resume = false): void {
   if (FEATURES.chant) navigate({ name: 'chant', id, resume });
   else showComingSoon();
+}
+
+/** Mở lại trang trong chừng này thời gian sau khi trang bị ẩn giữa lúc đang tụng thì vào thẳng bài đang tụng. */
+const REOPEN_WITHIN_MS = 30 * 60 * 1000;
+
+/**
+ * Trang vừa bị tắt giữa lúc bác đang tụng (máy tự tắt trang chạy nền, bác lỡ tay vuốt đóng) mà bác mở lại ngay, trong
+ * 30 phút: vào thẳng bài đó, đúng chỗ đang tụng, không phải bấm "Tụng tiếp" (chỉ có ở bản web). Chỉ khi mở trang trơn
+ * (biểu tượng trên màn hình chính, địa chỉ trang) và trang không đọc lại được các màn đã mở (tải lại trang thì đã về
+ * đúng màn rồi). Quá 30 phút thì về Trang chủ như thường, bài vẫn ở hàng "Tụng tiếp".
+ */
+export function reopenRecentChant(now: number = Date.now()): void {
+  const last = lastChant.peek();
+  const list = screens.peek();
+  if (!last || !FEATURES.chant || list.length !== 1 || list[0]?.route.name !== 'home') return;
+  const since = now - Date.parse(last.at);
+  if (!(since >= 0 && since <= REOPEN_WITHIN_MS) || !chantProgress.peek().has(last.id)) return;
+  navigate({ name: 'chant', id: last.id, resume: true });
+  showText('Trang mở lại đúng chỗ bác đang tụng lúc nãy.', true);
 }
 
 /** Mở bài văn khấn [id] để đọc. */
@@ -75,7 +94,7 @@ export function onMessageAction(message: UserMessage): void {
       break;
     case 'unfavorited':
       // "Lấy lại" bài vừa bỏ lưu.
-      if (!favoriteSet.value.has(message.trackId)) toggleFavorite(message.trackId);
+      if (!favoriteSet.value.has(message.trackId)) toggleFavorite(message.trackId, false);
       break;
     case 'text':
       break;

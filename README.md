@@ -198,11 +198,11 @@ Sau lần soát trợ năng (axe-core không báo lỗi nào, nhưng thử bằn
 - **Nhãn đọc màn hình:** dòng bài đọc cả người tụng, độ dài, "đang nghe dở", "đang phát" (trước chỉ đọc tên bài, hai
   bài cùng tên của hai thầy nghe như nhau); nút tim là "Yêu thích: <tên bài>" kèm trạng thái bật / tắt; dòng video,
   danh sách bài đang phát cũng vậy. Hộp hỏi đọc cả tên hộp lẫn lời hỏi.
-- **Thêm vào màn hình chính** (thẻ ở Trang chủ trên điện thoại, bấm "Để sau" thì ẩn; và ở Cài đặt): trình duyệt cho
-  trang tự hỏi thì một nút to, iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Mở từ biểu tượng thì trang
-  kín màn hình, không có thanh địa chỉ; trên iPhone, Safari còn xoá dữ liệu của trang bảy ngày không mở, trừ trang đã
-  thêm vào màn hình chính. Đã có biểu tượng thì không hiện. Trang cũng xin trình duyệt giữ dữ liệu lâu dài
-  (`navigator.storage.persist`, trừ Firefox vì Firefox hiện hộp hỏi).
+- **Thêm vào màn hình chính** (thẻ ở Trang chủ trên điện thoại, và ở Cài đặt; "Để sau" thì tạm ẩn, xem đợt D):
+  trình duyệt cho trang tự hỏi thì một nút to, iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Mở từ biểu
+  tượng thì trang kín màn hình, không có thanh địa chỉ; trên iPhone, Safari còn xoá dữ liệu của trang bảy ngày không
+  mở, trừ trang đã thêm vào màn hình chính. Đã có biểu tượng thì không hiện. Trang cũng xin trình duyệt giữ dữ liệu
+  lâu dài (`navigator.storage.persist`, trừ Firefox vì Firefox hiện hộp hỏi).
 - **Mở trong Zalo, Facebook, Messenger…** (người thân gửi đường dẫn, bấm vào là mở ngay trong đó): thẻ trên nói bác
   đang ở đâu và chỉ cách mở bằng trình duyệt, vì ở trong đó không thêm được vào màn hình chính, kinh có thể tắt khi
   tắt màn hình, và bài đã lưu chỉ nằm trong đó.
@@ -379,6 +379,81 @@ Còn lại:
 - [ ] Máy Samsung: xem chữ "Thêm trang vào", "Màn hình chờ" trong Samsung Internet có đúng không.
 - [ ] iPhone iOS 26: xem nút Chia sẻ có nằm trong nút ••• không.
 - [ ] Sửa hai chỗ axe báo ở trên (`PracticeRow`, `TrackRow`).
+
+## Đợt D: lần sau mở lại cho dễ (chỉ có ở bản web)
+
+Đợt này lo cho những lần bác mở trang sau: nhắc thêm Nghe Kinh vào màn hình chính đúng lúc cần, nói rõ trang đã nhớ
+chỗ tụng, và mở lại là tụng tiếp được ngay. Chưa làm D4 (iPhone: mang dữ liệu từ Safari sang biểu tượng) và D7 (bảng
+thêm có ảnh, lối tắt khi nhấn giữ biểu tượng), xem "Còn lại" bên dưới.
+
+- **D1. Đang mở trong Zalo, Facebook…:** đầu bài tụng, bài văn khấn và bài nghe được gửi có dòng "Bác đang mở trong
+  Zalo: …" nói mở ở đây thì thiệt gì (chỗ tụng dở, bài đã lưu chỉ nằm ở đây; kinh có thể tắt khi tắt màn hình), kèm
+  nút "Xem cách mở bằng trình duyệt" mở bảng chỉ từng bước (`src/ui/components/InAppNotice.tsx`). Rời bài tụng đang
+  dở thì lời báo dặn mở bằng trình duyệt để lần sau vẫn còn chỗ đó.
+- **D2. Nhắc thêm vào màn hình chính đúng lúc** (`src/app/installNudge.ts`, `src/ui/components/InstallSheet.tsx`),
+  chỉ trên điện thoại (Android, iPhone), khi chưa có biểu tượng Nghe Kinh trên màn hình chính:
+  - Bảng nhắc mở khi bác rời một bài đang tụng dở ("Để lần sau chạm một lần là tụng tiếp") hay vừa lưu một bài ("Để
+    lần sau mở lại bài đã lưu cho nhanh"). Trình duyệt cho trang tự hỏi thì có nút to "Thêm vào màn hình chính";
+    không thì chỉ từng bước. Bấm "Lấy lại" sau khi lỡ tay bỏ lưu thì không tính là lưu thêm.
+  - Thẻ ở Trang chủ chỉ hiện khi bác đã nghe, tụng hay lưu bài nào đó, hoặc đã mở trang tới lần thứ ba (tải lại trang
+    không tính). Đang mở trong Zalo… thì thẻ vẫn hiện ngay như trước.
+  - Bảng nhắc và nút "Để sau" ở thẻ dùng chung một lượt: nhắc rồi thì 14 ngày sau mới nhắc lại, nhắc ba lần thì thôi,
+    chỉ còn thẻ ở Cài đặt (`nk.installSnooze`). Ai đã bấm "Để sau" ở bản trước thì tính là đã nhắc một lần, vào hôm
+    mở bản này.
+  - Khác kế hoạch: lần mở trang thứ ba chỉ hiện thẻ ở Trang chủ, không mở bảng, cho đỡ phiền.
+- **D3. Lời báo cho yên tâm:**
+  - Rời bài đang tụng dở: "Đã nhớ chỗ bác tụng tới: Quyển Thượng · Phẩm Thứ Nhất. Lần sau bác bấm “Tụng tiếp” ở Trang
+    chủ là tụng tiếp." Bài không chia phần thì ghi phần đã tụng. Tới lượt nhắc thì câu đầu nằm trên đầu bảng nhắc.
+  - Thêm xong vào màn hình chính: "Đã thêm Nghe Kinh vào màn hình chính. Lần sau bác chạm vào biểu tượng Nghe Kinh là
+    mở."
+  - Lần đầu mở từ biểu tượng: thẻ "Bác đã mở Nghe Kinh từ màn hình chính" ở Trang chủ nói trang tự nhớ chỗ tụng, chỗ
+    nghe; bấm "Đã hiểu" thì thôi.
+- **D5. Mở lại đúng chỗ:** trang bị ẩn hay bị tắt giữa lúc đang ở bài tụng (khoá màn hình, sang việc khác, máy tự tắt
+  trang chạy nền), rồi trong 30 phút bác mở lại trang (biểu tượng hay địa chỉ trang, không phải đường dẫn tới một bài)
+  thì vào thẳng bài đó, đúng câu đang tụng, kèm lời báo "Trang mở lại đúng chỗ bác đang tụng lúc nãy." Quá 30 phút thì
+  về Trang chủ như cũ (`reopenRecentChant` trong `src/app/actions.ts`, `nk.lastChant`).
+- **D6. Trang chủ theo buổi tụng hôm nay:** đã chọn "Mỗi ngày tụng" thì hàng tụng tiếp ở thẻ Hôm nay ghi "Phần tụng hôm
+  nay", tới hết phần nào, khoảng bao lâu; tụng xong buổi thì "Hôm nay bác đã tụng xong", mai tụng tiếp phần nào. Màn
+  tụng tính phần lần tới rồi ghi lại (`nk.chantPlan`), Trang chủ không phải đọc cả lời bài.
+- **D8. Hỏi chia bài dài theo ngày:** lần đầu mở bài dài từ 90 phút (Kinh Địa Tạng khoảng 5 giờ 50 phút, Lương Hoàng
+  Sám khoảng 22 giờ, Kinh Dược Sư khoảng 2 giờ) mà chưa chọn số phút mỗi ngày: thẻ "Bài này dài …. Mỗi ngày bác muốn
+  tụng bao lâu?" với bốn nút 15, 30, 45 phút, 1 giờ và nút "Tụng cả bài, không chia". Chọn là đặt "Mỗi ngày tụng" như
+  ở Mục lục. Hỏi một lần thôi (`nk.dailyAsked`, có trong bản sao).
+- **Sửa thêm:** ở màn đọc, lời báo nổi trên hàng nút "Tự chạy" / "Câu tiếp", không che nút nữa (`--reading-controls`).
+
+Khoá mới của riêng máy, không vào bản sao: `installSnooze`, `visits`, `lastChant`, `chantPlan`, `standaloneWelcome`.
+
+Đã thử trên trình duyệt (giả lập điện thoại Android) ở khổ 375, 900 và 1440 px:
+
+- D1: dòng nhắc ở bài tụng, văn khấn, bài nghe được gửi. Nút mở bảng chỉ cách, không tính là một lần nhắc, không vào
+  kín màn hình. Esc đóng bảng, tiêu điểm về lại nút.
+- D2:
+  - đếm lần mở trang (tải lại không tính), thẻ hiện ở lần thứ ba, "Để sau" thì ẩn;
+  - bảng nhắc khi rời bài tụng dở và khi lưu bài; "Lấy lại" không mở bảng; nút "Thêm vào màn hình chính" của bảng;
+  - người đã bấm "Để sau" ở bản trước thì chưa thấy thẻ, người chưa bấm thì thấy.
+- D3: lời báo khi rời bài và khi thêm xong; thẻ chào khi mở từ biểu tượng, bấm "Đã hiểu" thì ẩn. Rời bài chưa tụng câu
+  nào thì không báo.
+- D5: trang bị tắt giữa bài, mở lại thì vào đúng chỗ.
+- D6: hàng "Phần tụng hôm nay", "Hôm nay bác đã tụng xong", sang ngày hôm sau thì về phần mới; không chọn số phút thì
+  hàng như cũ.
+- D8: thẻ hỏi ở Kinh Địa Tạng, Lương Hoàng Sám; chọn bằng chuột và bàn phím, tiêu điểm về tên bài.
+- Bàn phím: Tab vào bảng nhắc, Esc đóng bảng, tiêu điểm về lại nút đã mở.
+- axe-core 4.14.1 trên bản build: bảng nhắc, thẻ hỏi, dòng nhắc không có lỗi. Còn các chỗ `label-content-name-mismatch`
+  có từ trước: hàng công phu, dòng bài (`TrackRow`), và nút "A−" / "A+" ở đầu màn đọc (tên đọc là "Thu nhỏ chữ",
+  "Phóng to chữ").
+
+Còn lại:
+
+- [ ] Thử trên điện thoại thật:
+  - Xiaomi, Chrome: bảng nhắc khi rời bài tụng dở, nút "Thêm vào màn hình chính", lời báo thêm xong, thẻ chào khi mở
+    từ biểu tượng;
+  - vuốt đóng hẳn trang giữa bài rồi mở lại từ biểu tượng trong 30 phút, xem có vào đúng chỗ không;
+  - bấm đường dẫn bài tụng trong Zalo, xem dòng nhắc có hiện không.
+- [ ] D4 (iPhone): tụng dở một bài trong Safari, thêm vào màn hình chính, mở biểu tượng xem còn chỗ tụng dở không. Không
+  còn thì làm "Chép bản sao" trước khi thêm, "Dán bản sao" khi mở biểu tượng lần đầu.
+- [ ] D7: bảng thêm có ảnh màn hình (cần 2–3 ảnh chụp trên điện thoại), lối tắt "Tụng tiếp", "Nghe tiếp" khi nhấn giữ
+  biểu tượng.
+- [ ] Sửa tên nút "A−" / "A+" cho khớp chữ trên nút (cùng lúc sửa `PracticeRow`, `TrackRow`).
 
 ## Còn lại: đợt B, C
 

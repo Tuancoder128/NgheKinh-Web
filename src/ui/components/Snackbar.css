@@ -1,8 +1,9 @@
+/* Ở màn đọc (bài tụng, văn khấn): nằm trên các nút cho chữ chạy (--reading-controls, ReadingScreen.tsx), không che. */
 .snackbar-host {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--bottom-chrome);
+  bottom: max(var(--bottom-chrome), var(--reading-controls, 0px));
   z-index: 30;
   display: flex;
   justify-content: center;

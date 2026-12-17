@@ -23,6 +23,11 @@ const SKIPPED = new Set([
   'textSizeHint',
   'backupHint',
   'lastQueue',
+  'installSnooze',
+  'visits',
+  'lastChant',
+  'chantPlan',
+  'standaloneWelcome',
 ]);
 
 /** Tệp sao lưu lớn hơn chừng này thì chắc chắn không phải tệp của Nghe Kinh. */

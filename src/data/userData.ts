@@ -244,9 +244,19 @@ export function isFavorite(trackId: string): boolean {
   return favoriteSet.value.has(trackId);
 }
 
-export function toggleFavorite(trackId: string): void {
+/** Lưu hay bỏ lưu bài [trackId]. [notify]: false khi chỉ lấy lại bài vừa lỡ tay bỏ lưu (không tính là lưu thêm). */
+export function toggleFavorite(trackId: string, notify = true): void {
   const list = favorites.peek();
-  save(favorites, 'favorites', list.includes(trackId) ? list.filter((id) => id !== trackId) : [...list, trackId]);
+  const adding = !list.includes(trackId);
+  save(favorites, 'favorites', adding ? [...list, trackId] : list.filter((id) => id !== trackId));
+  if (adding && notify) itemSavedListener?.();
+}
+
+let itemSavedListener: (() => void) | null = null;
+
+/** Gọi [listener] mỗi lần bác lưu thêm một bài (bài nghe hay bài tụng); bỏ lưu, lấy lại bản sao thì không gọi. */
+export function onItemSaved(listener: () => void): void {
+  itemSavedListener = listener;
 }
 
 /** Đưa bài lên đầu "Nghe gần đây". */
@@ -342,6 +352,100 @@ export function clearLastQueue(): void {
   if (lastQueue.peek() !== null) save(lastQueue, 'lastQueue', null);
 }
 
+/** Bài đang tụng dở lúc trang bị ẩn hay bị tắt: mã bài và giờ (ISO). */
+export interface LastChant {
+  readonly id: string;
+  readonly at: string;
+}
+
+const isLastChant = (value: unknown): value is LastChant | null =>
+  value === null || (isObject(value) && typeof value.id === 'string' && typeof value.at === 'string');
+
+/**
+ * Bài đang tụng dở gần nhất khi trang bị ẩn (máy khoá màn hình, bác sang việc khác, máy tự tắt trang chạy nền): mở lại
+ * trang ngay sau đó thì vào thẳng bài đó (reopenRecentChant trong actions.ts). Rời bài thì xoá. Chỉ có ở bản web; của
+ * riêng máy này, không đưa vào bản sao.
+ */
+export const lastChant = persisted('lastChant', null as LastChant | null, isLastChant);
+
+export function markChantOpen(chantId: string, now: Date = new Date()): void {
+  save(lastChant, 'lastChant', { id: chantId, at: now.toISOString() });
+}
+
+export function clearLastChant(): void {
+  if (lastChant.peek() !== null) save(lastChant, 'lastChant', null);
+}
+
+/**
+ * Phần tụng lần tới của bài tụng dở gần nhất, khi bác đã chọn số phút tụng mỗi ngày: từ dòng [line] tụng khoảng
+ * [minutes] phút, tới hết ([endsAtPart]) hay tới giữa phần [endTitle]; [toEnd]: tới cuối bài. [doneOn]: ngày
+ * (yyyy-mm-dd) bác tụng xong phần của ngày đó.
+ */
+export interface ChantPlan {
+  readonly id: string;
+  readonly line: number;
+  readonly minutes: number;
+  readonly endTitle: string | null;
+  readonly endsAtPart: boolean;
+  readonly toEnd: boolean;
+  readonly doneOn: string | null;
+}
+
+const isChantPlan = (value: unknown): value is ChantPlan | null =>
+  value === null ||
+  (isObject(value) &&
+    typeof value.id === 'string' &&
+    Number.isInteger(value.line) &&
+    isNumber(value.minutes) &&
+    (value.endTitle === null || typeof value.endTitle === 'string') &&
+    typeof value.endsAtPart === 'boolean' &&
+    typeof value.toEnd === 'boolean' &&
+    (value.doneOn === null || typeof value.doneOn === 'string'));
+
+/**
+ * Màn tụng tính phần tụng lần tới rồi ghi lại đây, để Trang chủ ghi "Phần tụng hôm nay: tới hết Quyển Thượng" mà không
+ * phải đọc cả lời bài (chỉ có ở bản web). Của riêng máy này, không đưa vào bản sao: mở bài là tính lại.
+ */
+export const chantPlan = persisted('chantPlan', null as ChantPlan | null, isChantPlan);
+
+export function saveChantPlan(plan: Omit<ChantPlan, 'doneOn'>): void {
+  const old = chantPlan.peek();
+  const same = old?.id === plan.id;
+  if (
+    same &&
+    old.line === plan.line &&
+    old.minutes === plan.minutes &&
+    old.endTitle === plan.endTitle &&
+    old.endsAtPart === plan.endsAtPart &&
+    old.toEnd === plan.toEnd
+  ) {
+    return;
+  }
+  save(chantPlan, 'chantPlan', { ...plan, doneOn: same ? old.doneOn : null });
+}
+
+/** Bác vừa tụng xong phần tụng ngày [isoDate] (yyyy-mm-dd) của bài [chantId]. */
+export function markChantPortionDone(chantId: string, isoDate: string): void {
+  const old = chantPlan.peek();
+  const plan: ChantPlan =
+    old?.id === chantId
+      ? { ...old, doneOn: isoDate }
+      : { id: chantId, line: -1, minutes: 0, endTitle: null, endsAtPart: false, toEnd: false, doneOn: isoDate };
+  save(chantPlan, 'chantPlan', plan);
+}
+
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
+/**
+ * Bác đã trả lời câu hỏi "mỗi ngày tụng bao lâu" ở đầu một bài dài (chỉ có ở bản web): không hỏi lại; số phút đổi ở
+ * Mục lục của bài.
+ */
+export const dailyAsked = persisted('dailyAsked', false, isBoolean);
+
+export function markDailyAsked(): void {
+  if (!dailyAsked.peek()) save(dailyAsked, 'dailyAsked', true);
+}
+
 export function setSpeed(value: number): void {
   save(speed, 'speed', value);
 }
@@ -380,7 +484,9 @@ export function setDailyChantMinutes(minutes: number): void {
 
 export function toggleFavoriteChant(chantId: string): void {
   const list = favoriteChants.peek();
-  save(favoriteChants, 'favoriteChants', list.includes(chantId) ? list.filter((id) => id !== chantId) : [...list, chantId]);
+  const adding = !list.includes(chantId);
+  save(favoriteChants, 'favoriteChants', adding ? [...list, chantId] : list.filter((id) => id !== chantId));
+  if (adding) itemSavedListener?.();
 }
 
 /** Nhớ chỗ tụng dở của bài [chantId]; mới ở vài dòng đầu hay đã tới dòng cuối thì bỏ nhớ. */
@@ -499,11 +605,48 @@ export function dismissTextSizeHint(): void {
   if (!textSizeHintDismissed.peek()) save(textSizeHintDismissed, 'textSizeHint', true);
 }
 
-/** Bác đã bấm "Để sau" ở thẻ thêm vào màn hình chính của Trang chủ (của riêng máy này, không đưa vào tệp sao lưu). */
-export const installHintDismissed = persisted('installHint', false, (value): value is boolean => typeof value === 'boolean');
+/** Số lần đã nhắc thêm Nghe Kinh vào màn hình chính, và lần nhắc gần nhất (giờ ISO; null khi chưa rõ). */
+export interface InstallSnooze {
+  readonly count: number;
+  readonly at: string | null;
+}
 
-export function dismissInstallHint(): void {
-  save(installHintDismissed, 'installHint', true);
+const isInstallSnooze = (value: unknown): value is InstallSnooze =>
+  isObject(value) && Number.isInteger(value.count) && (value.at === null || typeof value.at === 'string');
+
+/**
+ * Những lần đã nhắc thêm Nghe Kinh vào màn hình chính: bác bấm "Để sau" ở thẻ Trang chủ, hay bảng nhắc đã hiện (xem
+ * src/app/installNudge.ts). Nhắc lại sau ít hôm, nhắc vài lần thì thôi. Của riêng máy này, không đưa vào bản sao.
+ */
+export const installSnooze = persisted('installSnooze', { count: 0, at: null } as InstallSnooze, isInstallSnooze);
+
+export function snoozeInstallHint(now: Date = new Date()): void {
+  save(installSnooze, 'installSnooze', { count: installSnooze.peek().count + 1, at: now.toISOString() });
+}
+
+// Bản trước chỉ nhớ bác đã bấm "Để sau" ở thẻ Trang chủ (khoá "nk.installHint"), không nhớ ngày nào: tính là đã nhắc
+// một lần, vào hôm mở bản này, để 14 ngày sau mới nhắc lại.
+try {
+  if (localStorage.getItem(PREFIX + 'installHint') === 'true') {
+    if (installSnooze.peek().count === 0) snoozeInstallHint();
+    localStorage.removeItem(PREFIX + 'installHint');
+  }
+} catch {
+  // Trình duyệt chặn bộ nhớ của trang: thôi.
+}
+
+/** Số lần bác mở trang (tải lại trang không tính); của riêng máy này. */
+export const visitCount = persisted('visits', 0, isNumber);
+
+export function addVisit(): void {
+  save(visitCount, 'visits', visitCount.peek() + 1);
+}
+
+/** Bác đã xem thẻ chào lần đầu mở Nghe Kinh từ biểu tượng trên màn hình chính (của riêng máy này). */
+export const standaloneWelcomed = persisted('standaloneWelcome', false, isBoolean);
+
+export function markStandaloneWelcomed(): void {
+  if (!standaloneWelcomed.peek()) save(standaloneWelcomed, 'standaloneWelcome', true);
 }
 
 /**

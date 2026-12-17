@@ -3,6 +3,7 @@ import { catalogError, catalogIndex } from '../data/catalog';
 import { chantingNow } from '../reading/practice';
 import { AppBackdrop } from '../ui/components/AppBackdrop';
 import { BottomNavBar } from '../ui/components/BottomNavBar';
+import { InstallSheet } from '../ui/components/InstallSheet';
 import { MiniPlayer } from '../ui/components/MiniPlayer';
 import { NetworkBanner } from '../ui/components/NetworkBanner';
 import { RestoreLinkDialog } from '../ui/components/RestoreLinkDialog';
@@ -34,6 +35,8 @@ export function App() {
       {/* Bảng "Gửi cho người thân": mở từ màn đang phát, màn tụng kinh, màn văn khấn (src/app/share.ts); cũng là bảng
           "Gửi bản sao cho chính bác". */}
       <ShareSheet />
+      {/* Bảng nhắc thêm Nghe Kinh vào màn hình chính, hiện đúng lúc bác cần (src/app/installNudge.ts). */}
+      <InstallSheet />
       {/* Hộp hỏi lấy lại bản sao khi mở đường dẫn bản sao (src/app/restoreLink.ts). */}
       <RestoreLinkDialog />
       <SnackbarHost />
