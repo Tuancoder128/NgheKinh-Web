@@ -11,6 +11,7 @@ import { startInstallNudge } from './app/installNudge';
 import { startNavigation } from './app/nav';
 import { startPlaybackWiring } from './app/playbackWiring';
 import { startRestoreLink } from './app/restoreLink';
+import { startUpdateWatch } from './app/update';
 import { loadCatalog } from './data/catalog';
 import { startNetworkMonitor } from './data/network';
 import { askToKeepData } from './data/userData';
@@ -39,8 +40,10 @@ render(<App />, document.getElementById('app')!);
 // Xin giữ dữ liệu của bác (bài đã lưu, chỗ tụng dở, lịch công phu) lâu dài, không bị xoá khi máy thiếu chỗ.
 askToKeepData();
 
-// Service worker giữ sẵn trang và danh mục kinh, để mở được cả khi không có mạng (chỉ ở bản đã build).
+// Service worker giữ sẵn trang và danh mục kinh, để mở được cả khi không có mạng (chỉ ở bản đã build). Có bản mới thì
+// báo bác "Tải lại" (src/app/update.ts).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  startUpdateWatch();
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((error: unknown) => console.warn('Không cài được service worker', error));
   });

@@ -13,7 +13,9 @@ export type UserMessage =
   /** Vừa bỏ lưu bài [trackId], kèm nút "Lấy lại" phòng khi chạm nhầm vào hình trái tim. */
   | { readonly kind: 'unfavorited'; readonly id: number; readonly trackId: string; readonly title: string }
   /** Vừa ẩn nút nổi "Thêm Nghe Kinh vào màn hình chính", kèm nút "Hiện lại" phòng khi chạm nhầm vào dấu ✕. */
-  | { readonly kind: 'installFabHidden'; readonly id: number };
+  | { readonly kind: 'installFabHidden'; readonly id: number }
+  /** Bản mới của trang đã tải xong (src/app/update.ts), kèm nút "Tải lại" để dùng ngay. */
+  | { readonly kind: 'updateReady'; readonly id: number };
 
 export function displayText(message: UserMessage): string {
   switch (message.kind) {
@@ -25,6 +27,8 @@ export function displayText(message: UserMessage): string {
       return `Đã bỏ lưu bài “${message.title}”`;
     case 'installFabHidden':
       return 'Đã ẩn nút thêm vào màn hình chính. Khi cần, bác vào Cài đặt để thêm.';
+    case 'updateReady':
+      return 'Đã có bản mới của Nghe Kinh. Bác bấm “Tải lại” để dùng bản mới.';
   }
 }
 
@@ -38,6 +42,8 @@ export function actionLabel(message: UserMessage): string | null {
       return 'Lấy lại';
     case 'installFabHidden':
       return 'Hiện lại';
+    case 'updateReady':
+      return 'Tải lại';
   }
 }
 
@@ -61,6 +67,11 @@ export function showUnfavorited(trackId: string, title: string): void {
 
 export function showInstallFabHidden(): void {
   messages.value = [...messages.peek(), { kind: 'installFabHidden', id: ++nextId }];
+}
+
+export function showUpdateReady(): void {
+  if (messages.peek().some((message) => message.kind === 'updateReady')) return;
+  messages.value = [...messages.peek(), { kind: 'updateReady', id: ++nextId }];
 }
 
 export function markShown(id: number): void {

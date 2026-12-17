@@ -100,6 +100,10 @@ export function onMessageAction(message: UserMessage): void {
       // "Hiện lại" nút nổi thêm vào màn hình chính vừa lỡ tay ẩn.
       unhideInstallFab();
       break;
+    case 'updateReady':
+      // "Tải lại": mở bản mới. Các màn đang mở nhớ trong phiên (nav.ts) nên bác về đúng màn đang xem.
+      location.reload();
+      break;
     case 'text':
       break;
   }

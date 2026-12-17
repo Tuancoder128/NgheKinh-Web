@@ -87,6 +87,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   mục; nếu đổi thì vẫn phải mở được địa chỉ cũ. Service worker không được lưu sẵn hay chặn thư mục `s/` (`globIgnores`,
   `navigateFallbackDenylist` trong `vite.config.ts`). Cũng bảng gửi đó gửi bản sao cho chính người dùng
   (`shareBackup`, `kind: 'backup'`): không có Facebook, tin nhắn.
+- Bản mới: service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở vẫn chạy bản cũ tới lần mở sau.
+  `src/app/update.ts` báo "Đã có bản mới… Tải lại" (thông báo `updateReady`) khi service worker đổi, chờ người dùng
+  thôi nghe, thôi tụng 5 giây mới báo; trang không bao giờ tự tải lại. Thử: `npm run preview`, mở trang, build lại,
+  rồi gọi `registration.update()` trong trang.
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được

@@ -9,6 +9,8 @@ import './Snackbar.css';
 /** Như SnackbarDuration bên Android: ngắn 4 giây, dài 10 giây. */
 const SHORT_MS = 4_000;
 const LONG_MS = 10_000;
+/** Báo bản mới: để lâu cho bác kịp thấy; không bấm thì lần mở sau cũng tự dùng bản mới. */
+const UPDATE_MS = 30_000;
 const EXIT_MS = 150;
 
 /**
@@ -36,18 +38,21 @@ function Snackbar({ message }: { message: UserMessage }) {
     setLeaving(true);
     window.setTimeout(() => markShown(message.id), EXIT_MS);
   });
+  // Báo bản mới có cả nút "Tải lại" lẫn dấu ✕: bác đang bận thì đóng đi, lần mở sau tự dùng bản mới.
+  const update = message.kind === 'updateReady';
   useEffect(() => {
-    const timer = window.setTimeout(() => dismiss.current(false), long ? LONG_MS : SHORT_MS);
+    const timer = window.setTimeout(() => dismiss.current(false), update ? UPDATE_MS : long ? LONG_MS : SHORT_MS);
     return () => window.clearTimeout(timer);
   }, []);
   return (
     <div class={leaving ? 'snackbar snackbar--leaving' : 'snackbar'}>
       <p class="snackbar__text">{displayText(message)}</p>
-      {action ? (
+      {action && (
         <button type="button" class="snackbar__action pressable" onClick={() => dismiss.current(true)}>
           {action}
         </button>
-      ) : (
+      )}
+      {(!action || update) && (
         <button
           type="button"
           class="icon-button pressable snackbar__close"

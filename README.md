@@ -467,3 +467,15 @@ Còn lại:
   - iPhone: thêm vào màn hình chính trên iOS 26, VoiceOver.
 - **Chờ quyết định:** trên Android, màn đọc tự vào kín màn hình. Chạm lần đầu là vào kín màn hình, và phải bấm quay lại
   hai lần mới ra. Cần chọn giữ như vậy hay đổi sang một nút bấm.
+
+## Báo bản mới
+
+Đẩy code lên GitHub Pages thì service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở (nhất là mở từ biểu
+tượng trên màn hình chính) vẫn chạy bản cũ tới lần mở sau, nên người dùng tưởng chưa có phần mới. Nay bản mới sẵn sàng
+thì hiện thông báo "Đã có bản mới của Nghe Kinh. Bác bấm “Tải lại” để dùng bản mới." với nút "Tải lại" và dấu ✕
+(`src/app/update.ts`). Đang nghe hay đang tụng thì chờ dừng hẳn 5 giây mới báo; lần đầu mở trang (service worker mới
+cài) không báo; trang không bao giờ tự tải lại. Trang để mở lâu thì mỗi lần quay lại trang, cứ một giờ hỏi bản mới một
+lần. Thông báo để 30 giây; không bấm thì lần mở sau cũng tự dùng bản mới.
+
+Đã thử (bản build, service worker trên localhost): lần đầu mở không báo; build lại rồi hỏi bản mới thì báo, bấm "Tải
+lại" là chạy bản mới; đang phát bài thì chưa báo, bấm dừng thì báo; bấm ✕ thì không báo lại trong lần mở đó.
