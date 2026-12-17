@@ -11,7 +11,9 @@ export type UserMessage =
   /** "Nghe tiếp từ 12:34" khi mở bài [trackId] đang nghe dở, kèm nút nghe từ đầu. */
   | { readonly kind: 'resumed'; readonly id: number; readonly positionMs: number; readonly trackId: string }
   /** Vừa bỏ lưu bài [trackId], kèm nút "Lấy lại" phòng khi chạm nhầm vào hình trái tim. */
-  | { readonly kind: 'unfavorited'; readonly id: number; readonly trackId: string; readonly title: string };
+  | { readonly kind: 'unfavorited'; readonly id: number; readonly trackId: string; readonly title: string }
+  /** Vừa ẩn nút nổi "Thêm Nghe Kinh vào màn hình chính", kèm nút "Hiện lại" phòng khi chạm nhầm vào dấu ✕. */
+  | { readonly kind: 'installFabHidden'; readonly id: number };
 
 export function displayText(message: UserMessage): string {
   switch (message.kind) {
@@ -21,6 +23,8 @@ export function displayText(message: UserMessage): string {
       return `Nghe tiếp từ ${formatClock(message.positionMs)}`;
     case 'unfavorited':
       return `Đã bỏ lưu bài “${message.title}”`;
+    case 'installFabHidden':
+      return 'Đã ẩn nút thêm vào màn hình chính. Khi cần, bác vào Cài đặt để thêm.';
   }
 }
 
@@ -32,6 +36,8 @@ export function actionLabel(message: UserMessage): string | null {
       return 'Nghe từ đầu';
     case 'unfavorited':
       return 'Lấy lại';
+    case 'installFabHidden':
+      return 'Hiện lại';
   }
 }
 
@@ -51,6 +57,10 @@ export function showResumed(positionMs: number, trackId: string): void {
 
 export function showUnfavorited(trackId: string, title: string): void {
   messages.value = [...messages.peek(), { kind: 'unfavorited', id: ++nextId, trackId, title }];
+}
+
+export function showInstallFabHidden(): void {
+  messages.value = [...messages.peek(), { kind: 'installFabHidden', id: ++nextId }];
 }
 
 export function markShown(id: number): void {

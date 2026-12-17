@@ -19,15 +19,16 @@ const SKIPPED = new Set([
   'lastBackup',
   'reminderExport',
   'audioCache',
-  'installHint',
+  'installHint', // khoá cũ, nay là installSnooze
   'textSizeHint',
   'backupHint',
   'lastQueue',
   'installSnooze',
-  'visits',
+  'visits', // khoá cũ (đếm lần mở trang), không dùng nữa
   'lastChant',
   'chantPlan',
   'standaloneWelcome',
+  'installFabHidden',
 ]);
 
 /** Tệp sao lưu lớn hơn chừng này thì chắc chắn không phải tệp của Nghe Kinh. */

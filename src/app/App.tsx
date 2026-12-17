@@ -3,6 +3,7 @@ import { catalogError, catalogIndex } from '../data/catalog';
 import { chantingNow } from '../reading/practice';
 import { AppBackdrop } from '../ui/components/AppBackdrop';
 import { BottomNavBar } from '../ui/components/BottomNavBar';
+import { InstallFab } from '../ui/components/InstallFab';
 import { InstallSheet } from '../ui/components/InstallSheet';
 import { MiniPlayer } from '../ui/components/MiniPlayer';
 import { NetworkBanner } from '../ui/components/NetworkBanner';
@@ -57,7 +58,8 @@ function useHideSplash(ready: boolean): void {
 }
 
 /**
- * Các thanh ở đáy: thẻ báo mạng, thanh phát nhỏ, thanh điều hướng. Chiều cao cả khối đo lúc chạy (biến
+ * Các thanh ở đáy: nút nổi thêm Nghe Kinh vào màn hình chính (điện thoại, khi chưa thêm), thẻ báo mạng, thanh phát
+ * nhỏ, thanh điều hướng. Chiều cao cả khối đo lúc chạy (biến
  * --bottom-chrome), để màn hình dừng ngay trên khối này và thông báo nổi lên trên nó. Màn đọc văn khấn, bài tụng
  * chiếm cả màn hình như bên Android: không có thanh điều hướng, thẻ báo mạng; đang tụng thì thanh phát nhỏ cũng ẩn,
  * cho người lớn tuổi khỏi bấm nhầm.
@@ -81,6 +83,7 @@ function BottomChrome() {
   const covered = overlays.value.length > 0;
   return (
     <div class={reading ? 'bottom-chrome bottom-chrome--reading' : 'bottom-chrome'} ref={ref} inert={covered}>
+      {!reading && <InstallFab />}
       {!reading && <NetworkBanner />}
       {!chantingNow.value && <MiniPlayer />}
       {!reading && <BottomNavBar />}

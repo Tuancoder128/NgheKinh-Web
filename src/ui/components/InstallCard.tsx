@@ -87,7 +87,8 @@ export function InstallSteps({ steps }: { steps: readonly Step[] }) {
 
 /**
  * Thẻ thêm vào màn hình chính có hiện ở [place] không (Trang chủ xếp các thẻ nhắc theo thứ tự, mỗi lúc một thẻ). Ở
- * Trang chủ thì theo lượt nhắc của src/app/installNudge.ts.
+ * Trang chủ chỉ khi đang mở trong Zalo, Facebook…, theo lượt nhắc của src/app/installNudge.ts: ở trình duyệt thật đã có
+ * nút nổi (InstallFab).
  */
 export function showsInstallCard(place: 'home' | 'settings'): boolean {
   const way = installWay.value;
@@ -96,10 +97,10 @@ export function showsInstallCard(place: 'home' | 'settings'): boolean {
 }
 
 /**
- * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Cài đặt, và ở Trang chủ trên điện thoại khi tới lượt nhắc
- * (bấm "Để sau" thì 14 ngày sau mới nhắc lại, ba lần thì thôi). Trình duyệt cho trang tự hỏi thì một nút to; iPhone hay
- * trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đang mở bên trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt
- * trước. Đã có biểu tượng, hay đang ở máy tính mà trình duyệt không cho thêm, thì không hiện.
+ * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Cài đặt; và ở Trang chủ khi đang mở bên trong Zalo,
+ * Facebook… (chỉ cách mở bằng trình duyệt trước; bấm "Để sau" thì 14 ngày sau mới nhắc lại, ba lần thì thôi). Trình
+ * duyệt cho trang tự hỏi thì một nút to; iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đã có biểu tượng,
+ * hay đang ở máy tính mà trình duyệt không cho thêm, thì không hiện.
  */
 export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const id = useId();

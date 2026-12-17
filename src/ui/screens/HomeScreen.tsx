@@ -20,9 +20,9 @@ import './Home.css';
  * Trang chủ (HomeScreen.kt bên Android): việc của hôm nay và kho kinh để chọn, từ trên xuống:
  * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở, bài đang nghe dở
  *    (chỉ có ở bản web) và công phu; rồi một thẻ nhắc (chỉ có ở bản web), mỗi lúc một thẻ cho đỡ rối: đang mở trong
- *    Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì hỏi cỡ chữ; rồi tới cách thêm Nghe Kinh vào màn
- *    hình chính (trên điện thoại, khi bác đã dùng trang; lần đầu mở từ biểu tượng thì thay bằng thẻ chào); rồi tới nhắc
- *    gửi bản sao những bài đã lưu.
+ *    Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ
+ *    chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật trên điện thoại, nút thêm Nghe Kinh vào màn
+ *    hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một thẻ ở đây.
  * 2. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
  * 3. Đọc và tụng theo lời: bài tụng, văn khấn.
  * 4. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
@@ -40,8 +40,7 @@ export function HomeScreen() {
   const spotlights = catalog.spotlights.filter((spotlight) => spotlight.people.length > 0);
   const channels = homeChannels(index);
   // Mỗi lúc một thẻ nhắc: đang mở trong Zalo, Facebook… (tới lượt nhắc) thì chỉ cách mở bằng trình duyệt trước; không
-  // thì hỏi cỡ chữ (lần đầu mở); trả lời xong mới tới thẻ thêm vào màn hình chính (hay thẻ chào, lần đầu mở từ biểu
-  // tượng), rồi tới nhắc gửi bản sao.
+  // thì hỏi cỡ chữ (lần đầu mở); trả lời xong mới tới thẻ chào (lần đầu mở từ biểu tượng), rồi tới nhắc gửi bản sao.
   const inAppFirst = installWay.value === 'inApp' && showsInstallCard('home');
   const askTextSize = !inAppFirst && shouldAskTextSize();
   const welcome = !askTextSize && showsInstalledWelcome();

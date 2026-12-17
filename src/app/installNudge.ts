@@ -1,31 +1,26 @@
 import { signal } from '@preact/signals';
 import { showText } from '../data/messages';
-import {
-  addVisit,
-  chantProgress,
-  favoriteChants,
-  favorites,
-  installSnooze,
-  onItemSaved,
-  practiceLog,
-  recents,
-  snoozeInstallHint,
-  visitCount,
-} from '../data/userData';
+import { installFabHidden, installSnooze, onItemSaved, snoozeInstallHint } from '../data/userData';
 import { inAppBrowser, installWay, isPhone } from './install';
 import { openOverlay, overlays } from './nav';
 
-// Nhắc thêm Nghe Kinh vào màn hình chính đúng lúc bác cần (chỉ có ở bản web): vừa rời một bài đang tụng dở, vừa lưu một
-// bài; thẻ ở Trang chủ chỉ hiện khi bác đã nghe, tụng hay lưu bài nào đó, hoặc đã mở trang tới lần thứ ba. Bảng nhắc
-// (InstallSheet), thẻ Trang chủ dùng chung một lượt nhắc: nhắc rồi thì 14 ngày sau mới nhắc lại, nhắc ba lần thì thôi,
-// chỉ còn thẻ trong Cài đặt.
+// Nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web):
+// - nút nổi "Thêm Nghe Kinh vào màn hình chính" ngay trên thanh điều hướng (InstallFab): hiện ngay từ lần đầu bác mở
+//   trang bằng trình duyệt trên điện thoại, tới khi thêm xong; bấm ✕ thì 14 ngày sau mới hiện lại;
+// - bảng nhắc (InstallSheet) đúng lúc bác cần: vừa rời một bài đang tụng dở, vừa lưu một bài; nhắc rồi thì 14 ngày sau
+//   mới nhắc lại;
+// - đang mở trong Zalo, Facebook… thì thẻ ở Trang chủ chỉ cách mở bằng trình duyệt trước ("Để sau": 14 ngày).
+// Bấm ✕, bấm "Để sau" hay bảng nhắc hiện đều tính một lần nhắc; nhắc đủ ba lần thì thôi, chỉ còn thẻ trong Cài đặt.
 
 /** Mã lớp phủ của bảng nhắc thêm vào màn hình chính. */
 export const INSTALL_SHEET = 'install';
 
 /** Vì sao bảng nhắc hiện. */
 export interface InstallNudge {
-  /** chant: vừa rời bài đang tụng dở; saved: vừa lưu một bài; help: bác bấm "Xem cách mở bằng trình duyệt". */
+  /**
+   * chant: vừa rời bài đang tụng dở; saved: vừa lưu một bài; help: bác bấm nút nổi, hay "Xem cách mở bằng trình
+   * duyệt".
+   */
   readonly reason: 'chant' | 'saved' | 'help';
   /** Lời báo trên đầu bảng, như "Đã nhớ chỗ bác tụng tới: Quyển Thượng." */
   readonly note: string | null;
@@ -37,8 +32,14 @@ const SNOOZE_DAYS = 14;
 const MAX_NUDGES = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Mở trang tới lần này thì thẻ ở Trang chủ hiện, dù bác chưa nghe, chưa tụng bài nào. */
-const VISITS_BEFORE_CARD = 3;
+/** Nút nổi ẩn bao lâu sau khi bác bấm ✕. */
+const FAB_HIDE_DAYS = 14;
+
+/** Lúc [at] (giờ ISO) cách [now] chưa tới [days] ngày. */
+function within(at: string, days: number, now: Date): boolean {
+  const since = now.getTime() - Date.parse(at);
+  return since >= 0 && since < days * DAY_MS;
+}
 
 /**
  * Còn nhắc thêm vào màn hình chính được không: đang ở điện thoại, chưa có biểu tượng, chưa nhắc đủ ba lần, và lần nhắc
@@ -49,31 +50,25 @@ export function installNudgeDue(now: Date = new Date()): boolean {
   if (!isPhone || way === 'installed' || way === 'none') return false;
   const { count, at } = installSnooze.value;
   if (count >= MAX_NUDGES) return false;
-  if (count === 0 || at == null) return true;
-  const since = now.getTime() - Date.parse(at);
-  return !(since >= 0 && since < SNOOZE_DAYS * DAY_MS);
-}
-
-/** Bác đã nghe, tụng hay lưu bài nào chưa. */
-export function hasUsedPage(): boolean {
-  return (
-    recents.value.length > 0 ||
-    chantProgress.value.size > 0 ||
-    favorites.value.length > 0 ||
-    favoriteChants.value.length > 0 ||
-    Object.keys(practiceLog.value).length > 0
-  );
+  return count === 0 || at == null || !within(at, SNOOZE_DAYS, now);
 }
 
 /**
- * Thẻ thêm vào màn hình chính ở Trang chủ: tới lượt nhắc, và bác đang mở trong Zalo, Facebook… (phải mở bằng trình
- * duyệt trước), hay đã dùng trang, hay đã mở trang ba lần.
+ * Nút nổi "Thêm Nghe Kinh vào màn hình chính" có hiện không: ở điện thoại, trong trình duyệt thật (trong Zalo,
+ * Facebook… thì không: phải mở bằng trình duyệt trước), chưa có biểu tượng, chưa nhắc đủ ba lần, và bác không vừa bấm ✕
+ * trong 14 ngày qua. Bảng nhắc vừa hiện không làm nút ẩn đi.
  */
+export function installFabShown(now: Date = new Date()): boolean {
+  const way = installWay.value;
+  if (!isPhone || (way !== 'prompt' && way !== 'ios' && way !== 'android')) return false;
+  if (installSnooze.value.count >= MAX_NUDGES) return false;
+  const hidden = installFabHidden.value;
+  return hidden == null || !within(hidden, FAB_HIDE_DAYS, now);
+}
+
+/** Thẻ thêm vào màn hình chính ở Trang chủ: chỉ khi đang mở trong Zalo, Facebook… (ở trình duyệt thật đã có nút nổi). */
 export function installCardDue(): boolean {
-  return (
-    installNudgeDue() &&
-    (installWay.value === 'inApp' || hasUsedPage() || visitCount.value >= VISITS_BEFORE_CARD)
-  );
+  return installWay.value === 'inApp' && installNudgeDue();
 }
 
 /** Mở bảng nhắc vì [reason], kèm lời báo [note], nếu tới lượt nhắc; true khi bảng đã mở. */
@@ -87,7 +82,10 @@ function nudge(reason: 'chant' | 'saved', note: string | null): boolean {
   return true;
 }
 
-/** Bác bấm "Xem cách mở bằng trình duyệt" (đang mở trong Zalo, Facebook…): luôn mở, không tính là một lần nhắc. */
+/**
+ * Bác bấm nút nổi (iPhone, trình duyệt chưa cho trang tự hỏi), hay "Xem cách mở bằng trình duyệt" (đang mở trong
+ * Zalo, Facebook…): bảng chỉ từng bước luôn mở, không tính là một lần nhắc.
+ */
 export function openInstallHelp(): void {
   installNudge.value = { reason: 'help', note: null };
   openOverlay(INSTALL_SHEET);
@@ -109,21 +107,8 @@ export function chantRemembered(partTitle: string | null, percent: string): void
   }
 }
 
-const VISIT_KEY = 'nk.visit';
-
-/**
- * Đếm một lần mở trang (tải lại trang trong cùng phiên thì không tính), và nhắc thêm vào màn hình chính mỗi khi bác lưu
- * thêm một bài. Gọi một lần lúc mở trang.
- */
+/** Nhắc thêm vào màn hình chính mỗi khi bác lưu thêm một bài. Gọi một lần lúc mở trang. */
 export function startInstallNudge(): void {
-  try {
-    if (!sessionStorage.getItem(VISIT_KEY)) {
-      sessionStorage.setItem(VISIT_KEY, '1');
-      addVisit();
-    }
-  } catch {
-    // Trình duyệt chặn bộ nhớ của trang: không đếm.
-  }
   // Chờ bấm xong (nút lưu có thể nằm trong một effect, hay đang mở bảng khác): rồi mới mở bảng nhắc.
   onItemSaved(() => window.setTimeout(() => nudge('saved', 'Đã lưu vào Của tôi.'), 0));
 }

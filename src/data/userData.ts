@@ -631,15 +631,37 @@ try {
     if (installSnooze.peek().count === 0) snoozeInstallHint();
     localStorage.removeItem(PREFIX + 'installHint');
   }
+  // Bản trước đếm số lần mở trang để hiện thẻ thêm vào màn hình chính; nay đã có nút nổi, không đếm nữa.
+  localStorage.removeItem(PREFIX + 'visits');
 } catch {
   // Trình duyệt chặn bộ nhớ của trang: thôi.
 }
 
-/** Số lần bác mở trang (tải lại trang không tính); của riêng máy này. */
-export const visitCount = persisted('visits', 0, isNumber);
+const isTimeOrNull = (value: unknown): value is string | null => value === null || typeof value === 'string';
 
-export function addVisit(): void {
-  save(visitCount, 'visits', visitCount.peek() + 1);
+/**
+ * Lúc bác bấm ✕ ở nút nổi "Thêm Nghe Kinh vào màn hình chính" (giờ ISO; null khi chưa bấm): nút ẩn ít hôm rồi hiện lại
+ * (src/app/installNudge.ts). Của riêng máy này, không đưa vào bản sao.
+ */
+export const installFabHidden = persisted('installFabHidden', null as string | null, isTimeOrNull);
+
+/** Như trước lần ẩn nút nổi gần nhất, để "Hiện lại" trả về đúng như cũ. */
+let beforeHidingFab: { readonly snooze: InstallSnooze; readonly hidden: string | null } | null = null;
+
+/** Bác bấm ✕ ở nút nổi: ẩn nút, và tính là một lần nhắc như "Để sau" (bảng nhắc cũng chờ 14 ngày). */
+export function hideInstallFab(now: Date = new Date()): void {
+  beforeHidingFab = { snooze: installSnooze.peek(), hidden: installFabHidden.peek() };
+  save(installFabHidden, 'installFabHidden', now.toISOString());
+  snoozeInstallHint(now);
+}
+
+/** Bác bấm "Hiện lại" ngay sau khi lỡ tay ẩn nút nổi: trả lại như trước khi ẩn. */
+export function unhideInstallFab(): void {
+  const before = beforeHidingFab;
+  if (!before) return;
+  beforeHidingFab = null;
+  save(installFabHidden, 'installFabHidden', before.hidden);
+  save(installSnooze, 'installSnooze', before.snooze);
 }
 
 /** Bác đã xem thẻ chào lần đầu mở Nghe Kinh từ biểu tượng trên màn hình chính (của riêng máy này). */
