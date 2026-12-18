@@ -127,6 +127,19 @@ function hasNoChrome(): boolean {
  */
 export const addViaChrome = signal(false);
 
+/**
+ * Android: chờ trình duyệt sẵn sàng hiện hộp hỏi "Cài đặt" tới chừng này, tính từ lúc mở trang. Chrome lần đầu mở trang
+ * đòi bác xem trang chừng nửa phút và chạm vào trang một lần.
+ */
+const WAIT_FOR_READY_MS = 45_000;
+
+/**
+ * Android, trình duyệt thật, trình duyệt biết hỏi nhưng chưa sẵn sàng (Chrome lần đầu mở trang, chừng nửa phút đầu):
+ * thẻ trong Cài đặt báo đang chuẩn bị (vòng xoay), không chỉ từng bước; sẵn sàng là thẻ có nút thêm một chạm. Hết chờ,
+ * hay bác vừa bấm "Huỷ" ở hộp hỏi, mà trình duyệt vẫn chưa sẵn sàng thì thẻ mới chỉ từng bước (đường cuối).
+ */
+export const waitingForInstall = signal(false);
+
 /** Nghe trình duyệt báo cho thêm vào màn hình chính được. Gọi sớm, trước khi trang vẽ xong. */
 export function startInstallHelp(): void {
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -136,14 +149,26 @@ export function startInstallHelp(): void {
     deferred = event as InstallPromptEvent;
     offered = true;
     addViaChrome.value = false;
+    // Đã sẵn sàng: thôi chờ. Bác bấm "Huỷ" ở hộp hỏi thì thẻ trong Cài đặt chỉ từng bước luôn.
+    waitingForInstall.value = false;
     installWay.value = 'prompt';
   });
   window.addEventListener('appinstalled', () => {
     deferred = null;
+    waitingForInstall.value = false;
     installWay.value = 'installed';
     showText('Đã thêm Nghe Kinh vào màn hình chính. Lần sau bác chạm vào biểu tượng Nghe Kinh là mở.', true);
   });
   void checkInstalledAlready();
+  if (isAndroid && inAppBrowser == null && !launchedStandalone.peek() && 'onbeforeinstallprompt' in window) {
+    waitingForInstall.value = true;
+    window.setTimeout(
+      () => {
+        waitingForInstall.value = false;
+      },
+      Math.max(0, WAIT_FOR_READY_MS - performance.now()),
+    );
+  }
   if (otherAndroidBrowser && !launchedStandalone.peek() && !hasNoChrome()) {
     if (!('onbeforeinstallprompt' in window)) {
       addViaChrome.value = true;

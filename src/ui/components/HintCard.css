@@ -195,6 +195,22 @@
   margin: 8px 0 4px;
 }
 
+/* Thẻ trong Cài đặt, Android mà trình duyệt chưa sẵn sàng (chừng nửa phút đầu): vòng xoay và lời chờ thay cho các bước
+   tự làm; sẵn sàng là thẻ có nút thêm. */
+.hint-card .hint-card__waiting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  color: var(--on-surface-variant);
+}
+
+.hint-card__waiting-spinner {
+  display: inline-flex;
+  flex: none;
+  color: var(--primary);
+}
+
 /* Máy tính bảng, máy tính: nút vừa chữ, không dãn hết bề ngang. */
 @media (min-width: 600px) {
   .in-app-notice__button,

@@ -9,6 +9,7 @@ import {
   launchedStandalone,
   promptInstall,
   type InstallWay,
+  waitingForInstall,
 } from '../../app/install';
 import { installCardDue } from '../../app/installNudge';
 import { openInChromeToAdd } from '../../app/openInBrowser';
@@ -16,6 +17,7 @@ import { showText } from '../../data/messages';
 import { markStandaloneWelcomed, snoozeInstallHint, standaloneWelcomed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
 import { OpenInBrowserButton, showsOpenInBrowser } from './InAppNotice';
+import { Spinner } from './Spinner';
 import './HintCard.css';
 
 /** Một bước bác tự làm trên máy: icon của nút cần bấm, rồi lời chỉ. */
@@ -122,9 +124,10 @@ export function showsInstallCard(place: 'home' | 'settings'): boolean {
  * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Cài đặt; và ở Trang chủ khi đang mở bên trong Zalo,
  * Facebook… (nút "Mở bằng Chrome", Zalo kèm chỗ chọn để luôn mở bằng trình duyệt; bấm "Để sau" thì 14 ngày sau mới nhắc
  * lại, ba lần thì thôi). Trình duyệt đã sẵn sàng thì một nút to: bấm là hộp hỏi "Cài đặt" của trình duyệt hiện ngay.
- * Trình duyệt Android không hiện được hộp hỏi thì nút mở bằng Chrome để thêm. iPhone, hay trình duyệt chưa sẵn sàng
- * (Chrome lần đầu mở trang, chừng nửa phút đầu), thì các bước tự làm. Đã có biểu tượng, hay đang ở máy tính mà trình
- * duyệt không cho thêm, thì không hiện.
+ * Trình duyệt Android không hiện được hộp hỏi thì nút mở bằng Chrome để thêm. Android mà trình duyệt chưa sẵn sàng
+ * (Chrome lần đầu mở trang, chừng nửa phút đầu) thì vòng xoay "Đang chuẩn bị…", sẵn sàng là có nút. iPhone (Apple không
+ * cho trang tự thêm), hay Android chờ hết cỡ (waitingForInstall) mà trình duyệt vẫn không cho, thì các bước tự làm. Đã
+ * có biểu tượng, hay đang ở máy tính mà trình duyệt không cho thêm, thì không hiện.
  */
 export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const id = useId();
@@ -135,6 +138,8 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   // Một nút là hiện hộp hỏi "Cài đặt" của trình duyệt; trình duyệt không hiện được thì nút mở bằng Chrome để thêm.
   const ask = canAskToInstall();
   const viaChrome = way === 'android' && addViaChrome.value;
+  // Android, trình duyệt sắp sẵn sàng: chờ nút thêm, không bắt bác làm tay.
+  const waiting = way === 'android' && !viaChrome && waitingForInstall.value;
   return (
     <section
       class={home ? 'hint-card hint-card--home' : 'settings-card hint-card'}
@@ -150,7 +155,15 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
       </div>
       <p class="t-body-large hint-card__text">{text}</p>
       {/* Có nút "Mở bằng Chrome" thì không kèm các bước làm tay (Zalo chặn nút thì bảng chỉ cách mở ra, có các bước). */}
-      {!ask && !viaChrome && !showsOpenInBrowser() && <InstallSteps steps={steps} />}
+      {!ask && !viaChrome && !waiting && !showsOpenInBrowser() && <InstallSteps steps={steps} />}
+      {waiting && (
+        <p class="t-body-large hint-card__waiting" role="status">
+          <span class="hint-card__waiting-spinner" aria-hidden="true">
+            <Spinner size={24} stroke={3} color="currentColor" />
+          </span>
+          <span>Đang chuẩn bị nút thêm. Bác chờ chút (có khi chừng nửa phút), nút sẽ hiện ngay ở đây.</span>
+        </p>
+      )}
       {(ask || viaChrome || way === 'inApp' || home) && (
         <div class="hint-card__actions">
           {/* Đang ở trong Zalo, Facebook…: chạm một lần là mở bằng Chrome (iPhone: Safari). */}

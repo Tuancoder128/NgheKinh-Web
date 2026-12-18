@@ -506,7 +506,10 @@ phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bư�
 - **Bảng nhắc** (vừa rời bài đang tụng dở, vừa lưu bài): Android chỉ mở khi trình duyệt đã sẵn sàng, với một nút to;
   chưa sẵn sàng thì không mở và không tính là một lần nhắc.
 - **Thẻ trong Cài đặt**: sẵn sàng thì một nút "Thêm vào màn hình chính"; trình duyệt không hỏi được thì "Mở bằng Chrome
-  để thêm"; chỉ còn lại trường hợp khác mới hiện các bước tự làm. Các bước trên Android ghi cả tên mới của Chrome:
+  để thêm"; Android mà trình duyệt biết hỏi nhưng chưa sẵn sàng (Chrome lần đầu mở trang) thì vòng xoay "Đang chuẩn bị
+  nút thêm…" thay cho các bước, tới 45 giây từ lúc mở trang (`waitingForInstall` trong `src/app/install.ts`), sẵn sàng
+  là nút hiện ngay ở đó; chỉ khi hết chờ, hay bác bấm "Huỷ" ở hộp hỏi, hay iPhone, mới hiện các bước tự làm. Các bước
+  trên Android ghi cả tên mới của Chrome:
   chọn "Thêm vào màn hình chính" (có máy ghi "Cài đặt…"), rồi bấm "Cài đặt" (hay "Thêm").
 - **Bấm đường dẫn trong Zalo, Facebook, Messenger… là tự mở bằng trình duyệt của máy** (`startAutoOpenInBrowser` trong
   `src/app/openInBrowser.ts`, gọi lúc mở trang). Mỗi lần mở trang chỉ tự thử một lần (sessionStorage), và không tự thử
@@ -540,7 +543,9 @@ phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bư�
 Đã thử trên bản build, giả lập điện thoại Android ở khổ 375 px (giả sự kiện `beforeinstallprompt`):
 
 - Chrome chưa sẵn sàng: không có nút vàng, Trang chủ không có thẻ thêm; lưu một bài thì không mở bảng nhắc, không tính
-  là một lần nhắc; thẻ trong Cài đặt có ba bước.
+  là một lần nhắc; thẻ trong Cài đặt có vòng xoay "Đang chuẩn bị nút thêm…", không có các bước (19/12: 25 giây vẫn
+  chờ; tới giây 51 vẫn chưa sẵn sàng thì ba bước). Chrome báo sẵn sàng lúc đang chờ thì thẻ đổi ngay thành nút "Thêm vào
+  màn hình chính" và nút vàng hiện; bấm thật là hộp hỏi mở đúng một lần, không có bảng.
 - Chrome sẵn sàng: nút vàng trượt lên ("Lần sau chạm một lần là mở"); bấm (cả bằng phím Enter) là hộp hỏi mở ngay, đúng
   một lần, không có bảng nào. Bấm "Huỷ" ở hộp hỏi thì nút ẩn, không bảng nào mở, thẻ trong Cài đặt lại có các bước.
 - Thẻ trong Cài đặt khi sẵn sàng: một nút "Thêm vào màn hình chính", không có các bước; bấm là hộp hỏi mở.

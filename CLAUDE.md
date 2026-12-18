@@ -93,7 +93,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   (trình duyệt chỉ cho mở hộp hỏi ngay sau lần chạm); trình duyệt Android không hỏi được thì `addViaChrome`: mở bằng
   Chrome để thêm (`openInChromeToAdd`); iPhone thì ba bước (Apple không cho trang tự thêm). Ở Android đừng bắt chờ
   (vòng xoay) hay chỉ từng bước ở nút vàng, bảng nhắc: chưa sẵn sàng thì không hiện; các bước tự làm chỉ còn ở thẻ
-  trong Cài đặt. Trong Zalo, Facebook… trang tự mở bằng Chrome (Android, `intent://`, qua khung ẩn) hay Safari (iPhone,
+  trong Cài đặt, và chỉ là đường cuối: trình duyệt Android biết hỏi mà chưa sẵn sàng thì thẻ có vòng xoay "Đang chuẩn
+  bị nút thêm…" (`waitingForInstall`, tới 45 giây từ lúc mở trang), sẵn sàng là có nút; hết chờ hay bác bấm "Huỷ" mới
+  hiện các bước. Trong Zalo, Facebook… trang tự mở bằng Chrome (Android, `intent://`, qua khung ẩn) hay Safari (iPhone,
   `x-safari-https://`; không được thì 7 ngày sau mới tự thử lại, `nk.autoOpenFailedAt`) lúc vừa mở
   (`startAutoOpenInBrowser` trong `src/app/openInBrowser.ts`, gọi trong `main.tsx` trước `startRestoreLink`), và có nút
   "Mở bằng Chrome"/"Mở bằng Safari". Android: không tự thử bằng chính trang (`location.href = intent://…`) ở nơi chưa
