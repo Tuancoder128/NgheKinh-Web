@@ -575,3 +575,39 @@ Còn lại (cần điện thoại thật):
 - [ ] Đã thêm rồi mà bấm lại đường dẫn: Chrome có báo "Nghe Kinh đã có trên màn hình chính" không.
 - [ ] Xiaomi (POCO): bấm "Cài đặt" mà biểu tượng không hiện thì xem trong Cài đặt của máy → Ứng dụng → Chrome → Quyền
   khác, mục "Lối tắt trên màn hình chính" có bị tắt không.
+
+## Nói để điền chữ: chỉ họ tên nghe được, các điều sau nói mãi không ra chữ
+
+Người dùng báo (19/12/2026): ở bảng người tụng, người khấn, nói họ tên thì được, sang năm sinh, nơi ở thì "nói mãi mà
+không thấy gì". Nguyên nhân: `listen` trong `src/ui/speech.ts` nghe xong một câu thì báo chữ nhưng không tắt lượt nghe,
+trông vào trình duyệt tự tắt. Lượt nghe còn mở thì giữ micro, lượt sau (điều hỏi thứ hai) không nhận được tiếng: màn
+đứng ở "Đang nghe… bác nói đi ạ", không báo gì. Sửa (dùng chung cho bảng người khấn và ô tìm kiếm):
+
+- Nghe xong, bác bấm "Dừng nghe", hay đóng bảng là tắt hẳn lượt nghe (`abort`); bắt đầu lượt mới thì tắt hẳn lượt cũ
+  còn sót (mỗi lúc chỉ một lượt).
+- Chrome trên Android tự tắt micro sau vài giây im lặng (bác còn đọc câu hỏi, còn nghĩ): chưa nghe được chữ nào thì
+  trang tự mở lại micro, chờ tới 20 giây kể từ lúc bấm, rồi mới báo "Chưa nghe rõ tiếng bác…".
+- Bác nói xong mà 2,5 giây không có chữ mới thì lấy chữ đã nghe được (Safari có khi không bao giờ báo xong câu, micro
+  cứ mở).
+- Một lượt mở micro mà 10 giây không có tin gì (không chữ, không lỗi, không tắt) thì coi như kẹt, mở lại.
+- Chrome trên Android gửi lặp cả câu ("xin", "xin chào", "xin chào bác") thì chỉ lấy phần đầy đủ, không ghép thành chữ
+  lặp.
+
+Đã thử trên bản build bằng bộ nghe giả (trình duyệt trong app không có micro thật), khổ điện thoại 375 px:
+
+- Giả lượt nghe không tự tắt sau khi xong câu (như nghi ở Chrome trên Android): bản cũ trên trang thật nghe được họ tên,
+  sang bước 2 đứng mãi ở "Đang nghe… bác nói đi ạ" (lượt 2 không nhận được micro vì lượt 1 còn giữ), đúng như người dùng
+  gặp. Bản mới: "Nói lần lượt từng điều" nghe đủ họ tên, năm sinh (1955), nơi ở; lượt nào xong cũng được tắt hẳn.
+- Micro tự tắt hai lần vì im lặng rồi bác mới nói: trang tự mở lại, không báo lỗi, nhận đúng chữ.
+- Chữ hiện dần mà không bao giờ báo xong câu: 2,5 giây sau chữ cuối thì lấy chữ đó để xem lại.
+- Im lặng suốt: 20 giây sau mới báo "Chưa nghe rõ tiếng bác. Bác bấm “Nói lại” rồi nói nơi ở nhé."
+- Bấm "Dừng nghe": tắt lượt nghe, trở lại như trước khi bấm. Ô tìm kiếm: micro tắt vì im lặng rồi mở lại, nhận "kinh a
+  di đà".
+
+Còn lại (cần điện thoại thật):
+
+- [ ] Chrome trên Android (POCO): "Nói lần lượt từng điều", nói đủ họ tên, năm sinh, nơi ở; nói chậm, ngập ngừng.
+- [ ] Safari trên iPhone: như trên; xem lần tự mở lại micro (không do bác bấm) có bị Safari chặn không. Bị chặn thì
+  trang báo "Chưa nghe rõ…", bác bấm "Nói lại".
+- [ ] Bản Android (`SpeechInput.kt`): thử như trên cho chắc. Ở đó mỗi lần nói là mở một bảng nghe mới của Google, không
+  có lượt cũ giữ micro, nên chắc không bị lỗi này.
