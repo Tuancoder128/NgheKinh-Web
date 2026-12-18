@@ -11,7 +11,8 @@ import { showText } from '../data/messages';
  * - installed: đang mở từ biểu tượng trên màn hình chính, hay vừa thêm xong: không nhắc nữa;
  * - prompt: trình duyệt cho trang tự hỏi (Chrome, Edge, Samsung Internet…): một nút "Thêm vào màn hình chính";
  * - ios: iPhone, iPad: bác tự bấm nút Chia sẻ rồi chọn "Thêm vào MH chính";
- * - android: Android mà trình duyệt chưa cho trang tự hỏi: bấm nút ⋮ của trình duyệt rồi chọn "Thêm vào màn hình chính";
+ * - android: Android mà trình duyệt chưa cho trang tự hỏi (Chrome lần đầu mở trang phải chờ bác xem trang chừng nửa
+ *   phút) hay không biết hỏi: nút vàng chưa hiện, trừ khi mời mở bằng Chrome (addViaChrome); Cài đặt có các bước tự làm;
  * - inApp: đang mở bên trong Zalo, Facebook, Messenger…: phải mở bằng trình duyệt trước;
  * - none: máy tính hay trình duyệt khác: không nhắc.
  */
@@ -83,29 +84,75 @@ function firstWay(): InstallWay {
   return 'none';
 }
 
-/** Trình duyệt không hỏi được nữa (bác bấm "Huỷ" ở hộp hỏi): chỉ cách tự thêm, như máy chưa cho trang tự hỏi. */
+/** Bác bấm "Huỷ" ở hộp hỏi: trình duyệt không hỏi nữa trong lần mở này (Android: lần mở trang sau lại hỏi được). */
 const declinedWay = (): InstallWay => (isAndroid ? 'android' : 'none');
 
 export const installWay = signal<InstallWay>(firstWay());
 
 let deferred: InstallPromptEvent | null = null;
 
+/** Trình duyệt đã cho trang tự hỏi ít nhất một lần trong lần mở này. */
+let offered = false;
+
+/**
+ * Android, trình duyệt thật mà không phải Chrome (trình duyệt của Xiaomi, Samsung Internet, Cốc Cốc, Firefox…): có
+ * trình duyệt không bao giờ hiện hộp hỏi "Cài đặt" cho trang.
+ */
+const otherAndroidBrowser = isAndroid && inAppBrowser == null && browserName !== 'Chrome';
+
+/** Trình duyệt không phải Chrome chờ chừng này (tính từ lúc mở trang) mà vẫn chưa cho trang tự hỏi thì coi như không. */
+const OTHER_BROWSER_WAIT_MS = 40_000;
+
+/**
+ * Lúc nhờ mở Chrome mà máy không có Chrome: trình duyệt mở đường dẫn dự phòng s/mo.html?…&khongchrome=1, trang đó ghi
+ * khoá này (src/app/openInBrowser.ts). Nhớ trong NO_CHROME_DAYS ngày, rồi lại mời mở Chrome.
+ */
+const NO_CHROME_KEY = 'nk.noChrome';
+const NO_CHROME_DAYS = 30;
+
+function hasNoChrome(): boolean {
+  try {
+    const at = Number(localStorage.getItem(NO_CHROME_KEY));
+    const since = Date.now() - at;
+    return at > 0 && since >= 0 && since < NO_CHROME_DAYS * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Nút vàng mời "Mở bằng Chrome để thêm" (InstallFab, thẻ trong Cài đặt): đang ở trình duyệt Android không phải Chrome,
+ * trình duyệt đó không biết hiện hộp hỏi "Cài đặt" (hay chờ 40 giây vẫn chưa hiện), và máy có Chrome. Sang Chrome thì
+ * nút vàng thêm được một chạm.
+ */
+export const addViaChrome = signal(false);
+
 /** Nghe trình duyệt báo cho thêm vào màn hình chính được. Gọi sớm, trước khi trang vẽ xong. */
 export function startInstallHelp(): void {
   window.addEventListener('beforeinstallprompt', (event) => {
     if (installWay.peek() === 'installed' || installWay.peek() === 'inApp') return;
-    // Không để trình duyệt tự hiện thanh nhỏ của nó: thẻ ở Trang chủ, Cài đặt nói rõ hơn và có nút to.
+    // Không để trình duyệt tự hiện thanh nhỏ của nó: nút vàng ở đáy trang to hơn, nói rõ hơn.
     event.preventDefault();
     deferred = event as InstallPromptEvent;
+    offered = true;
+    addViaChrome.value = false;
     installWay.value = 'prompt';
   });
   window.addEventListener('appinstalled', () => {
     deferred = null;
-    installReadyAgain.value = false;
     installWay.value = 'installed';
     showText('Đã thêm Nghe Kinh vào màn hình chính. Lần sau bác chạm vào biểu tượng Nghe Kinh là mở.', true);
   });
   void checkInstalledAlready();
+  if (otherAndroidBrowser && !launchedStandalone.peek() && !hasNoChrome()) {
+    if (!('onbeforeinstallprompt' in window)) {
+      addViaChrome.value = true;
+    } else {
+      window.setTimeout(() => {
+        if (!offered && installWay.peek() === 'android') addViaChrome.value = true;
+      }, OTHER_BROWSER_WAIT_MS);
+    }
+  }
 }
 
 /**
@@ -129,22 +176,24 @@ async function checkInstalledAlready(): Promise<void> {
   }
 }
 
-/** Bấm "Thêm vào màn hình chính": trình duyệt hiện hộp hỏi của nó. */
+/**
+ * Bác bấm "Thêm vào màn hình chính": hiện ngay hộp hỏi "Cài đặt" của trình duyệt, bác bấm "Cài đặt" là biểu tượng Nghe
+ * Kinh nằm trên màn hình chính. Không trang web nào tự thêm được mà không hỏi: hộp hỏi đó là của trình duyệt. Nút thêm
+ * chỉ hiện khi trình duyệt đã sẵn sàng (installWay 'prompt', canAskToInstall), nên bấm là hộp hỏi hiện ngay, không
+ * phải chờ, không chỉ từng bước. Chrome chỉ sẵn sàng khi bác đã xem trang chừng nửa phút và đã chạm vào trang ít nhất
+ * một lần, tính cả những lần mở trước (https://web.dev/articles/install-criteria): lần đầu mở bằng Chrome thì nút hiện
+ * muộn một chút. Gọi ngay trong lúc bấm (trình duyệt chỉ cho mở hộp hỏi ngay sau lần chạm).
+ */
 export async function promptInstall(): Promise<void> {
   const event = deferred;
   if (!event) return;
   deferred = null;
-  installReadyAgain.value = false;
   try {
     await event.prompt();
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'NotAllowedError') {
-      // Lần chạm đã quá lâu nên trình duyệt chưa cho mở hộp hỏi: giữ lại, bác bấm lần nữa là hiện.
-      deferred = event;
-      installReadyAgain.value = true;
-    } else {
-      installWay.value = declinedWay();
-    }
+    // Trình duyệt chưa cho mở hộp hỏi lúc này: giữ lại, bác bấm lần nữa là hiện.
+    if (error instanceof DOMException && error.name === 'NotAllowedError') deferred = event;
+    else installWay.value = declinedWay();
     return;
   }
   try {
@@ -155,102 +204,7 @@ export async function promptInstall(): Promise<void> {
   }
 }
 
-/**
- * Trình duyệt Android này biết cho trang tự hỏi (Chrome, Edge, Samsung Internet…), chỉ là chưa báo. Chrome chỉ báo khi
- * bác đã xem trang chừng nửa phút và đã chạm vào trang ít nhất một lần, tính cả những lần mở trước
- * (https://web.dev/articles/install-criteria): lần đầu mở trang bằng Chrome, như vừa chuyển từ Zalo sang, thì phải chờ.
- */
-const mayAskSoon = isAndroid && 'onbeforeinstallprompt' in window;
-
-/** Chrome đòi bác xem trang chừng này (tính từ lúc mở trang) mới cho trang tự hỏi, nếu trước đó chưa từng xem trang. */
-const ENGAGEMENT_MS = 30_000;
-/** Chờ thêm chừng này sau mốc nửa phút, phòng Chrome báo chậm. */
-const ENGAGEMENT_SLACK_MS = 8_000;
-/** Trang đã mở lâu rồi mà trình duyệt chưa báo: chờ chừng này sau lần bấm (lần chạm có khi làm Chrome báo ngay). */
-const WAIT_AFTER_TAP_MS = 8_000;
-
-/** Bác vừa bấm thêm, đang chờ trình duyệt báo: nút hiện vòng xoay "Đang chuẩn bị…". */
-export const askingToInstall = signal(false);
-
-/**
- * Trình duyệt báo cho thêm khi lần chạm của bác đã quá lâu (trình duyệt chỉ cho mở hộp hỏi vài giây sau khi bác bấm):
- * nút đổi thành "Xong rồi, bác bấm vào đây để thêm", bấm lần nữa là hiện hộp hỏi.
- */
-export const installReadyAgain = signal(false);
-
-/** Đã chờ mà trình duyệt vẫn không cho trang tự hỏi: chỉ cách tự thêm (đường cuối cùng). */
-export const installAskFailed = signal(false);
-
-/** Lần chạm vừa rồi của bác vẫn còn hiệu lực: mở được hộp hỏi ngay. */
-function tapStillCounts(): boolean {
-  const activation = (navigator as { userActivation?: { readonly isActive: boolean } }).userActivation;
-  return activation?.isActive ?? true;
-}
-
-/** Bấm "Thêm vào màn hình chính" thì hiện được hộp hỏi "Cài đặt" của trình duyệt (có khi phải chờ một chút). */
+/** Bấm nút thêm là hiện ngay được hộp hỏi "Cài đặt" của trình duyệt. */
 export function canAskToInstall(): boolean {
-  const way = installWay.value;
-  return way === 'prompt' || (way === 'android' && mayAskSoon && !installAskFailed.value);
+  return installWay.value === 'prompt';
 }
-
-/** Chờ trình duyệt báo cho thêm, tối đa [ms]; true khi đã có hộp hỏi để mở. */
-function waitForPrompt(ms: number): Promise<boolean> {
-  if (deferred) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const done = () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('beforeinstallprompt', done);
-      // startInstallHelp nghe trước nên đã giữ hộp hỏi (trừ khi không được hỏi nữa).
-      resolve(deferred != null);
-    };
-    const timer = window.setTimeout(done, ms);
-    window.addEventListener('beforeinstallprompt', done);
-  });
-}
-
-/**
- * Bác bấm "Thêm vào màn hình chính": hiện ngay hộp hỏi "Cài đặt" của trình duyệt, bác bấm "Cài đặt" là biểu tượng Nghe
- * Kinh nằm trên màn hình chính. Không trang web nào tự thêm được mà không hỏi: hộp hỏi đó là của trình duyệt.
- * Trình duyệt chưa sẵn sàng (lần đầu mở bằng Chrome) thì chờ tới khi sẵn sàng, nút hiện vòng xoay, không chỉ từng bước:
- * sẵn sàng trong vài giây sau lần bấm thì hộp hỏi tự hiện, lâu hơn thì nút đổi thành "Xong rồi, bác bấm vào đây để
- * thêm". Kết quả: asked khi hộp hỏi đã hiện; ready khi phải bấm thêm lần nữa; notAllowed khi trình duyệt không cho
- * (iPhone, trình duyệt không biết hỏi, hay chờ hết cỡ vẫn không thấy báo): chỉ từng bước; busy khi đang chờ từ lần
- * bấm trước.
- */
-export async function addToHomeScreen(): Promise<'asked' | 'ready' | 'notAllowed' | 'busy'> {
-  if (askingToInstall.peek()) return 'busy';
-  if (!canAskToInstall()) return 'notAllowed';
-  if (!deferred) {
-    askingToInstall.value = true;
-    // Chờ tới mốc nửa phút từ lúc mở trang (performance.now() tính từ lúc đó), ít nhất WAIT_AFTER_TAP_MS.
-    const waitMs = Math.max(ENGAGEMENT_MS + ENGAGEMENT_SLACK_MS - performance.now(), WAIT_AFTER_TAP_MS);
-    const ready = await waitForPrompt(waitMs);
-    askingToInstall.value = false;
-    if (!ready) {
-      installAskFailed.value = true;
-      return 'notAllowed';
-    }
-    if (!tapStillCounts()) {
-      installReadyAgain.value = true;
-      return 'ready';
-    }
-  }
-  // Hộp hỏi hiện ngay khi gọi; bác trả lời thế nào thì promptInstall tự ghi lại.
-  void promptInstall();
-  return 'asked';
-}
-
-/** Lời trên đầu bảng chỉ từng bước khi đã chờ hết cỡ mà trình duyệt vẫn không cho trang tự hỏi. */
-export const ASK_FAILED_NOTE = 'Trình duyệt chưa cho trang tự thêm lúc này. Bác làm theo các bước dưới đây nhé.';
-
-/** Chữ trên nút thêm: đang chờ trình duyệt sẵn sàng, đã sẵn sàng sau khi chờ, hay bình thường. */
-export function addButtonLabel(): string {
-  if (askingToInstall.value) return 'Đang chuẩn bị, bác chờ chút…';
-  if (installReadyAgain.value) return 'Xong rồi, bác bấm vào đây để thêm';
-  return 'Thêm vào màn hình chính';
-}
-
-/** Lời dưới nút thêm lúc đang chờ: lần đầu mở bằng trình duyệt thì có khi phải chờ chừng nửa phút. */
-export const WAITING_NOTE =
-  'Lần đầu mở bằng trình duyệt thì có khi phải chờ chừng nửa phút mới thêm được. Hộp hỏi hiện ra thì bác bấm ' +
-  '“Cài đặt”.';

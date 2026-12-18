@@ -52,8 +52,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   hình chính, nhắc gửi bản sao) mỗi lúc chỉ hiện một thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng
   chồng thêm.
 - Nhắc thêm vào màn hình chính (`src/app/installNudge.ts`): bảng nhắc chỉ mở khi bác rời bài tụng đang dở hay vừa lưu
-  bài; bảng nhắc và "Để sau" ở thẻ Trang chủ dùng chung một lượt (`installNudgeDue`: 14 ngày mới nhắc lại, nhiều nhất
-  3 lần). Chỗ nhắc mới cũng phải qua `installNudgeDue`, đừng nhắc ngoài lượt đó.
+  bài (Android: chỉ khi trình duyệt đã sẵn sàng hỏi); bảng nhắc và "Để sau" ở thẻ Trang chủ dùng chung một lượt
+  (`installNudgeDue`: 14 ngày mới nhắc lại, nhiều nhất 3 lần). Chỗ nhắc mới cũng phải qua `installNudgeDue`, đừng nhắc
+  ngoài lượt đó.
 - Chữ bác phải đọc (tên, nhãn, ghi chú) tối thiểu 14 px ở cỡ chữ "Vừa"; 12 px chỉ cho dòng ghi nguồn, giấy phép ảnh hay
   nhãn bắt buộc nằm một dòng.
 - Thử bằng bàn phím (Tab, Esc) và axe-core trên bản build trước khi xong việc.
@@ -87,15 +88,19 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   mục; nếu đổi thì vẫn phải mở được địa chỉ cũ. Service worker không được lưu sẵn hay chặn thư mục `s/` (`globIgnores`,
   `navigateFallbackDenylist` trong `vite.config.ts`). Cũng bảng gửi đó gửi bản sao cho chính người dùng
   (`shareBackup`, `kind: 'backup'`): không có Facebook, tin nhắn.
-- Thêm vào màn hình chính (chỉ có ở bản web): nút nào cũng gọi `addToHomeScreen()` trong `src/app/install.ts`, đừng
-  gọi thẳng `promptInstall()` từ giao diện. Trình duyệt chưa báo `beforeinstallprompt` thì chờ tới khi báo (tới mốc 38
-  giây từ lúc mở trang: Chrome đòi xem trang nửa phút), không chỉ từng bước; báo khi lần bấm đã hết hiệu lực thì nút
-  đổi thành "Xong rồi…" (`installReadyAgain`). Trong Zalo, Facebook… trang tự mở bằng Chrome (Android, `intent://`)
-  hay Safari (iPhone, `x-safari-https://`) lúc vừa mở (`startAutoOpenInBrowser` trong `src/app/openInBrowser.ts`, gọi
-  trong `main.tsx` trước `startRestoreLink`), và có nút "Mở bằng Chrome"/"Mở bằng Safari". Không tự thử bằng chính
-  trang (`location.href = intent://…`) ở nơi chưa biết là được: nơi không hiểu đường dẫn đó hiện trang báo lỗi. Cả hai
-  đi qua trang chuyển `public/s/mo.html?d=<màn>`, trang này ghi dấu `nk.switchedFromInApp` để Nghe Kinh mở ngay bảng
-  mời thêm (`src/app/installNudge.ts`). Đổi tên trang hay khoá đó thì sửa cả hai bên.
+- Thêm vào màn hình chính (chỉ có ở bản web): nút thêm chỉ hiện khi chạm một lần là làm được: trình duyệt đã báo
+  `beforeinstallprompt` (`installWay` `prompt`, `canAskToInstall()`) thì gọi `promptInstall()` ngay trong lúc chạm
+  (trình duyệt chỉ cho mở hộp hỏi ngay sau lần chạm); trình duyệt Android không hỏi được thì `addViaChrome`: mở bằng
+  Chrome để thêm (`openInChromeToAdd`); iPhone thì ba bước (Apple không cho trang tự thêm). Ở Android đừng bắt chờ
+  (vòng xoay) hay chỉ từng bước ở nút vàng, bảng nhắc: chưa sẵn sàng thì không hiện; các bước tự làm chỉ còn ở thẻ
+  trong Cài đặt. Trong Zalo, Facebook… trang tự mở bằng Chrome (Android, `intent://`, qua khung ẩn) hay Safari (iPhone,
+  `x-safari-https://`; không được thì 7 ngày sau mới tự thử lại, `nk.autoOpenFailedAt`) lúc vừa mở
+  (`startAutoOpenInBrowser` trong `src/app/openInBrowser.ts`, gọi trong `main.tsx` trước `startRestoreLink`), và có nút
+  "Mở bằng Chrome"/"Mở bằng Safari". Android: không tự thử bằng chính trang (`location.href = intent://…`) ở nơi chưa
+  biết là được: nơi không hiểu đường dẫn đó hiện trang báo lỗi. Cả hai đi qua trang chuyển `public/s/mo.html?d=<màn>`,
+  trang này ghi dấu `nk.switchedFromInApp` (lời báo "Đã mở Nghe Kinh bằng Chrome", `src/app/installNudge.ts`), hay
+  `nk.noChrome` khi có `khongchrome=1` (máy không có Chrome, `src/app/install.ts`). Đổi tên trang hay khoá đó thì sửa
+  cả hai bên.
 - Bản mới: service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở vẫn chạy bản cũ tới lần mở sau.
   `src/app/update.ts` báo "Đã có bản mới… Tải lại" (thông báo `updateReady`) khi service worker đổi, chờ người dùng
   thôi nghe, thôi tụng 5 giây mới báo; trang không bao giờ tự tải lại. Thử: `npm run preview`, mở trang, build lại,

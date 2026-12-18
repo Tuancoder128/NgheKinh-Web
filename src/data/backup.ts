@@ -29,6 +29,12 @@ const SKIPPED = new Set([
   'chantPlan',
   'standaloneWelcome',
   'installFabHidden',
+  // Mở bằng trình duyệt khi đang trong Zalo, Facebook… (src/app/openInBrowser.ts), máy không có Chrome (install.ts).
+  'openBrowserVia',
+  'openBrowserPageTry',
+  'autoOpenBrowserAt',
+  'autoOpenFailedAt',
+  'noChrome',
 ]);
 
 /** Tệp sao lưu lớn hơn chừng này thì chắc chắn không phải tệp của Nghe Kinh. */

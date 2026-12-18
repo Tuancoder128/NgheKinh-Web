@@ -485,71 +485,88 @@ máy), để biết điện thoại đã nhận bản mới chưa: so với gi�
 
 ## Mở bằng Chrome, Safari từ Zalo; thêm vào màn hình chính một chạm
 
-Không trang web nào tự thêm được vào màn hình chính mà không hỏi: Chrome luôn hiện hộp "Cài đặt" của nó, bác bấm một
-lần. iPhone không cho trang tự hỏi, chỉ có cách làm tay (Chia sẻ → Thêm vào MH chính). Trang làm hết phần còn lại:
+Không trang web nào tự thêm được vào màn hình chính mà không hỏi: trình duyệt luôn hiện hộp "Cài đặt" (hay "Thêm") của
+nó, bác bấm một lần. iPhone không cho trang tự hỏi, chỉ có cách làm tay (Chia sẻ → Thêm vào MH chính). Trang làm hết
+phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bước ở chỗ có thể làm một chạm:
 
+- **Nút vàng "Thêm Nghe Kinh vào màn hình chính" chỉ hiện khi chạm một lần là được** (`installFabShown` trong
+  `src/app/installNudge.ts`):
+  - Android, Chrome (và trình duyệt nào biết hỏi): nút hiện khi trình duyệt báo `beforeinstallprompt` (`installWay`
+    `prompt`). Bấm là hộp "Cài đặt" hiện ngay (`promptInstall` trong `src/app/install.ts`, gọi ngay trong lúc chạm),
+    không có bảng nào. Chrome chỉ báo khi bác đã xem trang chừng nửa phút và đã chạm vào trang một lần, tính cả những
+    lần mở trước ([web.dev](https://web.dev/articles/install-criteria)), nên lần đầu mở bằng Chrome nút hiện muộn một
+    chút. Trước lúc đó không có nút vàng, không có bảng nhắc.
+  - Android, trình duyệt khác (của Xiaomi, Samsung Internet, Cốc Cốc, Firefox…): trình duyệt không biết hỏi (không có
+    `onbeforeinstallprompt`), hay chờ 40 giây từ lúc mở trang vẫn chưa hỏi, thì nút ghi "Mở bằng Chrome để thêm"
+    (`addViaChrome`). Bấm là mở đúng trang đó bằng Chrome (`openInChromeToAdd` trong `src/app/openInBrowser.ts`); sang
+    Chrome thì nút vàng thêm được một chạm. Máy không có Chrome thì trình duyệt mở đường dẫn dự phòng
+    `s/mo.html?…&khongchrome=1`: trang ghi `nk.noChrome`, 30 ngày không mời mở Chrome nữa.
+  - iPhone: nút luôn hiện; bấm thì bảng ba bước trong Safari (Apple không cho trang tự thêm).
+  - Bác bấm "Huỷ" ở hộp hỏi thì nút ẩn trong lần mở này; thẻ trong Cài đặt còn các bước tự làm.
+- **Bảng nhắc** (vừa rời bài đang tụng dở, vừa lưu bài): Android chỉ mở khi trình duyệt đã sẵn sàng, với một nút to;
+  chưa sẵn sàng thì không mở và không tính là một lần nhắc.
+- **Thẻ trong Cài đặt**: sẵn sàng thì một nút "Thêm vào màn hình chính"; trình duyệt không hỏi được thì "Mở bằng Chrome
+  để thêm"; chỉ còn lại trường hợp khác mới hiện các bước tự làm. Các bước trên Android ghi cả tên mới của Chrome:
+  chọn "Thêm vào màn hình chính" (có máy ghi "Cài đặt…"), rồi bấm "Cài đặt" (hay "Thêm").
 - **Bấm đường dẫn trong Zalo, Facebook, Messenger… là tự mở bằng trình duyệt của máy** (`startAutoOpenInBrowser` trong
-  `src/app/openInBrowser.ts`, gọi lúc mở trang): Android mở bằng Chrome (`intent://…;package=com.android.chrome`),
-  iPhone mở bằng Safari (`x-safari-https://`, iOS 17 trở lên). Mỗi lần mở trang chỉ tự thử một lần (sessionStorage), và
-  không tự thử lại trong 15 giây (localStorage), phòng máy không có Chrome mà Zalo mở đường dẫn dự phòng ngay trong Zalo.
-  - Android: lần tự thử đi qua một khung ẩn, Zalo không hiểu thì không hiện trang báo lỗi.
-  - iPhone: chỉ tự mở khi bác đã bấm "Mở bằng Safari" một lần và được (chưa biết Zalo trên iPhone có hiện báo lỗi không).
-  - Cách nào đã mở được (khung ẩn hay chính trang) thì máy ghi lại (`nk.openBrowserVia`): lần sau tự mở bằng đúng cách
-    đó.
-- **Nút "Mở bằng Chrome" ("Mở bằng Safari" trên iPhone)** ở thẻ Trang chủ, dòng nhắc đầu bài tụng, văn khấn, bài được
-  gửi, và bảng chỉ cách. Bấm thì hiện "Đang mở Chrome…". Android: khung ẩn trước, 1,5 giây chưa được thì thử bằng chính
-  trang (chỉ ở Zalo, Facebook, Messenger, Instagram). Quá 3 giây mà trang vẫn hiện thì bảng chỉ cách mở ra với lời "Zalo
-  chưa cho mở thẳng Chrome…", nút thôi hiện. Thử bằng chính trang mà ra trang báo lỗi, bác bấm quay lại thì trang biết
-  cách đó không được (`nk.openBrowserPageTry`) và chỉ cách làm tay.
-- **Bảng chỉ cách khi đang trong Zalo** có thêm mẹo: Cá nhân → Cài đặt → Quyền riêng tư → Tiện ích → "Mở bằng trình
-  duyệt web", để lần sau Zalo tự mở mọi đường dẫn bằng trình duyệt (theo hướng dẫn của Thế Giới Di Động và MACONE).
+  `src/app/openInBrowser.ts`, gọi lúc mở trang). Mỗi lần mở trang chỉ tự thử một lần (sessionStorage), và không tự thử
+  lại trong 15 giây (localStorage), phòng máy không có Chrome mà Zalo mở đường dẫn dự phòng ngay trong Zalo.
+  - Android: mở bằng Chrome (`intent://…;package=com.android.chrome`). Lần tự thử đi qua một khung ẩn, Zalo không hiểu
+    thì không hiện trang báo lỗi. Cách nào đã mở được (khung ẩn hay chính trang) thì máy ghi lại (`nk.openBrowserVia`):
+    lần sau tự mở bằng đúng cách đó.
+  - iPhone: mở bằng Safari (`x-safari-https://`, iOS 17 trở lên), tự thử ngay lần đầu. Không được thì nhớ 7 ngày
+    (`nk.autoOpenFailedAt`) rồi mới tự thử lại, để Zalo không báo lỗi mỗi lần mở; mở được một lần thì xoá dấu đó.
+  - Nút "Mở bằng Chrome" ("Mở bằng Safari" trên iPhone) vẫn ở thẻ Trang chủ, dòng nhắc đầu bài tụng, văn khấn, bài
+    được gửi, và bảng chỉ cách. Bấm thì hiện "Đang mở Chrome…". Android: khung ẩn trước, 1,5 giây chưa được thì thử
+    bằng chính trang (chỉ ở Zalo, Facebook, Messenger, Instagram). Quá 3 giây mà trang vẫn hiện thì bảng chỉ cách mở
+    ra với lời "Zalo chưa cho mở thẳng Chrome…", nút thôi hiện. Thử bằng chính trang mà ra trang báo lỗi, bác bấm quay
+    lại thì trang biết cách đó không được (`nk.openBrowserPageTry`) và chỉ cách làm tay.
+  - Zalo quyết định có cho trang tự mở trình duyệt hay không. Cách chắc chắn nhất để Zalo luôn mở đường dẫn bằng trình
+    duyệt là chỗ chọn trong chính Zalo: Cá nhân → Quyền riêng tư (có máy phải bấm hình bánh răng trước) → "Quyền của
+    tiện ích" (máy cũ ghi "Tiện ích") → chọn mở link bằng trình duyệt web (theo
+    [CafeF, 08/2026](https://cafef.vn/loi-khuyen-danh-cho-tat-ca-nhung-ai-thuong-xuyen-su-dung-ung-dung-zalo-188260801154450678.chn)
+    và [Thế Giới Di Động](https://www.thegioididong.com/tin-tuc/cach-mo-link-tren-zalo-bang-chrome-1548614)). Thẻ ở
+    Trang chủ khi đang trong Zalo luôn ghi chỗ chọn này, ngay dưới nút "Mở bằng Chrome"; bảng chỉ cách cũng có.
 - **Trang chuyển `s/mo.html?d=<màn>`** (`public/s/mo.html`): đường dẫn mở Chrome không mang được phần sau dấu `#`, nên
-  màn đang xem đi theo `?d=`. Trang ghi dấu `nk.switchedFromInApp` (sessionStorage) rồi chuyển sang `#<màn>`; chỉ nhận
-  địa chỉ màn hình bắt đầu bằng `/`, lạ thì về Trang chủ.
-- **Vừa sang trình duyệt là mời thêm ngay:** bảng "Thêm Nghe Kinh vào màn hình chính", trên đầu "Đã mở Nghe Kinh bằng
-  Chrome." (iPhone: các bước trong Safari). Máy đã có biểu tượng rồi (Chrome cho biết qua `getInstalledRelatedApps`,
-  manifest khai `related_applications`) thì chỉ báo "Nghe Kinh đã có trên màn hình chính…" và thôi nhắc. Không tính là
-  một lần nhắc.
-- **Bấm "Thêm vào màn hình chính" là hiện hộp "Cài đặt", không chỉ từng bước** (`addToHomeScreen` trong
-  `src/app/install.ts`), ở nút vàng, bảng nhắc và thẻ trong Cài đặt. Chrome chỉ cho trang tự hỏi khi bác đã xem trang
-  chừng nửa phút và chạm vào trang một lần ([web.dev](https://web.dev/articles/install-criteria)), nên lần đầu mở bằng
-  Chrome (như vừa từ Zalo sang) phải chờ: nút quay vòng "Đang chuẩn bị, bác chờ chút…", dưới nút ghi có khi phải chờ
-  chừng nửa phút.
-  - Chrome sẵn sàng trong vài giây sau lần bấm thì hộp hỏi tự hiện.
-  - Lâu hơn thì nút đổi thành "Xong rồi, bác bấm vào đây để thêm" (`installReadyAgain`): trình duyệt chỉ cho mở hộp
-    hỏi vài giây sau lần bấm.
-  - Chờ tới mốc 38 giây từ lúc mở trang (ít nhất 8 giây sau lần bấm) mà Chrome vẫn không cho thì mới chỉ từng bước.
-- Các bước tự làm trên Android ghi thêm tên mới của Chrome: chọn "Thêm vào màn hình chính" (có máy ghi "Cài đặt…"), rồi
-  bấm "Cài đặt" (hay "Thêm").
+  màn đang xem đi theo `?d=`. Trang ghi dấu `nk.switchedFromInApp` (sessionStorage), hay `nk.noChrome` khi có
+  `khongchrome=1`, rồi chuyển sang `#<màn>`; chỉ nhận địa chỉ màn hình bắt đầu bằng `/`, lạ thì về Trang chủ.
+- **Vừa sang trình duyệt** thì chỉ một lời báo, không bật bảng: "Đã mở Nghe Kinh bằng Chrome." Chrome chưa sẵn sàng thì
+  thêm "Lát nữa, ở Trang chủ có nút vàng “Thêm Nghe Kinh vào màn hình chính”: bác chạm vào là thêm." (bài tụng không có
+  nút vàng, Trang chủ thì có). Máy đã có biểu tượng rồi (Chrome cho biết qua `getInstalledRelatedApps`, manifest khai
+  `related_applications`) thì báo "Nghe Kinh đã có trên màn hình chính…" và thôi nhắc.
+- Bản sao (gửi bản sao, lấy lại) không mang các khoá riêng của máy này: `nk.openBrowserVia`, `nk.openBrowserPageTry`,
+  `nk.autoOpenBrowserAt`, `nk.autoOpenFailedAt`, `nk.noChrome` (trước đây ba khoá đầu lỡ đi theo bản sao).
 
 Đã thử trên bản build, giả lập điện thoại Android ở khổ 375 px (giả sự kiện `beforeinstallprompt`):
 
-- Nút vàng: bấm khi Chrome chưa sẵn sàng thì quay vòng, không hiện bảng các bước. Chrome báo sau 6 giây (lần bấm đã hết
-  hiệu lực) thì nút ghi "Xong rồi, bác chạm vào đây để thêm", hộp hỏi chưa mở; bấm lần nữa thì hộp hỏi mở đúng một lần,
-  bấm "Cài đặt" xong thì nút ẩn.
-- Thẻ trong Cài đặt: Chrome báo 0,8 giây sau lần bấm thì hộp hỏi tự mở. Trang đã mở hơn 30 giây mà Chrome không báo thì
-  8 giây sau hiện các bước với lời báo.
-- Trang chuyển: bảng mời thêm ghi "Đã mở Nghe Kinh bằng Chrome."; bấm thêm thì quay vòng kèm lời chờ; Chrome báo thì
-  hộp hỏi mở, bảng đóng; không vào kín màn hình.
-- Giả đang trong Zalo (sửa tạm trên máy, không đưa lên):
-  - vừa mở bài tụng là trang tự thử mở Chrome một lần, không được thì vẫn ở đó, có nút "Mở bằng Chrome"; tải lại trang
-    thì không tự thử nữa;
-  - bấm nút: "Đang mở Chrome…", khung ẩn mang đúng đường dẫn intent, rồi thử bằng chính trang; trình duyệt thử không mở
-    được Chrome nên sau 3 giây hiện bảng các bước (Android) kèm mẹo chỉnh Zalo, nút thôi hiện;
-  - còn dấu thử bằng chính trang khi tải lại (như sau trang báo lỗi): nút thôi hiện, chỉ còn "Xem cách mở bằng trình
-    duyệt".
-- Giả iPhone trong Zalo: nút ghi "Mở bằng Safari", không tự thử lúc mở; bấm thì "Đang mở Safari…", không được thì bảng
-  các bước kiểu iPhone (nút •••).
-- Lần này chưa chạy axe-core: chế độ tự động chặn việc nạp axe-core từ cdnjs vào trang thử.
+- Chrome chưa sẵn sàng: không có nút vàng, Trang chủ không có thẻ thêm; lưu một bài thì không mở bảng nhắc, không tính
+  là một lần nhắc; thẻ trong Cài đặt có ba bước.
+- Chrome sẵn sàng: nút vàng trượt lên ("Lần sau chạm một lần là mở"); bấm (cả bằng phím Enter) là hộp hỏi mở ngay, đúng
+  một lần, không có bảng nào. Bấm "Huỷ" ở hộp hỏi thì nút ẩn, không bảng nào mở, thẻ trong Cài đặt lại có các bước.
+- Thẻ trong Cài đặt khi sẵn sàng: một nút "Thêm vào màn hình chính", không có các bước; bấm là hộp hỏi mở.
+- Lưu một bài khi sẵn sàng: bảng "Để lần sau mở lại bài đã lưu cho nhanh", trên đầu "Đã lưu vào Của tôi.", một nút
+  thêm, một nút đỏ "✕ Đóng"; bấm thêm thì hộp hỏi mở, bảng đóng.
+- Trang chuyển `s/mo.html?d=/tung-kinh/kinh-a-di-da`: mở đúng bài, lời báo "Đã mở Nghe Kinh bằng Chrome. Lát nữa…",
+  không có bảng. `s/mo.html?d=/&khongchrome=1`: về Trang chủ, ghi `nk.noChrome`, không ghi dấu vừa chuyển, không có lời
+  báo.
+- Bản chạy thử (`npm run dev`), giả trình duyệt Android khác: nút vàng ghi "Mở bằng Chrome để thêm", thẻ trong Cài đặt
+  có đúng nút đó, không có các bước (không bấm thử: sẽ gọi Chrome thật).
+- Giả đang trong Zalo (sửa tạm trên máy, đã bỏ; bản build không còn): thẻ Trang chủ có nút "Mở bằng Chrome", ngay dưới
+  là chỗ chọn trong Zalo, chữ 16 px; khổ 900 px nút vừa chữ, không dãn hết bề ngang.
+- Khổ 1440 px: nút vàng rộng 560 px, nằm giữa, không tràn ngang.
+- axe-core 4.14.1 trên bản build: nút vàng, bảng nhắc, thẻ trong Cài đặt, thẻ trong Zalo không có lỗi. Trang chủ còn lỗi
+  có từ trước ở hàng công phu (`label-content-name-mismatch`, đã ghi ở phần trước).
 
 Còn lại (cần điện thoại thật):
 
-- [ ] Bấm đường dẫn Nghe Kinh trong Zalo trên Android: xem Chrome có tự mở đúng bài không. Không tự mở thì bấm "Mở bằng
-  Chrome": được thì lần sau trang tự mở bằng đúng cách đó. Xem Zalo có hiện trang báo lỗi không.
-- [ ] Trong Zalo trên iPhone (iOS 17 trở lên): bấm "Mở bằng Safari", xem Safari có mở đúng bài không; được thì lần sau
-  tự mở.
+- [ ] Bấm đường dẫn Nghe Kinh trong Zalo trên Android: xem Chrome có tự mở đúng bài không. Không tự mở thì chọn trong
+  Zalo mở link bằng trình duyệt web (chỗ chọn ở trên) rồi bấm lại.
+- [ ] Trong Zalo trên iPhone (iOS 17 trở lên): xem Safari có tự mở đúng bài không; Zalo có hiện báo lỗi không (không
+  được thì 7 ngày sau trang mới tự thử lại).
 - [ ] Trong Facebook, Messenger: như trên.
-- [ ] Chrome mở lần đầu (vừa từ Zalo sang): bấm "Thêm vào màn hình chính", xem chờ bao lâu thì hộp "Cài đặt" hiện.
+- [ ] Chrome mở lần đầu (vừa từ Zalo sang): đếm xem bao lâu thì nút vàng hiện; bấm là hộp "Cài đặt" hiện ngay.
+- [ ] Trình duyệt của Xiaomi, Samsung Internet: có nút vàng một chạm không, hay "Mở bằng Chrome để thêm"; bấm thì Chrome
+  có mở đúng trang không.
 - [ ] Đã thêm rồi mà bấm lại đường dẫn: Chrome có báo "Nghe Kinh đã có trên màn hình chính" không.
 - [ ] Xiaomi (POCO): bấm "Cài đặt" mà biểu tượng không hiện thì xem trong Cài đặt của máy → Ứng dụng → Chrome → Quyền
   khác, mục "Lối tắt trên màn hình chính" có bị tắt không.

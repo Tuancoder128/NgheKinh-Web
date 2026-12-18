@@ -1,25 +1,21 @@
 import { useId } from 'preact/hooks';
 import {
-  addButtonLabel,
-  addToHomeScreen,
-  ASK_FAILED_NOTE,
-  askingToInstall,
+  addViaChrome,
   canAskToInstall,
   inAppBrowser,
-  installAskFailed,
   installWay,
   isIos,
   isSamsungInternet,
   launchedStandalone,
+  promptInstall,
   type InstallWay,
-  WAITING_NOTE,
 } from '../../app/install';
 import { installCardDue } from '../../app/installNudge';
+import { openInChromeToAdd } from '../../app/openInBrowser';
 import { showText } from '../../data/messages';
 import { markStandaloneWelcomed, snoozeInstallHint, standaloneWelcomed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
 import { OpenInBrowserButton, showsOpenInBrowser } from './InAppNotice';
-import { Spinner } from './Spinner';
 import './HintCard.css';
 
 /** Một bước bác tự làm trên máy: icon của nút cần bấm, rồi lời chỉ. */
@@ -58,12 +54,14 @@ const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
 };
 
 /**
- * Trong Zalo có chỗ chọn mở mọi đường dẫn bằng trình duyệt của máy (Cá nhân → Cài đặt → Quyền riêng tư → Tiện ích):
- * chọn một lần là lần sau bấm đường dẫn Nghe Kinh trong Zalo thì mở thẳng bằng Chrome (iPhone: Safari).
+ * Trong Zalo có chỗ chọn cách mở đường dẫn: chọn trình duyệt một lần là từ đó mọi đường dẫn trong Zalo, kể cả của Nghe
+ * Kinh, mở thẳng bằng trình duyệt của máy (Chrome, iPhone: Safari). Zalo bản 2026 để ở Cá nhân → Quyền riêng tư → phần
+ * "Quyền của tiện ích" (CafeF, 01/08/2026); bản cũ ở Cá nhân → Cài đặt → Quyền riêng tư → "Tiện ích" → "Mở bằng trình
+ * duyệt web" (Thế Giới Di Động, 2023). Zalo đổi trình đơn thì sửa lời này.
  */
 export const ZALO_SETTING_TIP =
-  'Muốn lần sau Zalo tự mở bằng trình duyệt: trong Zalo, bấm Cá nhân → hình bánh răng (Cài đặt) → Quyền riêng tư → ' +
-  'Tiện ích, rồi chọn “Mở bằng trình duyệt web”.';
+  'Để từ nay Zalo luôn mở đường dẫn bằng trình duyệt: trong Zalo bấm Cá nhân → Quyền riêng tư (có máy phải bấm hình ' +
+  'bánh răng trước), kéo xuống phần “Quyền của tiện ích” (máy cũ ghi “Tiện ích”), rồi chọn mở link bằng trình duyệt web.';
 
 /** Trình duyệt Samsung Internet: trình đơn ≡ ở góc dưới, mục "Thêm trang vào" rồi "Màn hình chờ". */
 const SAMSUNG_STEPS: readonly Step[] = [
@@ -122,10 +120,11 @@ export function showsInstallCard(place: 'home' | 'settings'): boolean {
 
 /**
  * Thẻ thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web): ở Cài đặt; và ở Trang chủ khi đang mở bên trong Zalo,
- * Facebook… (chỉ cách mở bằng trình duyệt trước; bấm "Để sau" thì 14 ngày sau mới nhắc lại, ba lần thì thôi). Trình
- * duyệt cho trang tự hỏi (hay có thể cho, chỉ chưa báo) thì một nút to: bấm là hiện hộp hỏi "Cài đặt" của trình duyệt;
- * iPhone hay trình duyệt chưa cho tự hỏi thì chỉ từng bước. Đã có biểu tượng, hay đang ở máy tính mà trình duyệt không
- * cho thêm, thì không hiện.
+ * Facebook… (nút "Mở bằng Chrome", Zalo kèm chỗ chọn để luôn mở bằng trình duyệt; bấm "Để sau" thì 14 ngày sau mới nhắc
+ * lại, ba lần thì thôi). Trình duyệt đã sẵn sàng thì một nút to: bấm là hộp hỏi "Cài đặt" của trình duyệt hiện ngay.
+ * Trình duyệt Android không hiện được hộp hỏi thì nút mở bằng Chrome để thêm. iPhone, hay trình duyệt chưa sẵn sàng
+ * (Chrome lần đầu mở trang, chừng nửa phút đầu), thì các bước tự làm. Đã có biểu tượng, hay đang ở máy tính mà trình
+ * duyệt không cho thêm, thì không hiện.
  */
 export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const id = useId();
@@ -133,10 +132,9 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   if (!showsInstallCard(place)) return null;
   const home = place === 'home';
   const { title, text, steps } = installCopy(way);
-  // Một nút là hiện hộp hỏi "Cài đặt" của trình duyệt; đã chờ mà trình duyệt chưa cho thì chỉ từng bước, báo vì sao.
+  // Một nút là hiện hộp hỏi "Cài đặt" của trình duyệt; trình duyệt không hiện được thì nút mở bằng Chrome để thêm.
   const ask = canAskToInstall();
-  const asking = askingToInstall.value;
-  const failed = installAskFailed.value && !ask;
+  const viaChrome = way === 'android' && addViaChrome.value;
   return (
     <section
       class={home ? 'hint-card hint-card--home' : 'settings-card hint-card'}
@@ -150,38 +148,32 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
           {title}
         </h2>
       </div>
-      <p class="t-body-large hint-card__text">{failed ? ASK_FAILED_NOTE : text}</p>
+      <p class="t-body-large hint-card__text">{text}</p>
       {/* Có nút "Mở bằng Chrome" thì không kèm các bước làm tay (Zalo chặn nút thì bảng chỉ cách mở ra, có các bước). */}
-      {!ask && !showsOpenInBrowser() && <InstallSteps steps={steps} />}
-      {way === 'inApp' && inAppBrowser === 'Zalo' && !showsOpenInBrowser() && (
-        <p class="t-body-large hint-card__tip">{ZALO_SETTING_TIP}</p>
-      )}
-      {(ask || way === 'inApp' || home) && (
+      {!ask && !viaChrome && !showsOpenInBrowser() && <InstallSteps steps={steps} />}
+      {(ask || viaChrome || way === 'inApp' || home) && (
         <div class="hint-card__actions">
           {/* Đang ở trong Zalo, Facebook…: chạm một lần là mở bằng Chrome (iPhone: Safari). */}
           <OpenInBrowserButton />
           {ask && (
-            <button
-              type="button"
-              class="filled-button pressable hint-card__add"
-              aria-busy={asking}
-              onClick={() => void addToHomeScreen()}
-            >
+            // Gọi ngay trong lúc chạm: trình duyệt chỉ cho mở hộp hỏi ngay sau lần chạm.
+            <button type="button" class="filled-button pressable hint-card__add" onClick={() => void promptInstall()}>
               <span class="hint-card__add-icon" aria-hidden="true">
-                {asking ? (
-                  <Spinner size={20} stroke={2.5} color="currentColor" />
-                ) : (
-                  <Icon name="addToHomeScreen" size={20} />
-                )}
+                <Icon name="addToHomeScreen" size={20} />
               </span>
-              <span>{addButtonLabel()}</span>
+              <span>Thêm vào màn hình chính</span>
             </button>
           )}
-          {ask && asking && (
-            <p class="t-body-large hint-card__waiting" role="status">
-              {WAITING_NOTE}
-            </p>
+          {viaChrome && (
+            <button type="button" class="filled-button pressable hint-card__add" onClick={openInChromeToAdd}>
+              <span class="hint-card__add-icon" aria-hidden="true">
+                <Icon name="openInBrowser" size={20} />
+              </span>
+              <span>Mở bằng Chrome để thêm</span>
+            </button>
           )}
+          {/* Chọn một lần trong Zalo là từ đó mọi đường dẫn mở bằng trình duyệt: cách chắc chắn nhất, nên luôn hiện. */}
+          {way === 'inApp' && inAppBrowser === 'Zalo' && <p class="t-body-large hint-card__tip">{ZALO_SETTING_TIP}</p>}
           {home && (
             <button
               type="button"

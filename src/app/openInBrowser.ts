@@ -10,9 +10,14 @@ import { inAppBrowser, isAndroid, isIos } from './install';
 // - Android: đường dẫn intent:// (package com.android.chrome), qua một khung ẩn: Zalo không hiểu thì lỗi nằm trong
 //   khung ẩn, bác không bị đưa sang trang báo lỗi. Bác bấm nút mà khung ẩn chưa được thì thử thêm bằng chính trang, chỉ
 //   ở Zalo, Facebook, Messenger, Instagram (nơi khác có thể hiện trang báo lỗi).
-// - iPhone: đường dẫn x-safari-https:// (iOS 17 trở lên), bằng chính trang.
-// Cách nào đã mở được ở nơi này thì ghi lại trong máy: lần sau trang tự mở bằng đúng cách đó. iPhone chỉ tự mở khi bác
-// đã bấm "Mở bằng Safari" một lần và được.
+// - iPhone: đường dẫn x-safari-https:// (iOS 17 trở lên), bằng chính trang. Tự thử ngay lần đầu; không được thì 7 ngày
+//   sau mới tự thử lại (Zalo có thể báo lỗi mỗi lần thử), nút vẫn còn.
+// Cách nào đã mở được ở nơi này thì ghi lại trong máy: lần sau trang tự mở bằng đúng cách đó.
+// Cách chắc chắn nhất là chỗ chọn mở đường dẫn bằng trình duyệt trong cài đặt của Zalo (ZALO_SETTING_TIP trong
+// InstallCard.tsx): chọn một lần là Zalo tự mở mọi đường dẫn bằng trình duyệt, trang không phải nhờ.
+//
+// Cũng nhờ Chrome ở trình duyệt Android không hiện được hộp hỏi "Cài đặt" (trình duyệt của Xiaomi, Firefox…): bác bấm
+// nút vàng thêm vào màn hình chính thì trang mở bằng Chrome (openInChromeToAdd).
 
 /** Trình duyệt sẽ mở: Chrome trên Android, Safari trên iPhone; null khi không phải đang ở trong Zalo, Facebook… */
 export const targetBrowser: 'Chrome' | 'Safari' | null =
@@ -45,6 +50,9 @@ const AUTO_KEY = 'nk.autoOpenBrowserAt';
  * Zalo, trang cứ chuyển đi chuyển lại.
  */
 const AUTO_AGAIN_AFTER_MS = 15_000;
+/** Lần tự mở Safari không được gần nhất: AUTO_FAIL_DAYS ngày sau mới tự thử lại (bác bấm nút thì vẫn thử). */
+const AUTO_FAIL_KEY = 'nk.autoOpenFailedAt';
+const AUTO_FAIL_DAYS = 7;
 
 /** Nơi biết mở đường dẫn intent://: bác bấm nút thì được thử thêm bằng chính trang. */
 const mayTryInPage =
@@ -77,20 +85,34 @@ function knownVia(): Via | null {
 
 /**
  * Đường dẫn https mở đúng màn đang xem, qua trang chuyển s/mo.html?d=…: đường dẫn mở Chrome không mang được phần sau
- * dấu #, và trang chuyển ghi dấu cho Nghe Kinh biết bác vừa từ Zalo sang (mở ngay bảng thêm vào màn hình chính).
+ * dấu #, và trang chuyển ghi dấu cho Nghe Kinh biết bác vừa từ Zalo sang (báo đã mở bằng Chrome). [noChrome]: đường dẫn
+ * dự phòng khi máy không có Chrome, trang chuyển ghi lại để thôi mời mở Chrome.
  */
-function currentPageUrl(): string {
+function currentPageUrl(noChrome = false): string {
   const base = location.href.split('#')[0].split('?')[0];
   const route = location.hash.replace(/^#/, '') || '/';
-  return new URL(`s/mo.html?d=${encodeURIComponent(route)}`, base).href;
+  return new URL(`s/mo.html?d=${encodeURIComponent(route)}${noChrome ? '&khongchrome=1' : ''}`, base).href;
 }
 
-/** Đường dẫn intent:// mở [url] bằng Chrome (máy không có Chrome thì Android mở [url] bằng trình duyệt khác). */
-function chromeIntentUrl(url: string): string {
+/**
+ * Đường dẫn intent:// mở [url] bằng Chrome. Máy không có Chrome thì trình duyệt mở [fallback] (Zalo… thì tuỳ Zalo: có
+ * khi mở bằng trình duyệt khác).
+ */
+function chromeIntentUrl(url: string, fallback: string = url): string {
   const { protocol, host, pathname, search } = new URL(url);
   const scheme = protocol.replace(/:$/, '');
-  const fallback = encodeURIComponent(url);
-  return `intent://${host}${pathname}${search}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+  const back = encodeURIComponent(fallback);
+  return `intent://${host}${pathname}${search}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${back};end`;
+}
+
+/**
+ * Bác bấm nút vàng "Thêm Nghe Kinh vào màn hình chính" ở trình duyệt Android không hiện được hộp hỏi "Cài đặt"
+ * (addViaChrome trong src/app/install.ts): mở màn đang xem bằng Chrome, ở đó nút vàng thêm được một chạm. Gọi ngay trong
+ * lúc bấm (trình duyệt chỉ cho mở Chrome ngay sau lần chạm). Máy không có Chrome thì trình duyệt mở đường dẫn dự phòng,
+ * trang chuyển ghi lại và nút thôi mời.
+ */
+export function openInChromeToAdd(): void {
+  location.href = chromeIntentUrl(currentPageUrl(), currentPageUrl(true));
 }
 
 /** Đang thử mở (bác bấm hai lần liền thì chỉ thử một lần). */
@@ -115,6 +137,7 @@ function tryOpen(ways: readonly Via[], onFail: () => void): void {
     left = current;
     write(localStorage, VIA_KEY, current);
     write(localStorage, PAGE_TRY_KEY, null);
+    write(localStorage, AUTO_FAIL_KEY, null);
   };
   const go = (via: Via) => {
     current = via;
@@ -162,30 +185,44 @@ export function openInBrowser(onFail: () => void): void {
   });
 }
 
+/** Lần tự mở Safari gần nhất không được, chưa quá AUTO_FAIL_DAYS ngày. */
+function autoFailedRecently(): boolean {
+  const at = Number(read(localStorage, AUTO_FAIL_KEY));
+  const since = Date.now() - at;
+  return at > 0 && since >= 0 && since < AUTO_FAIL_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /**
  * Gọi một lần lúc mở trang, trước khi dựng các màn hình (để đường dẫn bản sao #/lay-lai/… còn nguyên): đang ở trong
- * Zalo, Facebook… thì tự mở bằng Chrome (Safari). Không được thì thôi, trang vẫn ở đây, có nút "Mở bằng Chrome".
+ * Zalo, Facebook… thì tự mở bằng Chrome (iPhone: Safari). Không được thì thôi, trang vẫn ở đây, có nút "Mở bằng Chrome".
  */
 export function startAutoOpenInBrowser(): void {
   if (targetBrowser == null) return;
-  // Vừa thử bằng chính trang mà trang lại mở ra (bác bấm quay lại từ trang báo lỗi): cách đó không được ở đây.
+  // Vừa thử bằng chính trang mà trang lại mở ra (bác bấm quay lại từ trang báo lỗi): cách đó không được ở đây. iPhone
+  // chỉ có cách đó: nhớ như lần tự thử không được, 7 ngày sau mới tự thử lại.
   const pageTry = Number(read(localStorage, PAGE_TRY_KEY));
   if (pageTry > 0) {
     write(localStorage, PAGE_TRY_KEY, null);
     const since = Date.now() - pageTry;
     if (since >= 0 && since < PAGE_TRY_FRESH_MS) {
       if (knownVia() === 'page') write(localStorage, VIA_KEY, null);
+      if (targetBrowser === 'Safari') write(localStorage, AUTO_FAIL_KEY, String(Date.now()));
       openInBrowserFailed.value = true;
       return;
     }
   }
   const via = knownVia();
-  const ways: Via[] = targetBrowser === 'Safari' ? (via === 'page' ? ['page'] : []) : [via ?? 'frame'];
+  // iPhone: đã mở được thì luôn tự mở; chưa biết thì tự thử, trừ khi vừa thử không được.
+  const ways: Via[] =
+    targetBrowser === 'Safari' ? (via === 'page' || !autoFailedRecently() ? ['page'] : []) : [via ?? 'frame'];
   if (ways.length === 0 || read(sessionStorage, AUTO_KEY) != null) return;
   const last = Number(read(localStorage, AUTO_KEY));
   const since = Date.now() - last;
   if (last > 0 && since >= 0 && since < AUTO_AGAIN_AFTER_MS) return;
   write(sessionStorage, AUTO_KEY, '1');
   write(localStorage, AUTO_KEY, String(Date.now()));
-  tryOpen(ways, () => {});
+  // Android thử qua khung ẩn, không được thì bác không thấy gì: lần sau cứ thử. iPhone: Zalo có thể báo lỗi, nên nhớ.
+  tryOpen(ways, () => {
+    if (targetBrowser === 'Safari') write(localStorage, AUTO_FAIL_KEY, String(Date.now()));
+  });
 }

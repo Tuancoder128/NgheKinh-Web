@@ -183,22 +183,16 @@
   margin-top: 16px;
 }
 
-/* Lời dưới nút thêm lúc đang chờ trình duyệt sẵn sàng: nằm riêng một dòng dưới nút. */
-.hint-card__waiting {
-  flex: 1 1 100%;
-  max-width: 480px;
-  margin: 12px 0 0;
-  color: var(--on-surface-variant);
-}
-
-.hint-card__actions .hint-card__waiting {
-  margin-top: 4px;
-}
-
-/* Mẹo chọn trong Zalo cho lần sau tự mở bằng trình duyệt. */
-.hint-card__tip {
+/* Chỗ chọn trong Zalo để từ nay Zalo luôn mở đường dẫn bằng trình duyệt (.hint-card p bỏ lề của mọi đoạn: cần chọn
+   chặt hơn). Ở thẻ: dưới nút "Mở bằng Chrome", trên nút "Để sau". */
+.hint-card .hint-card__tip {
   margin: 16px 0 0;
   color: var(--on-surface-variant);
+}
+
+.hint-card__actions .hint-card__tip {
+  flex: 1 1 100%;
+  margin: 8px 0 4px;
 }
 
 /* Máy tính bảng, máy tính: nút vừa chữ, không dãn hết bề ngang. */
@@ -207,5 +201,9 @@
   .open-in-browser {
     align-self: flex-start;
     padding: 0 24px;
+  }
+
+  .hint-card__actions .open-in-browser {
+    flex: 0 0 auto;
   }
 }
