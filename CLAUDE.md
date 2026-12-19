@@ -73,6 +73,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   đó, đúng chỗ (`reopenRecentChant` trong `src/app/actions.ts`, gọi trong `main.tsx`).
 - Thẻ báo ở đáy trang (`Snackbar`) nổi trên hàng nút "Tự chạy" / "Câu tiếp" của màn đọc nhờ biến `--reading-controls`
   (đo trong `ReadingScreen.tsx`): màn đọc mới dùng `ReadingScreen` thì có sẵn, đừng tự đẩy thẻ báo lên.
+- Thanh điều hướng sát đáy trên iPhone mở từ biểu tượng trên màn hình chính: gốc trang cao `100vh` trong
+  `@media (display-mode: standalone)` (`theme.css`), thanh trạng thái `black` (`index.html`), và
+  `src/app/viewportGap.ts` đo khoảng các lớp fixed dừng sớm (`--vp-gap`). Lớp phủ kín màn hình mới
+  (`position: fixed; inset: 0`) thì thêm `bottom: calc(-1 * var(--vp-gap, 0px));` như `.app`, `.sheet-layer`. Đừng bỏ
+  ba chỗ đó: bỏ thì iPhone để trống một dải dưới thanh điều hướng.
 - Trình phát: một thẻ `<audio>` cho cả trang (`src/player/engine.ts`), điều khiển trên màn hình khoá qua Media Session
   (`src/player/mediaSession.ts`). Bài đã cất để nghe khi không có mạng (`src/player/audioCache.ts`) mở bằng địa chỉ
   `audio-offline/<mã bài>` cùng trang; `public/audio-sw.js` (sw.js nạp vào) trả bài từ Cache Storage, kể cả từng đoạn

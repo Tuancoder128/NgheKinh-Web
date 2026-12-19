@@ -13,6 +13,7 @@ import { startAutoOpenInBrowser } from './app/openInBrowser';
 import { startPlaybackWiring } from './app/playbackWiring';
 import { startRestoreLink } from './app/restoreLink';
 import { startUpdateWatch } from './app/update';
+import { startViewportGapFix } from './app/viewportGap';
 import { loadCatalog } from './data/catalog';
 import { startNetworkMonitor } from './data/network';
 import { askToKeepData } from './data/userData';
@@ -20,6 +21,8 @@ import { startMediaSession } from './player/mediaSession';
 import { startChantLengths } from './reading/chantLines';
 
 startAppearance();
+// iPhone mở từ biểu tượng trên màn hình chính: các lớp fixed có khi dừng cách đáy một khoảng, kéo chúng xuống tới đáy.
+startViewportGapFix();
 // Trình duyệt có thể báo "thêm vào màn hình chính được" ngay lúc mở trang: nghe trước khi vẽ.
 startInstallHelp();
 // Bấm đường dẫn trong Zalo, Facebook…: tự mở bằng Chrome (Android), Safari (iPhone). Gọi trước khi đường dẫn bản sao

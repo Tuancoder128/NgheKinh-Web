@@ -7,7 +7,10 @@
     <meta name="description" content="Nghe kinh, tụng kinh mỗi ngày: Kinh A Di Đà, Dược Sư, Địa Tạng, văn khấn." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Thanh trạng thái đen, không trong suốt: trong suốt thì iPhone (iOS 26, 27) có lúc để trống một dải dưới thanh
+         điều hướng, không gì vẽ tới được. iPhone chỉ đọc dòng này lúc thêm vào màn hình chính: ai đã thêm từ trước mà
+         vẫn còn dải trống thì xoá biểu tượng rồi thêm lại. Xem src/app/viewportGap.ts. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="Nghe Kinh" />
     <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />

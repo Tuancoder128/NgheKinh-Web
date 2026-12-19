@@ -138,6 +138,17 @@ body {
   overflow: hidden;
 }
 
+/* Mở từ biểu tượng trên màn hình chính. iPhone (thanh trạng thái trong suốt, mở thẳng đứng) có lúc làm trang thấp hơn
+   màn hình đúng bằng chiều cao thanh trạng thái: thanh điều hướng nổi cách đáy một khoảng trống. Gốc trang cao 100vh
+   (cả màn hình) thì iPhone nới trang ra hết màn hình. Trong thẻ trình duyệt vẫn để 100%: ở đó 100vh có thể cao hơn phần
+   nhìn thấy, thanh điều hướng bị thanh công cụ của trình duyệt che. Xem thêm src/app/viewportGap.ts. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root,
+  body {
+    height: 100vh;
+  }
+}
+
 button {
   font: inherit;
   color: inherit;

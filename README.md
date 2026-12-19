@@ -727,3 +727,45 @@ Còn lại (cần điện thoại thật):
   hay video dừng (khi đó chạm ▶ trong khung video).
 - [ ] Chrome trên Android: chạm chủ đề để mở thì tự phát có tiếng; mở thẳng đường dẫn `#/video/<mã>` thì phát không
   tiếng, có nút bật tiếng.
+
+## Thanh điều hướng sát đáy trên iPhone (mở từ biểu tượng trên màn hình chính)
+
+Ảnh chụp iPhone (19/12): mở Nghe Kinh từ biểu tượng trên màn hình chính, thanh điều hướng nổi cách đáy chừng 59 điểm
+(bằng chiều cao thanh trạng thái), dưới nó là một dải trống.
+
+Nguyên nhân: lỗi của iPhone với trang thêm vào màn hình chính có thanh trạng thái trong suốt (`black-translucent` cùng
+`viewport-fit=cover`). Mở thẳng đứng thì trang, hay các lớp `position: fixed`, thấp hơn màn hình đúng bằng chiều cao
+thanh trạng thái. Mỗi bản iOS hỏng một kiểu; Apple chưa sửa (WebKit bug 301994 được mở lại, xác nhận trên iOS 27).
+
+Đã sửa, cả ba cách cùng lúc:
+
+- `theme.css`: mở từ màn hình chính (`display-mode: standalone`) thì gốc trang cao `100vh` thay cho `100%`: iPhone nới
+  trang ra hết màn hình (lúc mở, thanh điều hướng có thể dời xuống sau chưa tới một giây). Trong thẻ trình duyệt vẫn
+  `100%`: ở đó `100vh` có thể cao hơn phần nhìn thấy.
+- `src/app/viewportGap.ts`: chỉ trên iPhone mở từ màn hình chính (`navigator.standalone`). Có bản iOS báo trang đủ cao
+  (`innerHeight`) mà lớp fixed dừng sớm: đo chỗ một lớp fixed thật sự dừng, thấp hơn bao nhiêu thì đặt `--vp-gap`, các
+  lớp kín màn hình (khung trang, bảng kéo lên, hộp hỏi, màn đang phát, báo lỗi danh mục) kéo dài xuống chừng đó. Đo lại
+  khi xoay máy, đổi cỡ, mở lại trang.
+- `index.html`: thanh trạng thái `black` (đen, không trong suốt) thay cho `black-translucent`. Các báo cáo trên iOS 26
+  cho thấy cách này hết dải trống, nhưng iPhone chỉ đọc dòng này lúc thêm vào màn hình chính: chỉ biểu tượng thêm mới
+  (hay xoá đi thêm lại) mới có. Trên đầu trang khi đó là thanh trạng thái đen; giao diện Tối gần như cùng màu nền.
+
+Đã thử trên bản build, trình duyệt khổ điện thoại 375×812 (như Chrome Android): thanh điều hướng vẫn sát đáy, trang
+không đổi gì (không phải màn hình chính nên không đo, không có luật `100vh`). Giả lập lệch 59 px (`--vp-gap`): khung
+trang dài tới 871 px, thanh điều hướng dời xuống đúng 59 px; đo bằng lớp fixed với `innerHeight` giả lớn hơn 59 px thì
+ra đúng 59. Bản build có luật `@media (display-mode: standalone)`.
+
+Còn lại (cần điện thoại thật):
+
+- [ ] iPhone: mở lại Nghe Kinh từ biểu tượng hai lần để nhận bản mới, xem thanh điều hướng đã sát đáy chưa, ở Trang
+  chủ, Tìm kiếm, Của tôi, Cài đặt và màn chủ đề.
+- [ ] iPhone: nếu vẫn còn dải trống thì xoá biểu tượng, mở trang bằng Safari, thêm lại vào màn hình chính (để có thanh
+  trạng thái đen), rồi xem lại.
+- [ ] Android (Chrome và biểu tượng trên màn hình chính): thanh điều hướng sát đáy.
+
+Nguồn: [LivingSparks10: dải trống khi mở thẳng đứng, sửa bằng 100vh](https://github.com/LivingSparks10/ios-pwa-status-bar-gap),
+[FamilyHub PR #3](https://github.com/AliakseiKondrat/FamilyHub/pull/3) và
+[PR #4](https://github.com/AliakseiKondrat/FamilyHub/pull/4) (iOS 26: thanh trạng thái `black`; đo lớp fixed),
+[Red Eye Automation: dải chết dưới thanh điều hướng](https://redeyeautomations.com/notes/ios-pwa-dead-band),
+[WebKit bug 301994](https://bugs.webkit.org/show_bug.cgi?id=301994),
+[WebKit bug 254868](https://bugs.webkit.org/show_bug.cgi?id=254868).

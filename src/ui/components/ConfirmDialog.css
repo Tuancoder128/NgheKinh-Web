@@ -1,6 +1,7 @@
 .dialog-layer {
   position: fixed;
   inset: 0;
+  bottom: calc(-1 * var(--vp-gap, 0px)); /* iPhone: kéo tới đáy, xem src/app/viewportGap.ts */
   z-index: 45;
   display: flex;
   align-items: center;
