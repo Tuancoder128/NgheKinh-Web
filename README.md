@@ -693,7 +693,7 @@ bằng lượt đó. Kiểu Chrome trên Android vẫn như cũ (lượt 10 giâ
 
 Còn lại (cần iPhone thật):
 
-- [ ] Vuốt tắt hẳn Safari trước (cho hết "điếc" từ các lần thử trước), mở trang với `?chandoan=giong`, đừng mở bài kinh
-  nào, vào Cài đặt → Người tụng, người khấn → "Nói lần lượt từng điều", nói đủ ba điều. Không được thì chụp nhật ký ở
-  cuối bảng.
+- [x] Vuốt tắt hẳn Safari trước (cho hết "điếc" từ các lần thử trước), mở trang với `?chandoan=giong`, đừng mở bài kinh
+  nào, vào Cài đặt → Người tụng, người khấn → "Nói lần lượt từng điều", nói đủ ba điều. Người dùng thử trên iPhone
+  ngày 2026-12-19 (bản 08:20): nói được.
 - [ ] Nghe bài kinh trước rồi mới nói (bug 321436 ghi phát, dừng `<audio>` cũng làm "điếc"): xem còn nói được không.
