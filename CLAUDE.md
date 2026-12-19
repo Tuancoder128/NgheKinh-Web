@@ -83,9 +83,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `audio-offline/<mã bài>` cùng trang; `public/audio-sw.js` (sw.js nạp vào) trả bài từ Cache Storage, kể cả từng đoạn
   khi tua. Chỉ có ở bản build: thử bằng `npm run preview`.
 - Video YouTube: trình phát chính thức của YouTube (IFrame API, `youtube-nocookie.com`), `src/player/youtube.ts` và
-  `src/ui/components/YouTubeEmbed.tsx`. Mở ra là tự phát; trình duyệt chặn phát có tiếng (sự kiện `onAutoplayBlocked`:
-  Safari trên iPhone luôn chặn, Chrome khi trang chưa được bấm) thì phát không tiếng, dưới khung video có nút bật tiếng.
-  Trình duyệt trong app (Electron) không chặn tự phát: thử phần này bằng cách dừng video rồi gọi `onAutoplayBlocked`.
+  `src/ui/components/YouTubeEmbed.tsx`. Mở ra là tự phát có tiếng; không bao giờ phát không tiếng hay hiện nút bật tiếng
+  (người dùng không muốn). Cả trang dùng chung một trình phát (`VideoHost`, đầu `<main class="screens">`), đặt đè lên
+  khung giữ chỗ `.video-player` của màn video: đừng tạo trình phát riêng cho từng màn (Safari trên iPhone chỉ cho khung
+  xem đã được chạm ▶ tự phát có tiếng). Trình duyệt chặn (sự kiện `onAutoplayBlocked`) thì nhắc chạm ▶. Trình duyệt
+  trong app (Electron) không chặn tự phát: thử bằng cách dừng video rồi gửi sự kiện `onAutoplayBlocked` giả (`MessageEvent`
+  có `source` là khung xem của YouTube).
 - Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng gửi
   (`ShareSheet.tsx`): Facebook (`sharer.php`), bảng chia sẻ của điện thoại, tin nhắn (`sms:`), chép đường dẫn. Đường
   dẫn gửi đi là trang xem trước của bài (`s/nghe/<mã>.html`, `s/tung-kinh/<mã>.html`, `s/van-khan/<mã>.html`), tạo

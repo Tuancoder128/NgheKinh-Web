@@ -7,8 +7,16 @@ export interface YouTubePlayer {
   mute(): void;
   unMute(): void;
   loadVideoById(videoId: string, startSeconds?: number): void;
+  /** Nạp video, để sẵn ở giây [startSeconds], không tự phát. */
+  cueVideoById(videoId: string, startSeconds?: number): void;
+  /** Nạp playlist rồi phát video thứ [index] (tính từ 0). */
+  loadPlaylist(options: PlaylistOptions): void;
+  /** Nạp playlist, để sẵn video thứ [index], không tự phát. */
+  cuePlaylist(options: PlaylistOptions): void;
   /** Phát video thứ [index] (tính từ 0) của playlist đang nạp. */
   playVideoAt(index: number): void;
+  /** Giây đang xem của video đang mở. */
+  getCurrentTime(): number;
   /** Mã các video của playlist đang nạp, theo thứ tự; trình phát chỉ biết tối đa 200 video đầu (MAX_EMBED_PLAYLIST). */
   getPlaylist(): string[] | null;
   /** Vị trí (tính từ 0) của video đang mở trong playlist. */
@@ -21,6 +29,13 @@ export interface YouTubePlayer {
   setOption?(module: string, option: string, value: unknown): void;
   getDuration(): number;
   destroy(): void;
+}
+
+export interface PlaylistOptions {
+  list: string;
+  listType: 'playlist';
+  index?: number;
+  startSeconds?: number;
 }
 
 interface PlayerEvent {
@@ -40,7 +55,8 @@ interface PlayerOptions {
     onError?: (event: PlayerEvent) => void;
     /**
      * Trình duyệt chặn video tự phát (tham số autoplay, loadVideoById, playVideo…), thường vì phát có tiếng khi bác chưa
-     * chạm vào khung video: Safari trên iPhone luôn chặn, Chrome chặn khi trang chưa được bấm lần nào.
+     * chạm vào khung video: Safari trên iPhone chặn với khung video chưa được chạm lần nào, Chrome chặn khi trang chưa
+     * được bấm lần nào.
      */
     onAutoplayBlocked?: (event: { target: YouTubePlayer }) => void;
   };

@@ -10,6 +10,7 @@ import { SearchScreen } from '../ui/screens/SearchScreen';
 import { SettingsScreen } from '../ui/screens/SettingsScreen';
 import { SpotlightScreen } from '../ui/screens/SpotlightScreen';
 import { VideoScreen } from '../ui/screens/VideoScreen';
+import { VideoHost } from '../ui/components/YouTubeEmbed';
 import { overlays, screens, tabReselect, type Route, type ScreenEntry } from './nav';
 
 /** Màn của bốn tab ở thanh điều hướng: đổi tab thì tiêu điểm ở lại nút tab, không nhảy vào màn. */
@@ -36,6 +37,11 @@ export function ScreenStack() {
   }, []);
   return (
     <main class="screens" inert={covered}>
+      {/*
+       * Trình phát YouTube dùng chung, đặt đè lên khung video của màn video đang mở (xem YouTubeEmbed.tsx). Đứng trước các
+       * màn: phím Tab, trình đọc màn hình tới video trước danh sách video, như thứ tự trên màn hình.
+       */}
+      <VideoHost />
       {list.map((entry) => (
         <ScreenFrame key={entry.key} entry={entry} active={entry === top} />
       ))}

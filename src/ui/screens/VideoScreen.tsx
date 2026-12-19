@@ -117,7 +117,15 @@ function CuratedVideos({ found, active }: { found: FoundVideos; active: boolean 
             isCurrent={i === current}
             isPlaying={playing}
             showUploader
-            onClick={() => (i === current ? control.current?.play() : setCurrent(i))}
+            onClick={() => {
+              if (i === current) {
+                control.current?.play();
+                return;
+              }
+              setCurrent(i);
+              // Đổi video ngay trong lúc bác chạm, không đợi vẽ lại: trình duyệt cho phát có tiếng.
+              control.current?.load(item.id);
+            }}
           />
         ))}
       </div>

@@ -36,8 +36,37 @@
   margin: 0;
 }
 
-/* Trình duyệt chưa cho video tự phát có tiếng (Safari trên iPhone, trang mở thẳng từ đường dẫn): video phát không tiếng,
-   ngay dưới khung video là nút bật tiếng to, không che các nút của YouTube. */
+/* Đang nạp trình phát của YouTube: vòng xoay giữa khung video. */
+.video-player__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * Trình phát YouTube dùng chung cho cả trang (VideoHost): đặt đè lên khung video của màn video đang mở; vị trí, cỡ, góc bo
+ * do YouTubeEmbed.tsx tính theo khung đó. Không có màn video nào thì ẩn (vẫn giữ khung xem, để video sau phát tiếp có
+ * tiếng trên iPhone).
+ */
+.video-host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.video-host[data-hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Trình duyệt chưa cho video tự phát có tiếng (Safari trên iPhone với video đầu tiên, trang mở thẳng từ đường dẫn): lời
+   nhắc chạm nút ▶ của YouTube, ngay dưới khung video, không che các nút của YouTube. */
 .video-sound-area {
   flex: none;
 }
@@ -45,31 +74,14 @@
 .video-sound {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 12px;
-  width: 100%;
   min-height: 64px;
   margin: 0;
   padding: 10px 16px;
-  border: 0;
-  background: var(--primary);
-  color: var(--on-primary);
-  font: inherit;
-  text-align: left;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
 }
 
 .video-sound .icon {
   flex: none;
-}
-
-.video-sound__text {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Nhờ bác chạm nút ▶ của YouTube: chỉ là lời nhắc, không phải nút. */
-.video-sound--hint {
-  justify-content: flex-start;
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
 }

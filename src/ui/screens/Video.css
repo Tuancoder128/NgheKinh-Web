@@ -80,7 +80,7 @@
     overflow: hidden;
   }
 
-  /* Có nút bật tiếng bên dưới: khung video thấp lại cho vừa, nút không bị đẩy ra ngoài màn hình. */
+  /* Có lời nhắc bên dưới: khung video thấp lại cho vừa, lời nhắc không bị đẩy ra ngoài màn hình. */
   .video-screen .video-player {
     flex: 0 1 auto;
     min-height: 0;

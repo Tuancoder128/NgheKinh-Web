@@ -700,33 +700,46 @@ Còn lại (cần iPhone thật):
 
 ## Video tự phát khi mở (chủ đề gồm video, playlist YouTube)
 
-Người dùng báo: mở chủ đề gồm video hay playlist YouTube thì phải bấm ▶ mới phát. Code vẫn gọi tự phát (`autoplay: 1`,
-`loadVideoById`), nhưng trình duyệt trên điện thoại chặn khung YouTube tự phát có tiếng: Safari trên iPhone luôn chặn
-(chỉ cho phát có tiếng khi chạm ngay trong khung video), Chrome chặn khi trang chưa được bấm lần nào (mở thẳng từ đường
-dẫn gửi qua Zalo, Facebook). Video không tiếng thì trình duyệt nào cũng cho tự phát.
+Người dùng báo: mở chủ đề gồm video hay playlist YouTube thì phải bấm ▶ mới phát. Code vẫn gọi tự phát, nhưng trình
+duyệt trên điện thoại chặn khung YouTube tự phát có tiếng: Safari trên iPhone chặn với khung xem chưa được chạm lần nào,
+Chrome chặn khi trang chưa được bấm lần nào (mở thẳng từ đường dẫn gửi qua Zalo, Facebook).
 
-Đổi trong `src/ui/components/YouTubeEmbed.tsx`:
+Lần đầu sửa (9318b76): bị chặn thì phát không tiếng, dưới khung video có nút vàng "Bấm vào đây để bật tiếng". Người dùng
+không muốn vậy: "không chặn nút bật tiếng, auto có tiếng luôn". Nay sửa lại, trong `src/ui/components/YouTubeEmbed.tsx`:
 
-- Trình phát báo bị chặn (sự kiện `onAutoplayBlocked` của YouTube) thì cho phát không tiếng (`mute()`, `playVideo()`);
-  ngay dưới khung video hiện nút vàng to "Video đang tắt tiếng · Bấm vào đây để bật tiếng", bấm thì bật tiếng.
-- Không tiếng cũng bị chặn (iPhone đang tiết kiệm pin), hay bấm bật tiếng mà video dừng (Safari không cho bật tiếng từ
-  ngoài khung video) thì trả lại tiếng và nhắc "Bác chạm vào nút ▶ ở giữa khung video để xem có tiếng nhé."
-- Có tiếng rồi thì tắt phụ đề tự tạo nếu YouTube đã tự bật lúc phát không tiếng (phụ đề tự tạo của bài tụng sai nhiều).
-- Trình duyệt không chặn (Chrome khi bác chạm vào chủ đề để mở) thì vẫn tự phát có tiếng như trước, không hiện nút.
+- Không bao giờ phát không tiếng, không còn nút bật tiếng. Trước khi phát luôn bật tiếng (YouTube nhớ trạng thái tắt
+  tiếng, kể cả từ lần sửa trước).
+- Cả trang dùng chung một trình phát YouTube (`VideoHost`, đầu `<main class="screens">` trong `ScreenStack.tsx`), đặt
+  đè lên khung giữ chỗ `.video-player` của màn video đang mở; rời màn video thì ẩn và tạm dừng, 30 phút không mở video
+  nào thì bỏ cho nhẹ máy. Lý do: Safari trên iPhone cho khung xem đã được chạm ▶ một lần tự phát có tiếng các video sau
+  (video kế, chủ đề khác, playlist khác); trước đây mỗi màn tạo khung xem mới nên lần nào cũng bị chặn.
+- Mở màn video, bấm một video trong danh sách: trình phát nhận lệnh ngay trong lúc bác chạm (layout effect,
+  `control.load`, `control.playAt`), không đợi vẽ xong, để trình duyệt thấy video phát do bác chạm.
+- Vẫn bị chặn (iPhone với video đầu tiên; Chrome khi mở thẳng đường dẫn, chưa bấm gì): video đứng ở nút ▶ của YouTube,
+  dưới khung hiện lời nhắc "Bác chạm vào nút ▶ ở giữa khung video để xem có tiếng nhé." Chạm chỗ trống nào trong màn
+  video (cả lời nhắc) cũng thử phát có tiếng; chạm dòng video, nút thì để nút đó làm việc của nó.
+- Quay lại một màn video đã xem (màn video khác từng che) thì để sẵn đúng video, đúng giây đang xem, không tự phát lại.
+- Bàn phím, trình đọc màn hình: khung xem đứng trước các màn trong `<main>`, nên phím Tab tới video ngay trước nút quay
+  lại, trước danh sách video.
 
-Đã thử trên bản build, khổ điện thoại 375 px và xoay ngang 915×412. Trình duyệt trong app không chặn tự phát: chạm chủ
-đề "Kinh Từ Bi Sám Hối" ở Trang chủ, mở playlist kênh Pháp Quang - Sen Hồng thì tự phát có tiếng, không hiện nút. Giả lúc
-bị chặn (dừng video rồi gọi `onAutoplayBlocked`): video phát không tiếng, hiện nút; bấm nút thật thì có tiếng, nút mất;
-hết video thì video kế vẫn tự phát, không tiếng, nút còn; không tiếng cũng bị chặn thì hiện lời nhắc, chạm ▶ thì có
-tiếng, lời nhắc mất; bấm bật tiếng mà video dừng thì hiện lời nhắc; mở màn khác đè lên rồi mới báo bị chặn thì không tự
-phát; rời màn video thì không lỗi. Xoay ngang: khung video thấp lại, nút nằm gọn bên dưới.
+Đã thử trên bản build (khổ 375×812 và 1024×700). Trình duyệt trong app không chặn tự phát:
+
+- Chạm chủ đề "Kinh Từ Bi Sám Hối" ở Trang chủ: tự phát có tiếng, khung xem nằm đúng khung video. Quay lại: ẩn, tạm dừng.
+  Mở "Sám Hương Linh", rồi "Kinh Từ Tâm": vẫn đúng một khung xem cũ, video mới tự phát có tiếng; tắt tiếng sẵn trước
+  khi mở thì vẫn phát có tiếng.
+- Playlist kênh "Kinh Nhật Tụng": tự phát có tiếng, hiện 40 video; bấm video thứ ba thì phát video đó.
+- Chủ đề nhiều video ("Khai thị, thuyết giảng"): bấm video thứ tư thì phát video đó; tua tới cuối thì video kế tự phát có
+  tiếng. Khổ 1024×700: khung xem khớp khung video, bo góc 16 px.
+- Giả lúc bị chặn (dừng, tắt tiếng rồi gửi sự kiện `onAutoplayBlocked` giả từ khung xem): hiện lời nhắc; chạm lời nhắc thì
+  phát có tiếng, lời nhắc mất.
+- Phím Tab: khung xem → Quay lại → các video. axe không báo lỗi (màn video, có lời nhắc, Trang chủ).
 
 Còn lại (cần điện thoại thật):
 
-- [ ] iPhone (Safari): mở chủ đề gồm video, video tự phát không tiếng; bấm "Bấm vào đây để bật tiếng" thì có tiếng luôn,
-  hay video dừng (khi đó chạm ▶ trong khung video).
-- [ ] Chrome trên Android: chạm chủ đề để mở thì tự phát có tiếng; mở thẳng đường dẫn `#/video/<mã>` thì phát không
-  tiếng, có nút bật tiếng.
+- [ ] iPhone (Safari): mở chủ đề gồm video lần đầu thì chạm ▶ (xem chạm lời nhắc có phát luôn không); rồi quay lại, mở
+  chủ đề khác: video tự phát có tiếng, không phải chạm nữa. Hết video thì video kế tự phát có tiếng.
+- [ ] Chrome trên Android: chạm chủ đề để mở thì tự phát có tiếng; mở thẳng đường dẫn `#/video/<mã>` thì hiện lời nhắc,
+  chạm vào màn video thì phát có tiếng.
 
 ## Thanh điều hướng sát đáy trên iPhone (mở từ biểu tượng trên màn hình chính)
 
