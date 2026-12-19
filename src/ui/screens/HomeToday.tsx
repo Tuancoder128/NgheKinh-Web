@@ -281,7 +281,7 @@ function ProgressPlay({ fraction, label }: { fraction: number; label: string }) 
   const sweep = Math.min(1, Math.max(0.015, fraction)) * RING_LENGTH;
   return (
     <span class="progress-play" role="img" aria-label={label}>
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+      <svg class="progress-play__ring" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
         <circle cx="28" cy="28" r="20" class="progress-play__fill" />
         <circle cx="28" cy="28" r={RING_RADIUS} class="progress-play__track" />
         <circle

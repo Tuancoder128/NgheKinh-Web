@@ -798,6 +798,19 @@ chữ to hơn thì to theo, nhưng chỉ tới mức mỗi phần vẫn vừa m�
 Đã thử ở khổ 320, 375, 412 và 1024 px, cỡ chữ từ "Nhỏ" tới to nhất: mỗi phần một dòng (cả "Chào buổi chiều", lời chào
 dài nhất; chữ Georgia trên iPhone rộng hơn, đã chừa chỗ), chữ nằm trên vầng sáng, không đè lên tượng. axe không báo lỗi.
 
+## Nút ▶ lệch trong thẻ "Tụng tiếp chỗ đang dở"
+
+Ảnh chụp của người dùng (19/12): ở thẻ "Tụng tiếp chỗ đang dở" (và "Nghe tiếp chỗ đang dở") trên Trang chủ, nút ▶ lệch
+lên góc trên bên trái của vòng tròn tiến độ. Nguyên nhân: luật `.progress-play svg { position: absolute; inset: 0 }`
+(`Home.css`) áp cho mọi svg trong ô, cả nút ▶ (cũng là svg). Chrome mới tình cờ vẫn căn giữa được (căn phần tử
+`absolute` theo `align-items` của ô), Safari hay trình duyệt cũ hơn thì đặt nút ▶ ở góc trên bên trái. Nay chỉ vòng tròn
+(`.progress-play__ring`) nằm đè kín ô, nút ▶ căn giữa theo flex như mọi trình duyệt đều hiểu.
+
+Đã thử trên bản build: tâm nút ▶ trùng tâm vòng tròn ở cỡ chữ "Vừa" và to nhất, vòng tròn nằm giữa hàng; gắn lại luật cũ
+kiểu trình duyệt cũ thì nút ▶ lệch lên như ảnh. Phím Tab tới thẻ, có viền; axe không báo lỗi.
+
+- [ ] iPhone, Android: nút ▶ nằm giữa vòng tròn.
+
 ## Thanh điều hướng sát đáy trên iPhone (mở từ biểu tượng trên màn hình chính)
 
 Ảnh chụp iPhone (19/12): mở Nghe Kinh từ biểu tượng trên màn hình chính, thanh điều hướng nổi cách đáy chừng 59 điểm
