@@ -664,3 +664,36 @@ Còn lại (cần điện thoại thật):
 - [ ] iPhone, mở từ biểu tượng trên màn hình chính: [WebKit bug 225298](https://bugs.webkit.org/show_bug.cgi?id=225298)
   (2021) ghi chỗ đó không có nhận giọng nói; xem còn không.
 - [ ] Chrome trên Android (POCO): như trên.
+
+## Nói để điền chữ trên iPhone (đợt 3): không cắt lượt nghe chưa ra chữ
+
+Người dùng thử trên iPhone (Safari, bản ngày 19/12/2026 07:59): bấm micro thì đứng ở "Đang nghe…", nói gì cũng không ra
+chữ, kể cả họ tên. Đọc lại [WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436) (vẫn chưa sửa, bình luận
+cuối 2026-12-03): cách làm được chỉ chạy khi không bao giờ cắt ngang lượt nghe, và chỉ cần cắt một lần là mọi lượt sau
+đều "điếc" cho tới khi tắt hẳn Safari (tải lại trang không hết). Bản trước vẫn cắt khi lượt nghe chưa ra chữ: 10 giây
+bác chưa nói (hay nói lúc máy còn đang đọc câu hỏi, micro chưa mở), bấm "Dừng nghe", "Bỏ qua", đóng bảng. Các bản cũ hơn
+(đợt 1) thì cắt sau mỗi lượt, nên Safari nào đã thử bản cũ mà chưa tắt hẳn thì vẫn "điếc".
+
+Đổi trong `src/ui/speech.ts`, chỉ trên iPhone, iPad (Chrome trên Android giữ như cũ):
+
+- Lượt chưa ra chữ thì không cắt, không mở lượt khác (mở lượt mới khi lượt cũ còn mở thì Safari tự cắt lượt cũ): để
+  nó mở; lần nghe sau (bấm "Nói lại", điều kế, ô tìm kiếm) nghe tiếp bằng chính lượt đó, không đọc lại câu hỏi.
+- Micro mở 20 giây không ra chữ thì báo: "Máy chưa nghe được tiếng bác. Bác bấm “Nói lại” rồi nói họ tên. Vẫn không được
+  thì bác vuốt tắt hẳn Safari rồi mở lại trang này, hoặc gõ chữ: bàn phím iPhone có nút micro để nói." (nói bằng micro
+  trên bàn phím là của iPhone, không dính lỗi này).
+- Lượt đã ra chữ thì như trước: để tự tắt, quá 5 giây mới cắt. Chờ lượt cũ tự tắt quá 10 giây thì báo như trên, không
+  đứng mãi ở "Máy đang hỏi…".
+- Vì không cắt, chấm cam báo micro của iPhone có thể còn sáng một lúc sau khi đóng bảng; chữ nghe được lúc đó bị bỏ.
+
+Đã thử trên bản build bằng bộ nghe giả kiểu iPhone (giả cả lượt "điếc": micro mở mà không ra chữ, không tắt), khổ
+điện thoại 375 px: nói lần lượt đủ ba điều, mỗi điều đọc câu hỏi trước, không cắt lượt nào; Safari tự tắt lượt im lặng
+thì hỏi lại một lần rồi nhận được; lượt năm sinh "điếc" thì 20 giây sau hiện lời báo trên, không cắt, bấm "Nói lại" thì
+nghe tiếp bằng chính lượt đó rồi sang nơi ở; bấm "Dừng nghe" lúc chưa nói thì không cắt, bấm micro lại thì nghe tiếp
+bằng lượt đó. Kiểu Chrome trên Android vẫn như cũ (lượt 10 giây không ra chữ thì cắt, mở lượt khác).
+
+Còn lại (cần iPhone thật):
+
+- [ ] Vuốt tắt hẳn Safari trước (cho hết "điếc" từ các lần thử trước), mở trang với `?chandoan=giong`, đừng mở bài kinh
+  nào, vào Cài đặt → Người tụng, người khấn → "Nói lần lượt từng điều", nói đủ ba điều. Không được thì chụp nhật ký ở
+  cuối bảng.
+- [ ] Nghe bài kinh trước rồi mới nói (bug 321436 ghi phát, dừng `<audio>` cũng làm "điếc"): xem còn nói được không.

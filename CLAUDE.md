@@ -109,8 +109,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   rồi gọi `registration.update()` trong trang.
 - Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn): `src/ui/speech.ts`. Safari trên iPhone (iOS 27) chỉ nghe
   được lượt đầu, các lượt sau "điếc" (WebKit bug 321436, xem README): trước mỗi lượt đọc câu hỏi bằng `speechSynthesis`
-  (`SpeechWording.prompt`), đọc xong 0,4 giây mới mở micro, và không cắt ngang lượt nghe (`abort`, `stop`) mà để nó tự
-  tắt (quá 5 giây mới cắt). Đừng bỏ hai việc đó; lúc nghe đừng để `navigator.audioSession.type` khác `'auto'` (tiếng
+  (`SpeechWording.prompt`), đọc xong 0,4 giây mới mở micro, và không cắt ngang lượt nghe (`abort`, `stop`, hay mở lượt
+  mới khi lượt cũ còn mở): cắt một lần là mọi lượt sau "điếc" tới khi tắt hẳn Safari. Lượt đã ra chữ để tự tắt (quá 5
+  giây mới cắt); lượt chưa ra chữ thì để mở, lần nghe sau nghe tiếp bằng chính nó. Đừng bỏ những việc đó; lúc nghe đừng
+  để `navigator.audioSession.type` khác `'auto'` (tiếng
   chuông đặt `'playback'`, `prepareAudio()` trả lại). Chẩn đoán: mở trang với `?chandoan=giong` thì bảng nói hiện nhật
   ký nghe.
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong

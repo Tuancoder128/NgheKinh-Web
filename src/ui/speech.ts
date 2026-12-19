@@ -9,9 +9,12 @@
 // - Một lượt mở micro mà STUCK_AFTER_MS không ra chữ nào thì mở lượt khác.
 // - iPhone, iPad: Safari (iOS 27) chỉ nghe được lượt đầu, các lượt sau "điếc": không ra chữ, không báo lỗi, chỉ đóng hẳn
 //   Safari mới hết (WebKit bug 321436, chưa sửa). Cách người ta thử thấy được: trước mỗi lượt nghe, đọc một câu ngắn
-//   bằng giọng máy, đọc xong chừng 0,4 giây mới mở micro; và không cắt ngang lượt nghe (stop, abort) mà để nó tự tắt.
-//   Nên trên iPhone, máy đọc to câu hỏi ("Bác nói năm sinh của bác.") rồi mới nghe; lượt nghe cũ được để tự tắt (quá
-//   RETIRE_GRACE_MS mới cắt) rồi mới mở lượt mới.
+//   bằng giọng máy, đọc xong chừng 0,4 giây mới mở micro; và không bao giờ cắt ngang lượt nghe (stop, abort, hay mở lượt
+//   mới khi lượt cũ còn mở, Safari tự cắt lượt cũ): cắt một lần là mọi lượt sau "điếc". Nên trên iPhone, máy đọc to câu
+//   hỏi ("Bác nói năm sinh của bác.") rồi mới nghe. Lượt đã ra chữ thì để tự tắt (quá RETIRE_GRACE_MS mới cắt) rồi mới
+//   mở lượt mới. Lượt chưa ra chữ (bác chưa nói, bấm dừng, đóng bảng) thì không cắt, không mở lượt khác: để nó mở, lần
+//   nghe sau nghe tiếp bằng chính lượt đó; chờ WAIT_FOR_SPEECH_MS không ra chữ thì báo (kèm cách tắt hẳn Safari, nói
+//   bằng micro trên bàn phím).
 // - Trước khi nghe: trả âm thanh của trang về mặc định (tiếng chuông đặt "chỉ phát" để kêu cả khi gạt im lặng, mà như
 //   thế iPhone không thu được micro), và tạm dừng bài đang phát cho micro khỏi nghe lẫn tiếng kinh.
 //
@@ -99,9 +102,12 @@ const SEARCH_WORDING: SpeechWording = {
 
 /** Bác đã nói mà chừng này không có chữ mới thì coi như nói xong (có trình duyệt không bao giờ báo xong câu). */
 const QUIET_AFTER_SPEECH_MS = 2_500;
-/** Chờ bác bắt đầu nói tối đa chừng này, tính từ lúc bấm micro; trong lúc chờ, micro tự tắt thì mở lượt khác. */
+/**
+ * Chờ bác bắt đầu nói tối đa chừng này, tính từ lúc bấm micro; trong lúc chờ, micro tự tắt thì mở lượt khác. iPhone:
+ * một lượt mở micro mà chừng này không ra chữ thì báo (không mở lượt khác).
+ */
 const WAIT_FOR_SPEECH_MS = 20_000;
-/** Một lượt mở micro mà chừng này không ra chữ nào: thôi lượt đó, mở lượt khác (iPhone: micro "điếc"). */
+/** Chrome: một lượt mở micro mà chừng này không ra chữ nào thì thôi lượt đó, mở lượt khác. */
 const STUCK_AFTER_MS = 10_000;
 /** Chrome: thôi lượt cũ rồi chờ chừng này mới mở lượt mới, cho bộ nghe kịp nhả micro. */
 const REOPEN_DELAY_MS = 300;
@@ -111,8 +117,10 @@ const MAX_ATTEMPTS = 8;
 const MAX_ATTEMPTS_IPHONE = 2;
 /** iPhone: đọc xong câu hỏi chừng này mới mở micro (người ta đo thấy 0,4 giây là được). */
 const AFTER_PROMPT_MS = 400;
-/** iPhone: lượt nghe đã thôi mà chừng này chưa tự tắt thì mới cắt (cắt ngang làm các lượt sau "điếc"). */
+/** iPhone: lượt nghe đã ra chữ, đã thôi mà chừng này chưa tự tắt thì mới cắt (cắt ngang làm các lượt sau "điếc"). */
 const RETIRE_GRACE_MS = 5_000;
+/** iPhone: chờ lượt cũ tự tắt quá chừng này thì thôi, báo không nghe được (khỏi đứng mãi ở "Máy đang hỏi…"). */
+const WAIT_PREVIOUS_MAX_MS = 10_000;
 /** Đọc câu hỏi quá chừng này (cộng 120 ms mỗi chữ cái) mà chưa báo đọc xong thì thôi chờ, mở micro luôn. */
 const PROMPT_TIMEOUT_MS = 4_000;
 /** Nhật ký chẩn đoán giữ chừng này dòng cuối. */
@@ -209,8 +217,9 @@ function newSession(recognition: Recognition): Session {
 }
 
 /**
- * Thôi nhận chữ của một lượt nghe. Chrome: tắt micro ngay. iPhone: cắt ngang làm các lượt sau "điếc", nên để lượt này
- * tự tắt (thường ngay khi bác ngưng nói), quá RETIRE_GRACE_MS mới cắt.
+ * Thôi nhận chữ của một lượt nghe. Chrome: tắt micro ngay. iPhone: cắt ngang làm các lượt sau "điếc". Lượt đã ra chữ thì
+ * để tự tắt (thường ngay khi bác ngưng nói), quá RETIRE_GRACE_MS mới cắt. Lượt chưa ra chữ thì để mở, không cắt: lần
+ * nghe sau nghe tiếp bằng chính lượt đó (begin).
  */
 function retire(session: Session): void {
   const recognition = session.recognition;
@@ -245,7 +254,8 @@ function retire(session: Session): void {
     window.clearTimeout(session.cutTimer);
     session.markEnded();
   };
-  session.cutTimer = window.setTimeout(cut, RETIRE_GRACE_MS);
+  if (session.heardAnything) session.cutTimer = window.setTimeout(cut, RETIRE_GRACE_MS);
+  else note(`#${session.id} để mở (chưa ra chữ)`);
 }
 
 /** Câu đang đọc: giữ lại, kẻo trình duyệt dọn mất thì không báo đọc xong. */
@@ -373,6 +383,17 @@ export function listen(callbacks: SpeechCallbacks, wording: SpeechWording = SEAR
     release();
     begin();
   };
+  // Lượt nghe mở mà lâu không ra chữ. Chrome: thôi lượt đó, mở lượt khác. iPhone: không mở lượt khác (phải cắt lượt cũ,
+  // mà cắt thì các lượt sau "điếc"): chờ tới WAIT_FOR_SPEECH_MS rồi báo; lượt đó để mở cho lần bấm "Nói lại".
+  const armStuck = (id: number) => {
+    window.clearTimeout(stuckTimer);
+    const after = iphone ? WAIT_FOR_SPEECH_MS : STUCK_AFTER_MS;
+    stuckTimer = window.setTimeout(() => {
+      note(`#${id} ${after / 1000} giây chưa ra chữ`);
+      if (iphone) fail('iphone-silent');
+      else reopenOrEnd('no-speech');
+    }, after);
+  };
   // Nhận chữ, lỗi, lúc tắt của lượt nghe [current] cho lần nghe này.
   const watch = (current: Session) => {
     const recognition = current.recognition;
@@ -400,7 +421,7 @@ export function listen(callbacks: SpeechCallbacks, wording: SpeechWording = SEAR
       }
       callbacks.onPartial(heard);
       if (heard.trim()) quietTimer = window.setTimeout(() => finish(heard), QUIET_AFTER_SPEECH_MS);
-      else stuckTimer = window.setTimeout(() => reopenOrEnd('no-speech'), STUCK_AFTER_MS);
+      else armStuck(id);
     };
     recognition.onerror = (event) => {
       note(`#${id} lỗi: ${event.error}`);
@@ -428,10 +449,7 @@ export function listen(callbacks: SpeechCallbacks, wording: SpeechWording = SEAR
     };
     session = current;
     active = current;
-    stuckTimer = window.setTimeout(() => {
-      note(`#${id} ${STUCK_AFTER_MS / 1000} giây chưa ra chữ`);
-      reopenOrEnd('no-speech');
-    }, STUCK_AFTER_MS);
+    armStuck(id);
   };
   const open = () => {
     if (done) return;
@@ -487,7 +505,14 @@ export function listen(callbacks: SpeechCallbacks, wording: SpeechWording = SEAR
       ask();
     } else {
       note(`chờ #${previous.id} tự tắt`);
-      void previous.whenEnded.then(ask);
+      openTimer = window.setTimeout(() => {
+        note(`#${previous.id} ${WAIT_PREVIOUS_MAX_MS / 1000} giây chưa tắt`);
+        if (stillWanted()) fail('iphone-silent');
+      }, WAIT_PREVIOUS_MAX_MS);
+      void previous.whenEnded.then(() => {
+        window.clearTimeout(openTimer);
+        ask();
+      });
     }
   };
 
@@ -529,6 +554,12 @@ function errorMessage(error: string, { say, instead, feature }: SpeechWording): 
       return `Trình duyệt chưa được phép dùng micro. Bác cho phép dùng micro rồi bấm “Nói lại”, hoặc ${instead} nhé.`;
     case 'network':
       return `${feature} cần có mạng. Bác bật Wi-Fi hoặc 4G rồi bấm “Nói lại”, hoặc ${instead} nhé.`;
+    case 'iphone-silent':
+      // iPhone: micro mở mà không ra chữ; có thể Safari đã "điếc" (WebKit bug 321436), chỉ tắt hẳn Safari mới hết.
+      return (
+        `Máy chưa nghe được tiếng bác. Bác bấm “Nói lại” rồi ${say}. Vẫn không được thì bác vuốt tắt hẳn Safari rồi mở ` +
+        `lại trang này, hoặc ${instead}: bàn phím iPhone có nút micro để nói.`
+      );
     default:
       return `Chưa nghe được. Bác bấm “Nói lại”, hoặc ${instead} nhé.`;
   }
