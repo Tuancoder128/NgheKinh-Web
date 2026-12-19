@@ -2,7 +2,7 @@ import { effect, signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { isOnline } from '../../data/network';
 import * as audio from '../../player/engine';
-import { loadYouTubeApi, PLAYER_STATE, YOUTUBE_HOST, type PlaylistOptions, type YouTubePlayer } from '../../player/youtube';
+import { loadYouTubeApi, PLAYER_STATE, YOUTUBE_HOST, type YouTubePlayer } from '../../player/youtube';
 import { useLatest } from '../hooks';
 import { Icon } from '../Icon';
 import { Spinner } from './Spinner';
@@ -26,14 +26,18 @@ export interface EmbedControl {
   playAt(index: number): void;
   /** Playlist tự chọn: phát video [videoId]. */
   load(videoId: string): void;
+  /** Playlist trên YouTube: lấy lại danh sách video khi lâu quá chưa có. */
+  retryPlaylist(): void;
 }
 
 interface EmbedCallbacks {
   onVideoStarted: (video: StartedVideo) => void;
   onEnded?: () => void;
   onPlayingChange?: (playing: boolean) => void;
-  /** Playlist trên YouTube: trình phát đã biết mã các video (tối đa 200 video đầu); [] khi playlist không có video. */
+  /** Playlist trên YouTube: mã các video (tối đa 200 video đầu); báo mỗi lần màn video nạp playlist vào trình phát. */
   onPlaylist?: (videoIds: readonly string[]) => void;
+  /** Playlist trên YouTube: đã lâu (PLAYLIST_SLOW_MS) mà chưa lấy được danh sách video. */
+  onPlaylistSlow?: () => void;
   /** Playlist trên YouTube: video đang mở là video thứ [index] (tính từ 0). */
   onPlaylistIndex?: (index: number) => void;
 }
@@ -64,11 +68,20 @@ interface VideoRequest {
   resume: { index: number; seconds: number } | null;
   /** Video đã báo onVideoStarted: không báo lặp. */
   reported: string | null;
-  playlistKnown: boolean;
 }
 
-/** Trình phát chưa cho biết các video của playlist thì hỏi lại mỗi nửa giây, chừng này lần (10 giây) rồi coi như rỗng. */
-const PLAYLIST_TRIES = 20;
+/** Một lần lấy danh sách video của playlist (fetchPlaylist). */
+interface PlaylistFetch {
+  readonly request: VideoRequest;
+  /** Trình phát ẩn dựng kèm playlist; null khi trình phát của YouTube chưa tải xong. */
+  player: YouTubePlayer | null;
+  timer: number;
+}
+
+/** Lấy danh sách video của playlist chừng này lâu chưa xong thì báo màn video (hiện nút "Thử lại"), vẫn chờ tiếp. */
+const PLAYLIST_SLOW_MS = 15_000;
+/** Giữ danh sách video đã lấy chừng này lâu (playlist có thể thêm video mới): mở lại playlist trong lúc đó thì phát ngay. */
+const PLAYLIST_CACHE_MS = 6 * 60 * 60_000;
 
 /** Chừng này lâu không mở màn video nào thì bỏ trình phát cho nhẹ máy; lần sau mở video thì tạo lại. */
 const IDLE_DESTROY_MS = 30 * 60_000;
@@ -87,16 +100,24 @@ const attempt = signal(0);
 /** Trình duyệt chưa cho tự phát có tiếng: nhờ bác chạm nút ▶ trong khung video. */
 const needsTap = signal(false);
 
+/** Mã các video (tối đa 200 video đầu) của từng playlist trên YouTube đã lấy được, và lúc lấy. */
+const playlistVideos = new Map<string, { readonly ids: readonly string[]; readonly at: number }>();
+/** Màn video đang chờ lấy danh sách video của playlist: khung video hiện vòng xoay. */
+const fetchingList = signal<VideoRequest | null>(null);
+
 let player: YouTubePlayer | null = null;
 /** Đếm số lần tạo trình phát: trình phát cũ (đã bỏ) báo về thì không nghe. */
 let generation = 0;
 let creating = false;
 /** Màn video có video đang nạp trong trình phát. */
 let loaded: VideoRequest | null = null;
-let playlistTimer = 0;
+/** Lần lấy danh sách video đang chạy; mỗi lúc chỉ một. */
+let fetcher: PlaylistFetch | null = null;
 let tapArmed = false;
 /** Chỗ đặt khung xem của YouTube (trong VideoHost). */
 let hostElement: HTMLElement | null = null;
+/** Chỗ đặt trình phát ẩn lấy danh sách video (trong VideoHost, dưới khung xem). */
+let fetchElement: HTMLElement | null = null;
 
 function readyPlayer(): YouTubePlayer | null {
   return playerReady.peek() ? player : null;
@@ -122,6 +143,7 @@ function showRequest(request: VideoRequest): void {
 
 /** Màn video [request] bị che hay đóng: nhớ chỗ đang xem rồi tạm dừng (theo quy định của YouTube, không phát nền). */
 function hideRequest(request: VideoRequest): void {
+  if (fetcher?.request === request) cancelFetch();
   const target = readyPlayer();
   if (target && loaded === request) {
     const index = request.playlistId ? target.getPlaylistIndex() : 0;
@@ -133,9 +155,18 @@ function hideRequest(request: VideoRequest): void {
 
 /** Nạp video của màn [request] vào trình phát: lần đầu thì tự phát; quay lại màn đó thì để sẵn đúng chỗ đang xem. */
 function present(target: YouTubePlayer, request: VideoRequest): void {
-  window.clearInterval(playlistTimer);
-  loaded = request;
   needsTap.value = false;
+  if (fetcher && fetcher.request !== request) cancelFetch();
+  const ids = request.playlistId ? cachedVideos(request.playlistId) : null;
+  if (request.playlistId && !ids) {
+    // Chưa biết các video của playlist này: tạm dừng video của màn trước, lấy danh sách (fetchPlaylist), có rồi thì
+    // present() lại.
+    loaded = null;
+    target.pauseVideo();
+    if (!fetcher) fetchPlaylist(request);
+    return;
+  }
+  loaded = request;
   request.reported = null;
   const again = request.shown;
   const resume = request.resume;
@@ -143,16 +174,12 @@ function present(target: YouTubePlayer, request: VideoRequest): void {
   request.resume = null;
   // Có lúc trình phát bị tắt tiếng (YouTube nhớ cả sang lần mở sau): luôn bật tiếng trước khi phát.
   target.unMute();
-  if (request.playlistId) {
-    const options: PlaylistOptions = {
-      list: request.playlistId,
-      listType: 'playlist',
-      index: resume?.index ?? 0,
-      startSeconds: resume?.seconds ?? 0,
-    };
-    if (again) target.cuePlaylist(options);
-    else target.loadPlaylist(options);
-    if (!request.playlistKnown) pollPlaylist(target, request);
+  if (ids) {
+    request.callbacks.current.onPlaylist?.(ids.slice());
+    // Nạp danh sách mã video, không nạp theo mã playlist (xem fetchPlaylist).
+    const index = Math.min(resume?.index ?? 0, ids.length - 1);
+    if (again) target.cuePlaylist(ids.slice(), index, resume?.seconds ?? 0);
+    else target.loadPlaylist(ids.slice(), index);
   } else if (request.videoId) {
     request.loadedVideo = request.videoId;
     if (again) target.cueVideoById(request.videoId, resume?.seconds ?? 0);
@@ -180,29 +207,84 @@ function controlFor(request: VideoRequest): EmbedControl {
       request.videoId = videoId;
       switchVideo(request);
     },
+    retryPlaylist: () => {
+      if (request.playlistId && shownRequest.peek() === request) fetchPlaylist(request);
+    },
   };
 }
 
-/** Playlist: báo mã các video khi trình phát biết (thường ngay khi nạp xong); [giveUp] thì báo cả khi chưa có video. */
-function reportPlaylist(target: YouTubePlayer, request: VideoRequest, giveUp: boolean): boolean {
-  if (!request.playlistId || request.playlistKnown) return true;
-  const ids = target.getPlaylist();
-  if (ids?.length || giveUp) {
-    request.playlistKnown = true;
-    request.callbacks.current.onPlaylist?.(ids ?? []);
-  }
-  return request.playlistKnown;
+/** Mã các video đã lấy được của playlist [listId]; null khi chưa lấy, hay đã lâu (playlist có thể thêm video mới). */
+function cachedVideos(listId: string): readonly string[] | null {
+  const entry = playlistVideos.get(listId);
+  return entry && Date.now() - entry.at < PLAYLIST_CACHE_MS ? entry.ids : null;
 }
 
-function pollPlaylist(target: YouTubePlayer, request: VideoRequest): void {
-  if (reportPlaylist(target, request, false)) return;
-  let tries = 0;
-  playlistTimer = window.setInterval(() => {
-    tries += 1;
-    if (loaded !== request || reportPlaylist(target, request, tries >= PLAYLIST_TRIES)) {
-      window.clearInterval(playlistTimer);
+/**
+ * Lấy mã các video của playlist trên YouTube cho màn [request]: dựng một trình phát ẩn kèm playlist ấy (dưới khung xem,
+ * không thấy, không chạm được), hỏi danh sách tới khi có, rồi bỏ trình phát ẩn và nạp danh sách mã video vào trình phát
+ * chung. Không nạp theo mã playlist vào trình phát chung: nạp playlist khác vào trình phát đang có thì YouTube phát và
+ * báo nhầm danh sách video của lần nạp trước (thử ngày 19/12/2026); trình phát mới dựng thì luôn đúng, chừng nửa giây.
+ * Lâu quá chưa có thì báo màn video (nút "Thử lại") nhưng vẫn chờ tiếp.
+ */
+function fetchPlaylist(request: VideoRequest): void {
+  const listId = request.playlistId;
+  const box = fetchElement;
+  if (!listId || !box) return;
+  cancelFetch();
+  const job: PlaylistFetch = { request, player: null, timer: 0 };
+  fetcher = job;
+  fetchingList.value = request;
+  // Trình phát của YouTube thay thẻ này bằng khung xem ẩn.
+  const target = document.createElement('div');
+  box.append(target);
+  loadYouTubeApi()
+    .then((api) => {
+      if (fetcher !== job) return;
+      job.player = new api.Player(target, {
+        host: YOUTUBE_HOST,
+        playerVars: { listType: 'playlist', list: listId, rel: 0, playsinline: 1, hl: 'vi', origin: location.origin },
+      });
+    })
+    .catch(() => {
+      // Chưa tải được trình phát của YouTube (mạng yếu): lâu quá thì báo, bác bấm "Thử lại".
+    });
+  const since = Date.now();
+  let warned = false;
+  job.timer = window.setInterval(() => {
+    if (fetcher !== job) return;
+    let ids: string[] | null = null;
+    try {
+      ids = job.player?.getPlaylist?.() ?? null;
+    } catch {
+      // Trình phát ẩn chưa sẵn sàng.
     }
-  }, 500);
+    if (ids?.length) {
+      playlistVideos.set(listId, { ids: ids.slice(), at: Date.now() });
+      cancelFetch();
+      const main = readyPlayer();
+      if (main && shownRequest.peek() === request) present(main, request);
+      return;
+    }
+    if (!warned && Date.now() - since >= PLAYLIST_SLOW_MS) {
+      warned = true;
+      request.callbacks.current.onPlaylistSlow?.();
+    }
+  }, 250);
+}
+
+/** Thôi lấy danh sách video: bỏ trình phát ẩn. */
+function cancelFetch(): void {
+  const job = fetcher;
+  if (!job) return;
+  fetcher = null;
+  window.clearInterval(job.timer);
+  try {
+    job.player?.destroy();
+  } catch {
+    // Khung xem ẩn đã hỏng: bỏ luôn.
+  }
+  fetchElement?.replaceChildren();
+  if (fetchingList.peek() === job.request) fetchingList.value = null;
 }
 
 function onStateChange(event: { target: YouTubePlayer; data: number }): void {
@@ -216,7 +298,7 @@ function onStateChange(event: { target: YouTubePlayer; data: number }): void {
   }
   const callbacks = request.callbacks.current;
   if (request.playlistId) {
-    reportPlaylist(event.target, request, false);
+    // Vị trí của video đang mở trong danh sách mã video của playlist.
     const index = event.target.getPlaylistIndex();
     if (index >= 0) callbacks.onPlaylistIndex?.(index);
   }
@@ -320,7 +402,7 @@ function createPlayer(): void {
 }
 
 function destroyPlayer(): void {
-  window.clearInterval(playlistTimer);
+  cancelFetch();
   generation += 1;
   try {
     player?.destroy();
@@ -361,7 +443,6 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, ...callback
     shown: false,
     resume: null,
     reported: null,
-    playlistKnown: false,
   };
   const self = request.current;
   if (control) control.current = controlFor(self);
@@ -391,12 +472,13 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, ...callback
   }, [videoId]);
 
   const showing = shownRequest.value === self;
+  const fetching = fetchingList.value === self;
   const failed = loadFailed.value;
   const online = isOnline.value;
   return (
     <>
       <div class="video-player" ref={slot}>
-        {showing && !failed && !playerReady.value && (
+        {showing && !failed && (!playerReady.value || fetching) && (
           <div class="video-player__loading">
             <Spinner size={44} stroke={4} color="#fff" />
           </div>
@@ -437,16 +519,20 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, ...callback
 export function VideoHost() {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const fetchBox = useRef<HTMLDivElement>(null);
   const request = shownRequest.value;
+  const fetching = request != null && fetchingList.value === request;
   const failed = loadFailed.value;
   const tries = attempt.value;
   const online = isOnline.value;
 
   useLayoutEffect(() => {
     hostElement = host.current;
+    fetchElement = fetchBox.current;
     return () => {
       destroyPlayer();
       hostElement = null;
+      fetchElement = null;
     };
   }, []);
 
@@ -484,6 +570,8 @@ export function VideoHost() {
       const timer = window.setTimeout(destroyPlayer, IDLE_DESTROY_MS);
       return () => window.clearTimeout(timer);
     }
+    // Playlist của kênh chưa biết các video: lấy danh sách ngay, cùng lúc với dựng trình phát chung.
+    if (request.playlistId && !cachedVideos(request.playlistId) && fetcher?.request !== request) fetchPlaylist(request);
     const target = readyPlayer();
     if (target) {
       if (loaded !== request) present(target, request);
@@ -508,15 +596,26 @@ export function VideoHost() {
     };
   }, []);
 
-  // Có mạng lại thì tự thử lại.
+  // Có mạng lại thì tự thử lại: nạp trình phát, lấy danh sách video đang chờ.
   useEffect(() => {
-    if (online && loadFailed.peek()) retryVideo();
+    if (!online) return;
+    if (loadFailed.peek()) retryVideo();
+    const waiting = fetcher?.request;
+    if (waiting && shownRequest.peek() === waiting) fetchPlaylist(waiting);
   }, [online]);
 
   // Chưa có khung xem thì trình phát trong suốt: thấy vòng xoay trong khung video của màn bên dưới.
   const visible = request != null && !failed;
   return (
-    <div ref={frame} class="video-host" data-hidden={visible ? undefined : ''} inert={!visible}>
+    <div
+      ref={frame}
+      class="video-host"
+      data-hidden={visible ? undefined : ''}
+      data-fetching={fetching ? '' : undefined}
+      inert={!visible || fetching}
+    >
+      {/* Trình phát ẩn lấy danh sách video của playlist (fetchPlaylist): nằm dưới khung xem. */}
+      <div ref={fetchBox} class="video-player__fetch" aria-hidden="true" inert />
       <div ref={host} class="video-player__host" />
     </div>
   );

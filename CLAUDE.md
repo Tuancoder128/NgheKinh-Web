@@ -88,7 +88,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   khung giữ chỗ `.video-player` của màn video: đừng tạo trình phát riêng cho từng màn (Safari trên iPhone chỉ cho khung
   xem đã được chạm ▶ tự phát có tiếng). Trình duyệt chặn (sự kiện `onAutoplayBlocked`) thì nhắc chạm ▶. Trình duyệt
   trong app (Electron) không chặn tự phát: thử bằng cách dừng video rồi gửi sự kiện `onAutoplayBlocked` giả (`MessageEvent`
-  có `source` là khung xem của YouTube).
+  có `source` là khung xem của YouTube). Playlist của kênh: đừng nạp theo mã playlist vào trình phát chung (YouTube phát
+  và báo nhầm danh sách của lần nạp trước); lấy mã các video bằng trình phát ẩn dựng mới (`fetchPlaylist`) rồi nạp danh
+  sách mã video.
 - Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng gửi
   (`ShareSheet.tsx`): Facebook (`sharer.php`), bảng chia sẻ của điện thoại, tin nhắn (`sms:`), chép đường dẫn. Đường
   dẫn gửi đi là trang xem trước của bài (`s/nghe/<mã>.html`, `s/tung-kinh/<mã>.html`, `s/van-khan/<mã>.html`), tạo

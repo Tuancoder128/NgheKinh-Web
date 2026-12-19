@@ -741,6 +741,63 @@ Còn lại (cần điện thoại thật):
 - [ ] Chrome trên Android: chạm chủ đề để mở thì tự phát có tiếng; mở thẳng đường dẫn `#/video/<mã>` thì hiện lời nhắc,
   chạm vào màn video thì phát có tiếng.
 
+## Danh sách video của playlist kênh lúc hiện lúc không
+
+Người dùng báo (19/12): ở "Pháp Quang - Sen Hồng", danh sách video lúc tải được, lúc không, dù Wi-Fi vẫn khoẻ; danh sách
+bài pháp của các Đức Pháp chủ cũng vậy.
+
+Nguyên nhân (thử trên trang thật và bản build):
+
+- Từ lần dùng chung một trình phát (77e4532), mở playlist kế tiếp thì trang nạp playlist mới vào khung xem đang có
+  (`loadPlaylist` theo mã playlist). YouTube làm sai việc này: phát và báo danh sách video của lần nạp trước, dù báo mã
+  playlist mới. Mở "Kinh Nhật Tụng" rồi "Tứ Diệu Đế" thì "Tứ Diệu Đế" hiện 40 video của "Kinh Nhật Tụng"; mở tiếp "Nhân
+  Quả" thì hiện 15 video của "Tứ Diệu Đế". Trình phát mới dựng kèm playlist thì luôn đúng.
+- Trước đó nữa: 10 giây mà trình phát chưa cho biết danh sách (mạng chậm lúc đầu) thì trang ghi "Playlist này chưa có
+  video." và không hỏi lại.
+- Hỏi tên từng video (oEmbed) không được thì không hỏi lại: dòng chỉ ghi "Video thứ 3".
+
+Đã sửa (`src/ui/components/YouTubeEmbed.tsx`, `src/ui/screens/VideoScreen.tsx`):
+
+- Lấy danh sách video của playlist bằng một trình phát ẩn dựng mới kèm playlist ấy (nằm dưới khung xem, không thấy,
+  không chạm được, phím Tab không tới); có danh sách (chừng nửa giây) là bỏ. Trình phát chung nạp danh sách mã video
+  (`loadPlaylist(['…', '…'])`), không nạp theo mã playlist, nên luôn đúng; vẫn là khung xem cũ nên trên iPhone đã chạm ▶
+  một lần thì các playlist sau vẫn tự phát có tiếng. Danh sách đã lấy giữ 6 tiếng: mở lại playlist thì hiện ngay.
+- Trong lúc lấy: khung video có vòng xoay, cuối danh sách ghi "Đang tải danh sách video…" có vòng xoay. Quá 15 giây chưa
+  có thì ghi "Chưa tải được danh sách video. Bác bấm "Thử lại" nhé." kèm nút "Thử lại" (vẫn chờ tiếp, danh sách về muộn
+  vẫn hiện); bấm thì lấy lại bằng trình phát ẩn mới, chỗ đang chọn chuyển về tên playlist. Mất mạng rồi có mạng lại thì
+  tự lấy lại. Bỏ dòng "Playlist này chưa có video."
+- Hỏi tên video không được thì hỏi lại hai lần nữa, sau 3 giây rồi 6 giây.
+
+Đã thử trên bản build (khổ 375×812, 1024×700):
+
+- Mở lần lượt "Kinh Nhật Tụng", "Tứ Diệu Đế", "Nhân Quả", lại "Kinh Nhật Tụng", rồi một playlist của Đức Pháp chủ Thích
+  Trí Quảng: lần nào cũng đúng danh sách (40, 15, 50, 40, 73 video, đúng video đầu như trình phát mới dựng), video đầu tự
+  phát có tiếng, vẫn một khung xem. Danh sách hiện sau chừng nửa giây; mở lại playlist đã mở thì hiện ngay.
+- Bấm video thứ ba, mở playlist khác đè lên rồi quay lại: để sẵn đúng video thứ ba, đúng giây đang xem. Hết video thì
+  tự sang video kế, có tiếng, dòng "đang phát" chuyển theo.
+- Chủ đề nhiều video ("Khai thị, thuyết giảng") xen với playlist kênh: vẫn như cũ, quay lại thì để sẵn đúng chỗ.
+- Giả trình phát ẩn không trả danh sách: 15 giây thì hiện nút "Thử lại"; bấm (cả bằng phím Enter) thì danh sách hiện, chỗ
+  đang chọn ở tên playlist.
+- Giả hỏi tên video hỏng: các dòng ghi "Video thứ …", 3 giây sau có tên.
+- Phím Tab: khung xem → Quay lại → Mở trên YouTube → các video. axe không báo lỗi (đang tải, nút "Thử lại", có danh
+  sách).
+
+Còn lại (cần điện thoại thật):
+
+- [ ] Android, iPhone: mở liên tiếp vài playlist của "Pháp Quang - Sen Hồng" và của các Đức Pháp chủ, xem danh sách hiện
+  đúng, không phải chờ.
+- [ ] iPhone: đã chạm ▶ ở playlist đầu thì playlist sau tự phát có tiếng.
+
+## Lời chào ở Trang chủ chữ to hơn
+
+Người dùng báo (19/12) chữ phần ngày, lời chào ("Chào buổi tối") và câu "Nghe kinh mỗi ngày, tâm thêm an lạc" bé quá.
+Nay ở cỡ chữ "Vừa": ngày 14 → 18 px, lời chào 28 → 36 px, câu nhắc 14 → 18 px (`HomeScreen.tsx`, `Home.css`). Chọn
+chữ to hơn thì to theo, nhưng chỉ tới mức mỗi phần vẫn vừa một dòng và không đè lên tượng Phật: ngày, câu nhắc tối đa
+20 px, lời chào tối đa 42 px; màn hình hẹp (320 px) thì nhỏ lại cho vừa, vẫn to hơn trước. Khung ảnh cao thêm theo cỡ chữ.
+
+Đã thử ở khổ 320, 375, 412 và 1024 px, cỡ chữ từ "Nhỏ" tới to nhất: mỗi phần một dòng (cả "Chào buổi chiều", lời chào
+dài nhất; chữ Georgia trên iPhone rộng hơn, đã chừa chỗ), chữ nằm trên vầng sáng, không đè lên tượng. axe không báo lỗi.
+
 ## Thanh điều hướng sát đáy trên iPhone (mở từ biểu tượng trên màn hình chính)
 
 Ảnh chụp iPhone (19/12): mở Nghe Kinh từ biểu tượng trên màn hình chính, thanh điều hướng nổi cách đáy chừng 59 điểm

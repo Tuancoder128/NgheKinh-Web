@@ -165,9 +165,9 @@ function HomeHero() {
       />
       <div class="home-hero__shade" />
       <div class="home-hero__text">
-        <p class="t-label-large home-hero__date">{todayLabel(today(now))}</p>
-        <h1 class="t-headline-medium home-hero__greeting">{greeting(now)}</h1>
-        <p class="t-body-medium home-hero__tagline">Nghe kinh mỗi ngày, tâm thêm an lạc</p>
+        <p class="t-title-medium home-hero__date">{todayLabel(today(now))}</p>
+        <h1 class="t-display-small home-hero__greeting">{greeting(now)}</h1>
+        <p class="t-body-large home-hero__tagline">Nghe kinh mỗi ngày, tâm thêm an lạc</p>
       </div>
     </div>
   );

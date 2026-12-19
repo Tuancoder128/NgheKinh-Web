@@ -7,6 +7,7 @@ import { isOnline } from '../../data/network';
 import { addRecentVideo, recentVideos, videoIdOfRecent } from '../../data/userData';
 import { fetchVideoInfo, MAX_EMBED_PLAYLIST, youTubePlaylistUrl, type VideoInfo } from '../../player/youtube';
 import { EmptyState } from '../components/Rows';
+import { Spinner } from '../components/Spinner';
 import { VideoRow } from '../components/VideoRow';
 import { YouTubeEmbed, type EmbedControl, type StartedVideo } from '../components/YouTubeEmbed';
 import { Icon } from '../Icon';
@@ -141,6 +142,8 @@ function CuratedVideos({ found, active }: { found: FoundVideos; active: boolean 
 function ChannelPlaylist({ found, active }: { found: FoundVideos; active: boolean }) {
   const { ownerName, playlist } = found;
   const [videoIds, setVideoIds] = useState<readonly string[] | null>(null);
+  // Lâu quá chưa lấy được danh sách video: hiện nút "Thử lại" (danh sách về muộn vẫn hiện).
+  const [slow, setSlow] = useState(false);
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
   const control = useRef<EmbedControl | null>(null);
@@ -163,7 +166,11 @@ function ChannelPlaylist({ found, active }: { found: FoundVideos; active: boolea
           active={active}
           control={control}
           onVideoStarted={onStarted}
-          onPlaylist={setVideoIds}
+          onPlaylist={(ids) => {
+            setVideoIds(ids);
+            setSlow(false);
+          }}
+          onPlaylistSlow={() => setSlow(true)}
           onPlaylistIndex={setCurrent}
           onPlayingChange={setPlaying}
         />
@@ -193,7 +200,17 @@ function ChannelPlaylist({ found, active }: { found: FoundVideos; active: boolea
             onClick={() => (i === current ? control.current?.play() : control.current?.playAt(i))}
           />
         ))}
-        <ListNote videoIds={videoIds} cut={cut} />
+        <ListNote
+          videoIds={videoIds}
+          cut={cut}
+          slow={slow}
+          onRetry={() => {
+            setSlow(false);
+            control.current?.retryPlaylist();
+            // Nút "Thử lại" biến mất: đưa chỗ đang chọn (bàn phím, trình đọc màn hình) về tên playlist, không rơi về đầu trang.
+            list.current?.querySelector<HTMLElement>('.video-screen__title')?.focus({ preventScroll: true });
+          }}
+        />
       </div>
     </div>
   );
@@ -229,10 +246,15 @@ function ChannelVideoRow({
   );
 }
 
+/** Hỏi tên video không được (mạng chập chờn, YouTube trả lời chậm) thì hỏi lại chừng này lần nữa, cách nhau lâu dần. */
+const TITLE_RETRIES = 2;
+const TITLE_RETRY_MS = 3_000;
+
 /** Tên video [videoId], hỏi YouTube khi dòng [row] sắp cuộn tới trong khung [scroller]; null khi chưa biết. */
 function useVideoInfo(videoId: string, row: RefObject<Element>, scroller: RefObject<Element>): VideoInfo | null {
   const [info, setInfo] = useState<VideoInfo | null>(null);
   const [near, setNear] = useState(false);
+  const [tries, setTries] = useState(0);
   const online = isOnline.value;
   useEffect(() => {
     const element = row.current;
@@ -246,29 +268,64 @@ function useVideoInfo(videoId: string, row: RefObject<Element>, scroller: RefObj
     observer.observe(element);
     return () => observer.disconnect();
   }, [near]);
-  // Mất mạng lúc đang hỏi thì có mạng lại hỏi tiếp.
+  // Mất mạng lúc đang hỏi thì có mạng lại hỏi tiếp; hỏi không được thì hỏi lại sau ít giây.
   useEffect(() => {
     if (!near || info || !online) return;
     let cancelled = false;
+    let retry = 0;
     void fetchVideoInfo(videoId).then((result) => {
-      if (!cancelled && result) setInfo(result);
+      if (cancelled) return;
+      if (result) setInfo(result);
+      else if (tries < TITLE_RETRIES) retry = window.setTimeout(() => setTries((n) => n + 1), TITLE_RETRY_MS * (tries + 1));
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(retry);
     };
-  }, [near, online]);
+  }, [near, online, tries]);
   return info;
 }
 
-/** Dòng chữ cuối danh sách video của kênh: đang tải, playlist rỗng, hay chỉ hiện được 200 video đầu. */
-function ListNote({ videoIds, cut }: { videoIds: readonly string[] | null; cut: boolean }) {
-  let text: string | null = null;
-  if (videoIds == null) text = isOnline.value ? 'Đang tải danh sách video…' : null;
-  else if (videoIds.length === 0) text = 'Playlist này chưa có video.';
-  else if (cut) {
-    text = `Ở đây hiện ${MAX_EMBED_PLAYLIST} video đầu của danh sách. Muốn xem các video khác, bác bấm "Mở trên YouTube" nhé.`;
+/**
+ * Dòng cuối danh sách video của kênh: đang tải (vòng xoay), lâu quá chưa tải được (nút "Thử lại"), hay chỉ hiện được 200
+ * video đầu. Mất mạng thì khung video đã báo, ở đây không nhắc lại.
+ */
+function ListNote({
+  videoIds,
+  cut,
+  slow,
+  onRetry,
+}: {
+  videoIds: readonly string[] | null;
+  cut: boolean;
+  slow: boolean;
+  onRetry: () => void;
+}) {
+  if (videoIds == null) {
+    if (!isOnline.value) return null;
+    if (slow) {
+      return (
+        <div class="video-screen__note video-screen__note--retry">
+          <p class="t-body-large">Chưa tải được danh sách video. Bác bấm "Thử lại" nhé.</p>
+          <button type="button" class="filled-button pressable" onClick={onRetry}>
+            Thử lại
+          </button>
+        </div>
+      );
+    }
+    return (
+      <p class="t-body-large video-screen__note video-screen__note--loading" role="status">
+        <Spinner size={24} stroke={3} color="var(--primary)" />
+        Đang tải danh sách video…
+      </p>
+    );
   }
-  return text ? <p class="t-body-medium video-screen__note">{text}</p> : null;
+  if (!cut) return null;
+  return (
+    <p class="t-body-medium video-screen__note">
+      Ở đây hiện {MAX_EMBED_PLAYLIST} video đầu của danh sách. Muốn xem các video khác, bác bấm "Mở trên YouTube" nhé.
+    </p>
+  );
 }
 
 function PlaylistTitle({ ownerName, playlist }: { ownerName: string; playlist: YouTubePlaylist }) {
@@ -276,7 +333,9 @@ function PlaylistTitle({ ownerName, playlist }: { ownerName: string; playlist: Y
   const meta = [ownerName, count != null ? `${count} video` : ''].filter(Boolean).join(' · ');
   return (
     <>
-      <h2 class="t-headline-small video-screen__title">{playlist.title}</h2>
+      <h2 class="t-headline-small video-screen__title" tabIndex={-1}>
+        {playlist.title}
+      </h2>
       {meta && <p class="t-body-medium video-screen__meta">{meta}</p>}
     </>
   );

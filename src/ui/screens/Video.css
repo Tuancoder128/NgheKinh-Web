@@ -51,11 +51,29 @@
   text-decoration: none;
 }
 
-/* Chữ cuối danh sách video của kênh (đang tải, playlist rỗng, chỉ hiện 200 video đầu). */
+/* Chữ cuối danh sách video của kênh (đang tải, chưa tải được, chỉ hiện 200 video đầu). */
 .video-screen__note {
   margin: 12px 16px 24px;
   text-align: center;
   color: var(--on-surface-variant);
+}
+
+.video-screen__note--loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.video-screen__note--retry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.video-screen__note--retry p {
+  margin: 0;
 }
 
 @media (min-width: 600px) and (min-aspect-ratio: 5 / 4) {

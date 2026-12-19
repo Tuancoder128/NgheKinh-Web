@@ -65,6 +65,24 @@
   pointer-events: none;
 }
 
+/* Đang lấy danh sách video của playlist: khung xem còn video của màn trước, làm trong suốt cho thấy vòng xoay của khung
+   giữ chỗ bên dưới. Không ẩn bằng visibility: trình duyệt làm chậm khung xem bị ẩn, cả trình phát ẩn lấy danh sách. */
+.video-host[data-fetching] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Trình phát ẩn lấy danh sách video của playlist (fetchPlaylist trong YouTubeEmbed.tsx): nằm dưới khung xem, không thấy,
+   không chạm được; lấy được danh sách là bỏ. */
+.video-player__fetch,
+.video-player__fetch iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 /* Trình duyệt chưa cho video tự phát có tiếng (Safari trên iPhone với video đầu tiên, trang mở thẳng từ đường dẫn): lời
    nhắc chạm nút ▶ của YouTube, ngay dưới khung video, không che các nút của YouTube. */
 .video-sound-area {

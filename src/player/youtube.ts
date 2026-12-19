@@ -9,15 +9,21 @@ export interface YouTubePlayer {
   loadVideoById(videoId: string, startSeconds?: number): void;
   /** Nạp video, để sẵn ở giây [startSeconds], không tự phát. */
   cueVideoById(videoId: string, startSeconds?: number): void;
-  /** Nạp playlist rồi phát video thứ [index] (tính từ 0). */
-  loadPlaylist(options: PlaylistOptions): void;
-  /** Nạp playlist, để sẵn video thứ [index], không tự phát. */
-  cuePlaylist(options: PlaylistOptions): void;
+  /**
+   * Nạp danh sách mã video rồi phát video thứ [index] (tính từ 0). Không nạp theo mã playlist (list, listType) vào trình
+   * phát đang có: YouTube phát và báo nhầm danh sách video của lần nạp trước.
+   */
+  loadPlaylist(videoIds: string[], index?: number, startSeconds?: number): void;
+  /** Như loadPlaylist nhưng để sẵn video thứ [index] ở giây [startSeconds], không tự phát. */
+  cuePlaylist(videoIds: string[], index?: number, startSeconds?: number): void;
   /** Phát video thứ [index] (tính từ 0) của playlist đang nạp. */
   playVideoAt(index: number): void;
   /** Giây đang xem của video đang mở. */
   getCurrentTime(): number;
-  /** Mã các video của playlist đang nạp, theo thứ tự; trình phát chỉ biết tối đa 200 video đầu (MAX_EMBED_PLAYLIST). */
+  /**
+   * Mã các video của playlist đang nạp, theo thứ tự; trình phát chỉ biết tối đa 200 video đầu (MAX_EMBED_PLAYLIST).
+   * Trình phát dựng kèm playlist (playerVars list) cho biết đúng danh sách sau chừng nửa giây.
+   */
   getPlaylist(): string[] | null;
   /** Vị trí (tính từ 0) của video đang mở trong playlist. */
   getPlaylistIndex(): number;
@@ -29,13 +35,6 @@ export interface YouTubePlayer {
   setOption?(module: string, option: string, value: unknown): void;
   getDuration(): number;
   destroy(): void;
-}
-
-export interface PlaylistOptions {
-  list: string;
-  listType: 'playlist';
-  index?: number;
-  startSeconds?: number;
 }
 
 interface PlayerEvent {

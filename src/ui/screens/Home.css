@@ -1,6 +1,9 @@
 .home-hero {
-  /* Cao 360 px như bên Android; màn hình rộng (máy tính bảng xoay ngang, máy tính) thì cao thêm, tới 600 px. */
-  --hero-h: clamp(360px, 36vw, 600px);
+  /*
+   * Cao 360 px như bên Android; màn hình rộng (máy tính bảng xoay ngang, máy tính) thì cao thêm, tới 600 px. Bác chọn chữ
+   * to hơn (1rem lớn hơn 16 px) thì cao thêm theo, để lời chào không đè lên tượng Phật.
+   */
+  --hero-h: calc(clamp(360px, 36vw, 600px) + max(0px, (1rem - 16px) * 10));
   position: relative;
   height: var(--hero-h);
   overflow: hidden;
@@ -40,13 +43,31 @@
   margin: 0;
 }
 
-.home-hero__date {
-  margin-bottom: 4px !important;
-  color: rgba(255, 255, 255, 0.9);
+/*
+ * Chữ to cho dễ đọc trên ảnh (người dùng thấy chữ bé quá): ở cỡ chữ "Vừa", ngày và câu "Nghe kinh mỗi ngày…" 18 px, lời
+ * chào 36 px. Bác chọn chữ to hơn thì to theo, nhưng chỉ tới mức mỗi phần vẫn vừa một dòng (lời chào dài nhất là "Chào
+ * buổi chiều", chữ Georgia trên iPhone rộng hơn Noto Serif) và không đè lên tượng Phật: ngày, câu nhắc tối đa 20 px, lời
+ * chào tối đa 42 px; màn hình hẹp thì nhỏ lại cho vừa.
+ */
+.home-hero__text .home-hero__date,
+.home-hero__text .home-hero__tagline {
+  font-size: min(1.125rem, max(15px, 5.4vw - 2.3px), 20px);
+  line-height: 1.45;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.95);
 }
 
-.home-hero__tagline {
-  color: rgba(255, 255, 255, 0.9);
+.home-hero__text .home-hero__greeting {
+  font-size: min(2.25rem, max(28px, 11vw - 4px), 42px);
+  line-height: 1.22;
+}
+
+.home-hero__date {
+  margin-bottom: 4px !important;
+}
+
+.home-hero__text .home-hero__tagline {
+  margin-top: 4px;
 }
 
 .today-panel {
