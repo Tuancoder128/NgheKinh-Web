@@ -611,3 +611,55 @@ Còn lại (cần điện thoại thật):
   trang báo "Chưa nghe rõ…", bác bấm "Nói lại".
 - [ ] Bản Android (`SpeechInput.kt`): thử như trên cho chắc. Ở đó mỗi lần nói là mở một bảng nghe mới của Google, không
   có lượt cũ giữ micro, nên chắc không bị lỗi này.
+
+## Nói để điền chữ trên iPhone: năm sinh, nơi ở vẫn không ra chữ; nói xong tự sang điều kế
+
+Người dùng báo (19/12/2026), sau bản sửa ở trên: trên iPhone nói họ tên được, năm sinh và nơi ở vẫn không ra chữ. Người
+dùng cũng muốn nói xong họ tên thì hiện ngay và tự sang các điều sau.
+
+Nguyên nhân (nhiều phần chắc): lỗi của Safari trên iOS 27, [WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)
+(chưa sửa, 12/2026). Lượt nghe đầu sau khi mở Safari thì chạy; các lượt sau "điếc": có `start`, `audiostart` mà không
+ra chữ, không báo lỗi, không tắt. Tải lại trang không hết, chỉ đóng hẳn Safari hay chờ 45–90 giây. Người báo lỗi thử
+thấy được: trước mỗi lượt đọc một câu ngắn bằng `speechSynthesis`, đọc xong chừng 0,4 giây mới `start()`
+(`continuous = false`), và không cắt ngang lượt nào (`stop`, `abort`) mà để nó tự tắt. Bản trước cắt (`abort`) ngay khi
+nghe xong, nên lượt sau "điếc". Thêm nữa, tiếng chuông (`unlockBell` trong `src/reading/bell.ts`) đặt
+`navigator.audioSession.type = 'playback'`, kiểu này iPhone không thu micro.
+
+Sửa:
+
+- `src/ui/speech.ts`, chỉ trên iPhone, iPad: trước mỗi lượt nghe máy đọc to câu hỏi ("Bác nói năm sinh của bác.", lời
+  `prompt` của `SpeechWording`), đọc xong 0,4 giây mới mở micro. Nghe xong không cắt mà để lượt đó tự tắt (quá 5 giây
+  mới cắt); lượt mới chờ lượt cũ tắt hẳn. Bác bấm "Bỏ qua" lúc micro đang mở mà chưa ra chữ thì điều kế nghe tiếp bằng
+  chính lượt đó (không đọc lại, không mở lượt mới). Micro tắt mà chưa nghe được gì thì hỏi lại một lần.
+- Mọi máy: trước khi nghe trả `audioSession` về `'auto'` và tạm dừng bài đang phát, cho micro khỏi nghe lẫn tiếng kinh
+  (không tự phát lại).
+- Bảng người tụng, người khấn, "Nói lần lượt từng điều": bác bấm micro một lần. Nói xong điều nào máy ghi luôn, hiện ở
+  khung "Đã ghi" và tự hỏi điều kế; hết ba điều thì hiện "Đã ghi xong" với nút "Xong". Năm sinh không đọc ra số thì dừng
+  lại cho bác xem, sửa như trước. Lúc máy đang đọc câu hỏi (iPhone) có hình loa và chữ "Máy đang hỏi… bác nghe hết câu
+  rồi nói"; lúc nghe có nút "Bỏ qua" (bước cuối là "Xong") và "Dừng nghe". Chạm một dòng để sửa một điều thì vẫn như cũ:
+  nói xong hiện chữ để xem lại. Khác bản Android (`PrayerFieldSheet.kt`): ở đó nói xong điều nào vẫn hiện chữ để xem
+  lại, bấm "Đúng rồi, sang bước…" rồi mới sang.
+- Chẩn đoán: mở trang với `?chandoan=giong` (giữ tới khi đóng thẻ) thì bảng nói hiện nhật ký nghe ở dưới: máy, trình
+  duyệt, kiểu âm thanh, số giọng đọc tiếng Việt, từng lượt nghe (mở, có tiếng, chữ, lỗi, tự tắt, cắt).
+
+Đã thử trên bản build bằng bộ nghe giả (trình duyệt trong app không có micro thật), khổ điện thoại 375 px:
+
+- Giả lỗi của iPhone (lượt sau "điếc" nếu lượt trước bị cắt, hay không có câu đọc ngay trước): bản đang chạy trên trang
+  thật nghe được họ tên, sang năm sinh thì lượt nghe "điếc", đứng mãi ở "Đang nghe…", đúng như người dùng gặp. Bản mới
+  đọc câu hỏi trước mỗi lượt, không cắt lượt nào, nghe đủ ba điều. Năm sinh lượt đầu im lặng thì hỏi lại rồi nhận được;
+  bấm "Bỏ qua" ở năm sinh thì nơi ở nghe tiếp bằng lượt đang mở.
+- Kiểu Android: tự sang điều kế, không đọc câu hỏi; micro tự tắt giữa chừng thì tự mở lại. "Dừng nghe" trở lại như
+  trước khi bấm. Năm sinh nói "hôm qua trời mưa" thì dừng lại báo "Chưa nghe ra năm sinh…". Xong thì "Đã ghi xong";
+  chạm ô "Năm sinh" nói lại thì xong trở về "Đã ghi xong", không hỏi lại nơi ở đã có. Chạm một dòng thì vẫn xem lại
+  trước khi lưu; ô tìm kiếm vẫn nghe được.
+
+Còn lại (cần điện thoại thật):
+
+- [ ] iPhone (Safari, iOS 27): mở trang hai lần cho có bản mới, "Nói lần lượt từng điều", nói đủ ba điều. Không được thì
+  mở trang với `?chandoan=giong`, thử lại, chụp nhật ký.
+- [ ] iPhone: lần đầu Safari xin phép micro và nhận dạng giọng nói có hiện không, giờ `start()` chạy sau câu đọc chứ
+  không ngay lúc chạm.
+- [ ] iPhone: có giọng đọc tiếng Việt không (nhật ký ghi "giọng Việt=…"); không có thì máy đọc bằng giọng mặc định.
+- [ ] iPhone, mở từ biểu tượng trên màn hình chính: [WebKit bug 225298](https://bugs.webkit.org/show_bug.cgi?id=225298)
+  (2021) ghi chỗ đó không có nhận giọng nói; xem còn không.
+- [ ] Chrome trên Android (POCO): như trên.

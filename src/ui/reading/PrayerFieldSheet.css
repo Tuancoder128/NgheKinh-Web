@@ -227,3 +227,90 @@
   border: 2px solid var(--primary);
   padding: 13px 15px;
 }
+
+/* Đang nghe khi hỏi lần lượt: hai nút "Bỏ qua", "Dừng nghe" cả bề ngang. */
+.field-listening .field-sheet__row {
+  align-self: stretch;
+}
+
+/* iPhone: máy đang đọc câu hỏi, chưa mở micro (cái loa, không nhấp nháy). */
+.field-listening__mic--asking {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  animation: none;
+}
+
+/* Các điều đã ghi, khi hỏi lần lượt: nói xong điều nào là hiện ngay ở đây. */
+.field-saved {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--shape-medium);
+  background: var(--surface-high);
+}
+
+.field-saved__label {
+  color: var(--on-surface-variant);
+}
+
+.field-saved__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+}
+
+.field-saved__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.field-saved__row dt,
+.field-saved__row dd {
+  margin: 0;
+}
+
+.field-saved__row dt {
+  color: var(--on-surface-variant);
+}
+
+.field-saved__value {
+  font-family: var(--sans);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Hỏi lần lượt đã hết. */
+.field-sheet__done {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0 4px;
+}
+
+.field-sheet__done .field-sheet__question {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+}
+
+.field-sheet__done-icon {
+  flex: none;
+  color: var(--primary);
+}
+
+/* Mở trang với ?chandoan=giong: nhật ký nghe giọng nói. */
+.speech-log {
+  max-height: 40vh;
+  margin: 16px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -4,7 +4,7 @@ import { parseBirthYear } from '../../domain/birthYear';
 import type { PrayerBlank } from '../../domain/prayerFill';
 import { Sheet, SheetCloseButton } from '../components/Sheet';
 import { Icon } from '../Icon';
-import { listen, NO_VOICE_MESSAGE, speechSupported, type SpeechWording } from '../speech';
+import { listen, NO_VOICE_MESSAGE, speechDebug, speechLog, speechSupported, type SpeechWording } from '../speech';
 import './PrayerFieldSheet.css';
 
 /** Các điều về người tụng, người khấn mà người dùng nói (hay gõ) cho trang nhớ. */
@@ -137,7 +137,12 @@ export interface FieldRequest {
  * Bảng nói (hay gõ) thông tin người khấn, làm cho người cao tuổi (PrayerFieldSheet.kt bên Android): mỗi lần chỉ hỏi một
  * điều, ghi rõ "Bước 1 trên 3" và câu hỏi to "Bác nói **họ và tên** của bác", có ví dụ và chỗ điều đó sẽ đọc trong
  * bài khấn. Hàng ô "1 Họ tên · 2 Năm sinh · 3 Nơi ở" ở trên cho biết đang nói điều nào, điều nào đã có. Bấm nút micro
- * thật to rồi nói; nói xong thì hiện chữ máy nghe được để xem lại, đúng thì lưu và sang điều kế.
+ * thật to rồi nói.
+ *
+ * Hỏi lần lượt (bản web, khác Android): bấm micro một lần là nói liền một mạch. Nói xong điều nào là lưu luôn, hiện ngay
+ * ở danh sách "Đã ghi" dưới hàng ô, và tự sang điều kế, micro vẫn nghe; hết thì hiện "Đã ghi xong". Chỗ nào sai thì
+ * chạm vào ô ở trên để nói lại. Năm sinh chưa nghe ra thì dừng lại cho bác xem chữ máy nghe được, nói lại hay gõ. Hỏi
+ * một điều thì như cũ: nói xong hiện chữ máy nghe được để xem lại, đúng thì lưu.
  */
 export function PrayerFieldSheet({
   open,
@@ -197,7 +202,14 @@ function FieldSheetContent({
   const [voiceError, setVoiceError] = useState<string | null>(null);
   // Đang nghe: chữ nghe được tới lúc này; null khi không nghe.
   const [listening, setListening] = useState<string | null>(null);
+  // iPhone: máy đang đọc câu hỏi, chưa mở micro.
+  const [asking, setAsking] = useState(false);
+  // Hỏi lần lượt đã hết: hiện "Đã ghi xong".
+  const [done, setDone] = useState(false);
   const stopListening = useRef<(() => void) | null>(null);
+  // Lần nghe này bắt đầu từ điều đầu tiên: nói tiếp hết các điều sau. Bắt đầu từ điều giữa (nói lại một điều) thì chỉ
+  // sang những điều sau còn trống.
+  const fromStart = useRef(false);
   const currentYear = new Date().getFullYear();
   const index = fields.indexOf(current);
   const next = guided ? (fields[index + 1] ?? null) : null;
@@ -207,6 +219,7 @@ function FieldSheetContent({
     stopListening.current?.();
     stopListening.current = null;
     setListening(null);
+    setAsking(false);
   };
   // Đóng bảng hay rời trang thì thôi nghe.
   useEffect(() => {
@@ -221,40 +234,96 @@ function FieldSheetContent({
     setHeard(null);
     setError(null);
     setVoiceError(null);
+    setDone(false);
   };
   // Xong điều đang hỏi: sang điều kế, hay đóng bảng khi đã hết.
   const finishStep = () => (next ? goTo(next) : onClose());
 
-  // Nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
-  const startListening = () => {
+  // Hiện chữ máy nghe được ở điều [field] để xem lại, đúng thì bấm lưu.
+  const review = (field: ProfileBlank, spoken: string) => {
+    setHeard(spoken.trim());
+    if (field === 'BIRTH_YEAR') {
+      const year = parseBirthYear(spoken, currentYear);
+      setPending(year == null ? '' : String(year));
+      setError(year == null ? BIRTH_YEAR_NOT_HEARD : null);
+    } else {
+      setPending(tidy(spoken, field));
+      setError(null);
+    }
+  };
+
+  // Hỏi lần lượt: sang điều kế sau [field] và nghe luôn; hết điều (hay các điều sau đã có, khi bác chỉ nói lại một điều)
+  // thì hiện "Đã ghi xong".
+  const advanceFrom = (field: ProfileBlank) => {
+    const following = fields[fields.indexOf(field) + 1];
+    if (following && (fromStart.current || value(following) === '')) {
+      goTo(following);
+      listenTo(following);
+    } else {
+      goTo(field);
+      setDone(true);
+    }
+  };
+
+  // Hỏi lần lượt: nghe được thì lưu luôn và sang điều kế. Năm sinh chưa nghe ra thì dừng lại cho bác xem lại.
+  const accept = (field: ProfileBlank, spoken: string) => {
+    if (field === 'BIRTH_YEAR') {
+      const year = parseBirthYear(spoken, currentYear);
+      if (year == null) {
+        review(field, spoken);
+        return;
+      }
+      onSave(field, String(year));
+    } else {
+      const text = tidy(spoken, field);
+      if (!text) {
+        review(field, spoken);
+        return;
+      }
+      onSave(field, text);
+    }
+    advanceFrom(field);
+  };
+
+  // Nghe điều [field]: hỏi lần lượt thì nghe xong là lưu và sang điều kế (bác nói liền một mạch), hỏi một điều thì hiện
+  // chữ máy nghe được để xem lại.
+  const listenTo = (field: ProfileBlank) => {
     stop();
-    const field = current;
     setVoiceError(null);
     setListening('');
     stopListening.current = listen(
       {
+        onAsking: () => setAsking(true),
+        onListening: () => setAsking(false),
         onPartial: (text) => setListening(text),
         onFinal: (spoken) => {
           stopListening.current = null;
           setListening(null);
-          setHeard(spoken.trim());
-          if (field === 'BIRTH_YEAR') {
-            const year = parseBirthYear(spoken, currentYear);
-            setPending(year == null ? '' : String(year));
-            setError(year == null ? BIRTH_YEAR_NOT_HEARD : null);
-          } else {
-            setPending(tidy(spoken, field));
-            setError(null);
-          }
+          setAsking(false);
+          if (guided) accept(field, spoken);
+          else review(field, spoken);
         },
         onError: (message) => {
           stopListening.current = null;
           setListening(null);
+          setAsking(false);
           setVoiceError(message);
         },
       },
       wordingFor(field),
     );
+  };
+
+  // Nút micro: nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
+  const startListening = () => {
+    fromStart.current = index === 0;
+    listenTo(current);
+  };
+
+  // Đang nghe mà bấm "Bỏ qua": thôi điều này, sang điều kế và nghe luôn.
+  const skipWhileListening = () => {
+    stop();
+    advanceFrom(current);
   };
 
   const confirm = () => {
@@ -280,76 +349,144 @@ function FieldSheetContent({
         <>
           <h2 class="t-headline-small field-sheet__title">Thông tin người khấn</h2>
           <p class="t-body-large field-sheet__muted">
-            {speechSupported
-              ? 'Máy hỏi lần lượt từng điều. Bác bấm micro rồi nói đúng điều đang hỏi.'
-              : 'Máy hỏi lần lượt từng điều. Bác gõ đúng điều đang hỏi.'}
+            {!speechSupported
+              ? 'Máy hỏi lần lượt từng điều. Bác gõ đúng điều đang hỏi.'
+              : guided
+                ? 'Máy hỏi lần lượt từng điều. Bác bấm micro một lần rồi nói: nói xong điều nào, máy ghi lại và tự hỏi điều kế.'
+                : 'Máy hỏi lần lượt từng điều. Bác bấm micro rồi nói đúng điều đang hỏi.'}
           </p>
           <StepRow fields={fields} current={current} done={(field) => value(field) !== ''} onSelect={goTo} />
-          <p class="t-title-medium field-sheet__step">
-            Bước {index + 1} trên {fields.length}
-          </p>
+          {guided && <SavedValues fields={fields} hide={done ? null : current} value={value} />}
+          {!done && (
+            <p class="t-title-medium field-sheet__step">
+              Bước {index + 1} trên {fields.length}
+            </p>
+          )}
         </>
       )}
-      <p class="t-headline-small field-sheet__question">
-        {before}
-        <strong>{part}</strong>
-        {after}
-      </p>
-      <p class="t-body-large field-sheet__muted">{info.example}</p>
-      <p class="t-body-medium field-sheet__muted">{info.note}</p>
-      {/* Trình duyệt không nghe được giọng nói: chỉ gõ chữ được. */}
-      {!speechSupported && <p class="t-body-large field-sheet__error">{NO_VOICE_MESSAGE}</p>}
-      <div class="field-sheet__actions">
-        {listening != null ? (
-          <Listening text={listening} onStop={stop} />
-        ) : pending == null ? (
-          <StepActions
-            info={info}
-            saved={value(current)}
-            voiceError={voiceError}
-            canListen={speechSupported}
-            skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
-            onListen={startListening}
-            onType={() => {
-              setPending(value(current));
-              setHeard(null);
-              setError(null);
-              setVoiceError(null);
-            }}
-            onSkip={finishStep}
-            onClear={() => {
-              onSave(current, '');
-              if (!guided) onClose();
-            }}
-          />
-        ) : (
-          <FieldEditor
-            key={current}
-            field={current}
-            info={info}
-            text={pending}
-            heard={heard}
-            error={error}
-            voiceError={voiceError}
-            confirmLabel={confirmLabel(heard != null && error == null, next ? index + 2 : null)}
-            canListen={speechSupported}
-            onTextChange={(changed) => {
-              setPending(
-                current === 'BIRTH_YEAR'
-                  ? changed.replace(/\D/g, '').slice(0, BIRTH_YEAR_DIGITS)
-                  : changed.replace(/[\r\n]+/g, ' ').slice(0, MAX_PRAYER_FIELD_LENGTH),
-              );
-              setError(null);
-              setVoiceError(null);
-            }}
-            onConfirm={confirm}
-            onListen={startListening}
-          />
-        )}
-      </div>
+      {done ? (
+        <DoneView onClose={onClose} />
+      ) : (
+        <>
+          <p class="t-headline-small field-sheet__question">
+            {before}
+            <strong>{part}</strong>
+            {after}
+          </p>
+          <p class="t-body-large field-sheet__muted">{info.example}</p>
+          <p class="t-body-medium field-sheet__muted">{info.note}</p>
+          {/* Trình duyệt không nghe được giọng nói: chỉ gõ chữ được. */}
+          {!speechSupported && <p class="t-body-large field-sheet__error">{NO_VOICE_MESSAGE}</p>}
+        </>
+      )}
+      {!done && (
+        <div class="field-sheet__actions">
+          {listening != null ? (
+            <Listening
+              text={listening}
+              asking={asking}
+              spokenName={info.spokenName}
+              skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
+              onSkip={skipWhileListening}
+              onStop={stop}
+            />
+          ) : pending == null ? (
+            <StepActions
+              info={info}
+              saved={value(current)}
+              voiceError={voiceError}
+              canListen={speechSupported}
+              skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
+              onListen={startListening}
+              onType={() => {
+                setPending(value(current));
+                setHeard(null);
+                setError(null);
+                setVoiceError(null);
+              }}
+              onSkip={finishStep}
+              onClear={() => {
+                onSave(current, '');
+                if (!guided) onClose();
+              }}
+            />
+          ) : (
+            <FieldEditor
+              key={current}
+              field={current}
+              info={info}
+              text={pending}
+              heard={heard}
+              error={error}
+              voiceError={voiceError}
+              confirmLabel={confirmLabel(heard != null && error == null, next ? index + 2 : null)}
+              canListen={speechSupported}
+              onTextChange={(changed) => {
+                setPending(
+                  current === 'BIRTH_YEAR'
+                    ? changed.replace(/\D/g, '').slice(0, BIRTH_YEAR_DIGITS)
+                    : changed.replace(/[\r\n]+/g, ' ').slice(0, MAX_PRAYER_FIELD_LENGTH),
+                );
+                setError(null);
+                setVoiceError(null);
+              }}
+              onConfirm={confirm}
+              onListen={startListening}
+            />
+          )}
+        </div>
+      )}
       <div class="field-sheet__close">
         <SheetCloseButton onClick={onClose} />
       </div>
+      {/* Mở trang với ?chandoan=giong: nhật ký nghe giọng nói, để chụp gửi khi micro không nghe. */}
+      {speechDebug && <pre class="speech-log">{speechLog.value.join('\n') || 'Chưa nghe lần nào.'}</pre>}
+    </div>
+  );
+}
+
+/**
+ * Các điều đã ghi (hỏi lần lượt): nói xong điều nào là hiện ngay ở đây, trong lúc máy hỏi điều kế. [hide] là điều đang
+ * hỏi (đã có thì hiện ở chỗ "Đã lưu"), null khi đã hỏi hết.
+ */
+function SavedValues({
+  fields,
+  hide,
+  value,
+}: {
+  fields: readonly ProfileBlank[];
+  hide: ProfileBlank | null;
+  value: (field: ProfileBlank) => string;
+}) {
+  const shown = fields.filter((field) => field !== hide && value(field) !== '');
+  if (shown.length === 0) return null;
+  return (
+    <div class="field-saved">
+      <p class="t-label-large field-saved__label">Đã ghi</p>
+      <dl class="field-saved__list">
+        {shown.map((field) => (
+          <div key={field} class="field-saved__row">
+            <dt class="t-body-large">{FIELDS[field].title}:</dt>
+            <dd class="t-title-medium field-saved__value">{value(field)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** Hỏi lần lượt đã hết: các điều đã ghi hiện ở trên; bấm "Xong" là đóng bảng. */
+function DoneView({ onClose }: { onClose: () => void }) {
+  return (
+    <div class="field-sheet__done" role="status">
+      <p class="t-headline-small field-sheet__question">
+        <Icon name="checkCircle" size={32} class="field-sheet__done-icon" />
+        Đã ghi xong
+      </p>
+      <p class="t-body-large field-sheet__muted">Chỗ nào chưa đúng, bác chạm vào ô ở trên để nói lại.</p>
+      <button type="button" class="filled-button pressable field-sheet__confirm" onClick={onClose}>
+        <span class="t-title-large">Xong</span>
+      </button>
     </div>
   );
 }
@@ -394,17 +531,44 @@ function StepRow({
   );
 }
 
-/** Đang nghe: micro nhấp nháy, chữ nghe được hiện dần; nút "Dừng nghe" để thôi. */
-function Listening({ text, onStop }: { text: string; onStop: () => void }) {
+/**
+ * Đang nghe: micro nhấp nháy, chữ nghe được hiện dần; nút "Dừng nghe" để thôi, và "Bỏ qua" (hỏi lần lượt) để sang điều
+ * kế. iPhone đọc câu hỏi trước khi mở micro ([asking]): hiện cái loa, nhắc bác nghe hết câu rồi hãy nói.
+ */
+function Listening({
+  text,
+  asking,
+  spokenName,
+  skipLabel,
+  onSkip,
+  onStop,
+}: {
+  text: string;
+  asking: boolean;
+  spokenName: string;
+  /** Chữ trên nút bỏ qua điều này; null thì không có nút đó. */
+  skipLabel: string | null;
+  onSkip: () => void;
+  onStop: () => void;
+}) {
   return (
     <div class="field-listening" aria-live="polite">
-      <span class="field-listening__mic">
-        <Icon name="mic" size={44} />
+      <span class={asking ? 'field-listening__mic field-listening__mic--asking' : 'field-listening__mic'}>
+        <Icon name={asking ? 'volumeUp' : 'mic'} size={44} />
       </span>
-      <p class="t-title-large field-listening__heard">{text || 'Đang nghe… bác nói đi ạ'}</p>
-      <button type="button" class="outlined-button pressable field-sheet__wide" onClick={onStop}>
-        <span class="t-title-medium">Dừng nghe</span>
-      </button>
+      <p class="t-title-large field-listening__heard">
+        {text || (asking ? 'Máy đang hỏi… bác nghe hết câu rồi nói' : `Đang nghe… bác nói ${spokenName} đi ạ`)}
+      </p>
+      <div class="field-sheet__row">
+        {skipLabel && (
+          <button type="button" class="outlined-button pressable" onClick={onSkip}>
+            <span class="t-title-medium">{skipLabel}</span>
+          </button>
+        )}
+        <button type="button" class="outlined-button pressable" onClick={onStop}>
+          <span class="t-title-medium">Dừng nghe</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -583,7 +747,13 @@ function tidy(spoken: string, field: ProfileBlank): string {
   return capitalize(joined).slice(0, MAX_PRAYER_FIELD_LENGTH);
 }
 
-/** Lời báo khi không nghe được, theo điều đang hỏi. */
+/** Lời báo khi không nghe được, và câu hỏi máy đọc to trên iPhone ("Bác nói năm sinh của bác."), theo điều đang hỏi. */
 function wordingFor(field: ProfileBlank): SpeechWording {
-  return { say: `nói ${FIELDS[field].spokenName}`, instead: 'gõ chữ', feature: 'Nghe giọng nói' };
+  const info = FIELDS[field];
+  return {
+    say: `nói ${info.spokenName}`,
+    instead: 'gõ chữ',
+    feature: 'Nghe giọng nói',
+    prompt: `${info.question.join('')}.`,
+  };
 }

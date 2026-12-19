@@ -42,6 +42,7 @@ import skipNext from '@material-design-icons/svg/round/skip_next.svg?raw';
 import skipPrevious from '@material-design-icons/svg/round/skip_previous.svg?raw';
 import speed from '@material-design-icons/svg/round/speed.svg?raw';
 import timer from '@material-design-icons/svg/round/timer.svg?raw';
+import volumeUp from '@material-design-icons/svg/round/volume_up.svg?raw';
 import videoLibrary from '@material-design-icons/svg/round/video_library.svg?raw';
 import wifi from '@material-design-icons/svg/round/wifi.svg?raw';
 import wifiOff from '@material-design-icons/svg/round/wifi_off.svg?raw';
@@ -144,6 +145,7 @@ const MATERIAL = {
   timer,
   undo,
   videoLibrary,
+  volumeUp,
   wifi,
   wifiOff,
 };

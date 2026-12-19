@@ -107,6 +107,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `src/app/update.ts` báo "Đã có bản mới… Tải lại" (thông báo `updateReady`) khi service worker đổi, chờ người dùng
   thôi nghe, thôi tụng 5 giây mới báo; trang không bao giờ tự tải lại. Thử: `npm run preview`, mở trang, build lại,
   rồi gọi `registration.update()` trong trang.
+- Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn): `src/ui/speech.ts`. Safari trên iPhone (iOS 27) chỉ nghe
+  được lượt đầu, các lượt sau "điếc" (WebKit bug 321436, xem README): trước mỗi lượt đọc câu hỏi bằng `speechSynthesis`
+  (`SpeechWording.prompt`), đọc xong 0,4 giây mới mở micro, và không cắt ngang lượt nghe (`abort`, `stop`) mà để nó tự
+  tắt (quá 5 giây mới cắt). Đừng bỏ hai việc đó; lúc nghe đừng để `navigator.audioSession.type` khác `'auto'` (tiếng
+  chuông đặt `'playback'`, `prepareAudio()` trả lại). Chẩn đoán: mở trang với `?chandoan=giong` thì bảng nói hiện nhật
+  ký nghe.
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được
