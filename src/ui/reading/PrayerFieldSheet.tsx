@@ -139,10 +139,11 @@ export interface FieldRequest {
  * bài khấn. Hàng ô "1 Họ tên · 2 Năm sinh · 3 Nơi ở" ở trên cho biết đang nói điều nào, điều nào đã có. Bấm nút micro
  * thật to rồi nói.
  *
- * Hỏi lần lượt (bản web, khác Android): bấm micro một lần là nói liền một mạch. Nói xong điều nào là lưu luôn, hiện ngay
- * ở danh sách "Đã ghi" dưới hàng ô, và tự sang điều kế, micro vẫn nghe; hết thì hiện "Đã ghi xong". Chỗ nào sai thì
- * chạm vào ô ở trên để nói lại. Năm sinh chưa nghe ra thì dừng lại cho bác xem chữ máy nghe được, nói lại hay gõ. Hỏi
- * một điều thì như cũ: nói xong hiện chữ máy nghe được để xem lại, đúng thì lưu.
+ * Hỏi lần lượt (như bản Android): bấm micro một lần là nói liền một mạch. Nói xong điều nào là lưu luôn, hiện ngay ở
+ * danh sách "Đã ghi" dưới hàng ô, và tự sang điều kế, micro vẫn nghe; hết thì hiện "Đã ghi xong". Lần đầu hỏi hết các
+ * điều, kể cả điều đã có. Chỗ nào sai thì chạm vào ô ở trên để nói lại: nói xong chỉ hỏi tiếp những điều sau còn trống.
+ * Năm sinh chưa nghe ra thì dừng lại cho bác xem chữ máy nghe được, nói lại hay gõ. Hỏi một điều thì như cũ: nói xong
+ * hiện chữ máy nghe được để xem lại, đúng thì lưu.
  */
 export function PrayerFieldSheet({
   open,
@@ -207,9 +208,9 @@ function FieldSheetContent({
   // Hỏi lần lượt đã hết: hiện "Đã ghi xong".
   const [done, setDone] = useState(false);
   const stopListening = useRef<(() => void) | null>(null);
-  // Lần nghe này bắt đầu từ điều đầu tiên: nói tiếp hết các điều sau. Bắt đầu từ điều giữa (nói lại một điều) thì chỉ
-  // sang những điều sau còn trống.
-  const fromStart = useRef(false);
+  // Hỏi lần lượt từ đầu: hỏi hết các điều, kể cả điều đã có. Bác chạm một ô để nói lại (hay đã hỏi hết) thì chỉ hỏi
+  // tiếp những điều sau còn trống. Như bản Android.
+  const walkAll = useRef(guided);
   const currentYear = new Date().getFullYear();
   const index = fields.indexOf(current);
   const next = guided ? (fields[index + 1] ?? null) : null;
@@ -256,10 +257,11 @@ function FieldSheetContent({
   // thì hiện "Đã ghi xong".
   const advanceFrom = (field: ProfileBlank) => {
     const following = fields[fields.indexOf(field) + 1];
-    if (following && (fromStart.current || value(following) === '')) {
+    if (following && (walkAll.current || value(following) === '')) {
       goTo(following);
       listenTo(following);
     } else {
+      walkAll.current = false;
       goTo(field);
       setDone(true);
     }
@@ -315,9 +317,11 @@ function FieldSheetContent({
   };
 
   // Nút micro: nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
-  const startListening = () => {
-    fromStart.current = index === 0;
-    listenTo(current);
+  const startListening = () => listenTo(current);
+  // Chạm một ô: nói lại điều đó; nói xong chỉ hỏi tiếp những điều sau còn trống.
+  const pick = (field: ProfileBlank) => {
+    walkAll.current = false;
+    goTo(field);
   };
 
   // Đang nghe mà bấm "Bỏ qua": thôi điều này, sang điều kế và nghe luôn.
@@ -355,7 +359,7 @@ function FieldSheetContent({
                 ? 'Máy hỏi lần lượt từng điều. Bác bấm micro một lần rồi nói: nói xong điều nào, máy ghi lại và tự hỏi điều kế.'
                 : 'Máy hỏi lần lượt từng điều. Bác bấm micro rồi nói đúng điều đang hỏi.'}
           </p>
-          <StepRow fields={fields} current={current} done={(field) => value(field) !== ''} onSelect={goTo} />
+          <StepRow fields={fields} current={current} done={(field) => value(field) !== ''} onSelect={pick} />
           {guided && <SavedValues fields={fields} hide={done ? null : current} value={value} />}
           {!done && (
             <p class="t-title-medium field-sheet__step">

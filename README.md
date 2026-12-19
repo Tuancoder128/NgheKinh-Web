@@ -637,8 +637,9 @@ Sửa:
   khung "Đã ghi" và tự hỏi điều kế; hết ba điều thì hiện "Đã ghi xong" với nút "Xong". Năm sinh không đọc ra số thì dừng
   lại cho bác xem, sửa như trước. Lúc máy đang đọc câu hỏi (iPhone) có hình loa và chữ "Máy đang hỏi… bác nghe hết câu
   rồi nói"; lúc nghe có nút "Bỏ qua" (bước cuối là "Xong") và "Dừng nghe". Chạm một dòng để sửa một điều thì vẫn như cũ:
-  nói xong hiện chữ để xem lại. Khác bản Android (`PrayerFieldSheet.kt`): ở đó nói xong điều nào vẫn hiện chữ để xem
-  lại, bấm "Đúng rồi, sang bước…" rồi mới sang.
+  nói xong hiện chữ để xem lại. Bản Android (`PrayerFieldSheet.kt`) làm giống vậy từ 2026-12-19. Cùng ngày, bản web
+  đổi theo Android một chỗ: lần đầu hỏi hết các điều; chạm một ô để nói lại thì nói xong chỉ hỏi tiếp những điều sau
+  còn trống (trước đó chạm ô Họ tên thì hỏi lại cả năm sinh, nơi ở).
 - Chẩn đoán: mở trang với `?chandoan=giong` (giữ tới khi đóng thẻ) thì bảng nói hiện nhật ký nghe ở dưới: máy, trình
   duyệt, kiểu âm thanh, số giọng đọc tiếng Việt, từng lượt nghe (mở, có tiếng, chữ, lỗi, tự tắt, cắt).
 
