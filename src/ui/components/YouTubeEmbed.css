@@ -35,3 +35,41 @@
   max-width: 440px;
   margin: 0;
 }
+
+/* Trình duyệt chưa cho video tự phát có tiếng (Safari trên iPhone, trang mở thẳng từ đường dẫn): video phát không tiếng,
+   ngay dưới khung video là nút bật tiếng to, không che các nút của YouTube. */
+.video-sound-area {
+  flex: none;
+}
+
+.video-sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.video-sound .icon {
+  flex: none;
+}
+
+.video-sound__text {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Nhờ bác chạm nút ▶ của YouTube: chỉ là lời nhắc, không phải nút. */
+.video-sound--hint {
+  justify-content: flex-start;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}

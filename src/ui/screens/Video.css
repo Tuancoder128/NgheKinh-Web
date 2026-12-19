@@ -80,6 +80,17 @@
     overflow: hidden;
   }
 
+  /* Có nút bật tiếng bên dưới: khung video thấp lại cho vừa, nút không bị đẩy ra ngoài màn hình. */
+  .video-screen .video-player {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .video-screen .video-sound {
+    margin-top: 8px;
+    border-radius: var(--shape-medium);
+  }
+
   .video-screen__side {
     flex: 1 1 0;
     min-width: 0;

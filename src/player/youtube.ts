@@ -4,6 +4,8 @@
 export interface YouTubePlayer {
   playVideo(): void;
   pauseVideo(): void;
+  mute(): void;
+  unMute(): void;
   loadVideoById(videoId: string, startSeconds?: number): void;
   /** Phát video thứ [index] (tính từ 0) của playlist đang nạp. */
   playVideoAt(index: number): void;
@@ -14,6 +16,9 @@ export interface YouTubePlayer {
   getPlayerState(): number;
   /** Có ở trình phát nhưng chưa ghi trong tài liệu của YouTube: mã, tên và kênh của video đang phát. */
   getVideoData?(): { video_id?: string; title?: string; author?: string };
+  /** Chưa ghi trong tài liệu của YouTube: đọc, đặt tuỳ chọn của một phần trình phát, như phụ đề ('captions', 'track'). */
+  getOption?(module: string, option: string): unknown;
+  setOption?(module: string, option: string, value: unknown): void;
   getDuration(): number;
   destroy(): void;
 }
@@ -33,6 +38,11 @@ interface PlayerOptions {
     onReady?: (event: { target: YouTubePlayer }) => void;
     onStateChange?: (event: PlayerEvent) => void;
     onError?: (event: PlayerEvent) => void;
+    /**
+     * Trình duyệt chặn video tự phát (tham số autoplay, loadVideoById, playVideo…), thường vì phát có tiếng khi bác chưa
+     * chạm vào khung video: Safari trên iPhone luôn chặn, Chrome chặn khi trang chưa được bấm lần nào.
+     */
+    onAutoplayBlocked?: (event: { target: YouTubePlayer }) => void;
   };
 }
 

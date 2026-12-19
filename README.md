@@ -697,3 +697,33 @@ Còn lại (cần iPhone thật):
   nào, vào Cài đặt → Người tụng, người khấn → "Nói lần lượt từng điều", nói đủ ba điều. Người dùng thử trên iPhone
   ngày 2026-12-19 (bản 08:20): nói được.
 - [ ] Nghe bài kinh trước rồi mới nói (bug 321436 ghi phát, dừng `<audio>` cũng làm "điếc"): xem còn nói được không.
+
+## Video tự phát khi mở (chủ đề gồm video, playlist YouTube)
+
+Người dùng báo: mở chủ đề gồm video hay playlist YouTube thì phải bấm ▶ mới phát. Code vẫn gọi tự phát (`autoplay: 1`,
+`loadVideoById`), nhưng trình duyệt trên điện thoại chặn khung YouTube tự phát có tiếng: Safari trên iPhone luôn chặn
+(chỉ cho phát có tiếng khi chạm ngay trong khung video), Chrome chặn khi trang chưa được bấm lần nào (mở thẳng từ đường
+dẫn gửi qua Zalo, Facebook). Video không tiếng thì trình duyệt nào cũng cho tự phát.
+
+Đổi trong `src/ui/components/YouTubeEmbed.tsx`:
+
+- Trình phát báo bị chặn (sự kiện `onAutoplayBlocked` của YouTube) thì cho phát không tiếng (`mute()`, `playVideo()`);
+  ngay dưới khung video hiện nút vàng to "Video đang tắt tiếng · Bấm vào đây để bật tiếng", bấm thì bật tiếng.
+- Không tiếng cũng bị chặn (iPhone đang tiết kiệm pin), hay bấm bật tiếng mà video dừng (Safari không cho bật tiếng từ
+  ngoài khung video) thì trả lại tiếng và nhắc "Bác chạm vào nút ▶ ở giữa khung video để xem có tiếng nhé."
+- Có tiếng rồi thì tắt phụ đề tự tạo nếu YouTube đã tự bật lúc phát không tiếng (phụ đề tự tạo của bài tụng sai nhiều).
+- Trình duyệt không chặn (Chrome khi bác chạm vào chủ đề để mở) thì vẫn tự phát có tiếng như trước, không hiện nút.
+
+Đã thử trên bản build, khổ điện thoại 375 px và xoay ngang 915×412. Trình duyệt trong app không chặn tự phát: chạm chủ
+đề "Kinh Từ Bi Sám Hối" ở Trang chủ, mở playlist kênh Pháp Quang - Sen Hồng thì tự phát có tiếng, không hiện nút. Giả lúc
+bị chặn (dừng video rồi gọi `onAutoplayBlocked`): video phát không tiếng, hiện nút; bấm nút thật thì có tiếng, nút mất;
+hết video thì video kế vẫn tự phát, không tiếng, nút còn; không tiếng cũng bị chặn thì hiện lời nhắc, chạm ▶ thì có
+tiếng, lời nhắc mất; bấm bật tiếng mà video dừng thì hiện lời nhắc; mở màn khác đè lên rồi mới báo bị chặn thì không tự
+phát; rời màn video thì không lỗi. Xoay ngang: khung video thấp lại, nút nằm gọn bên dưới.
+
+Còn lại (cần điện thoại thật):
+
+- [ ] iPhone (Safari): mở chủ đề gồm video, video tự phát không tiếng; bấm "Bấm vào đây để bật tiếng" thì có tiếng luôn,
+  hay video dừng (khi đó chạm ▶ trong khung video).
+- [ ] Chrome trên Android: chạm chủ đề để mở thì tự phát có tiếng; mở thẳng đường dẫn `#/video/<mã>` thì phát không
+  tiếng, có nút bật tiếng.
