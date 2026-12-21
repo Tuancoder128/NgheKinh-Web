@@ -138,6 +138,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   bên Android bảng kéo lên trên máy tính bảng chỉ rộng tối đa 640 dp). Làm phần mới thì thử cả khổ máy tính bảng, máy
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
+- Biểu tượng trên màn hình chính (`public/icons`) là của riêng bản web, khác bản Android: lá bồ đề xanh trong vòng tròn
+  vàng, làm từ `design/icon-source.png` bằng `npm run icons` (`scripts/make-icons.mjs`). Đừng sửa tay các tệp PNG; đổi
+  ảnh gốc thì đo lại tâm, bán kính vòng tròn (`RING`). Bản maskable giữ vòng tròn trong vùng an toàn (đường kính 80%).
+  `npm run sync-android` không chép biểu tượng nữa.
 - Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, chỗ tụng dở, lịch công phu, hồi hướng, người tụng, cài
   đặt) ở `localStorage` (`src/data/userData.ts`). Sao lưu ra tệp lấy mọi khoá `nk.*` trừ những khoá của riêng máy (xem
   `SKIPPED` trong `src/data/backup.ts`, như `lastQueue`, `backupHint`): thêm khoá mới là bộ nhớ đệm hay của riêng máy
@@ -154,7 +158,8 @@ npm install
 npm run dev            # http://localhost:5173 (mở được cả từ điện thoại cùng mạng Wi-Fi)
 npm run build          # tsc + vite build ra dist/
 npm run preview        # xem bản build, có service worker
-npm run sync-android   # chép danh mục, lời kinh, ảnh, icon từ ../NgheKinh (hoặc: npm run sync-android -- <đường dẫn>)
+npm run sync-android   # chép danh mục, lời kinh, ảnh, icon vector từ ../NgheKinh (hoặc: npm run sync-android -- <đường dẫn>)
+npm run icons          # làm lại biểu tượng trên màn hình chính (public/icons) từ design/icon-source.png
 ```
 
 Thử trên trình duyệt có khung bị ẩn thì trang không được vẽ lại: `requestAnimationFrame` không chạy (bảng, thẻ báo

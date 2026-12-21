@@ -876,3 +876,25 @@ thoại vầng hào quang bắt đầu dưới chữ 11–13 px, từ 1000 px v�
 báo lỗi. Sau khi đổi sang màu lời chào chỉ màu chữ khác đi: cỡ, độ đậm và chỗ xuống dòng giữ nguyên.
 
 - [ ] Điện thoại thật (Android, iPhone): câu nhắc nằm trên vầng hào quang, không đè lên tượng.
+
+## Biểu tượng lá bồ đề xanh
+
+Người dùng nhờ (21/12): đổi biểu tượng sang ảnh lá bồ đề xanh trong vòng tròn vàng, nền xanh rêu (ảnh gốc
+`design/icon-source.png`, 440 × 395 px). Bản Android, iOS tạm giữ biểu tượng lá vàng cũ (người dùng dặn chỉ đổi bản
+web).
+
+- `npm run icons` (`scripts/make-icons.mjs`) làm lại cả sáu tệp trong `public/icons`. `icon-192`, `icon-512`,
+  `apple-touch-icon` (180 px), `favicon-48`: ảnh vuông lớn nhất quanh vòng tròn, tràn nền (iPhone tự bo góc).
+  `maskable-192`, `maskable-512`: vòng tròn nằm gọn trong vùng chắc chắn còn thấy khi Android cắt tròn hay bo góc
+  (đường kính 80%); phần ảnh gốc thiếu ở trên, dưới, trái được nối bằng mép ảnh kéo dài rồi làm mờ.
+- PNG 256 màu có trộn điểm: bốn biểu tượng trong manifest (tải sẵn lần đầu mở trang) còn khoảng 236 KB, trước là 415 KB.
+- Ảnh gốc nhỏ (vòng tròn rộng chừng 350 px) nên bản 512 px là phóng to khoảng 1,3 lần, hơi mềm. Có ảnh gốc to hơn (từ
+  1024 px) thì thay `design/icon-source.png`, đo lại `RING` rồi chạy `npm run icons`.
+- `npm run sync-android` không chép biểu tượng từ Android nữa, để khỏi đè mất biểu tượng này.
+- Máy đã thêm Nghe Kinh vào màn hình chính từ trước: Android tự đổi sang biểu tượng mới sau khi bác mở Nghe Kinh từ
+  biểu tượng, thường trong một, hai ngày (Chrome xem lại manifest mỗi ngày một lần khi mở, rồi đổi lúc trang đã đóng,
+  máy đang sạc và có Wi-Fi; [web.dev](https://web.dev/articles/manifest-updates)). iPhone không tự đổi: xoá biểu tượng
+  cũ rồi thêm lại. Chrome trên máy tính chưa đổi biểu tượng của trang đã cài.
+
+- [ ] Điện thoại thật: thêm vào màn hình chính trên Android và iPhone, xem biểu tượng mới; máy Android đã thêm từ trước
+  thì xem một, hai ngày sau có tự đổi không.

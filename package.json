@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "sync-android": "node scripts/sync-from-android.mjs"
+    "sync-android": "node scripts/sync-from-android.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "@fontsource/noto-serif": "5.3.1",

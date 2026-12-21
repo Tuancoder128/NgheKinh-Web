@@ -4,7 +4,9 @@
 // - app/src/main/assets/catalog.json, chants/*.txt  -> public/data/
 // - ảnh trong res/drawable-nodpi                      -> public/images/ (đổi sang WebP cho nhẹ)
 // - icon vector (res/drawable/ic_topic_*.xml, ic_bo_de.xml) -> src/assets/vectors/*.svg (tô màu bằng currentColor)
-// - logo docs/logo/la-bo-de.webp, icon thích ứng      -> public/icons/ (biểu tượng trên màn hình chính)
+//
+// Biểu tượng trên màn hình chính (public/icons) không chép từ đây nữa: bản web có biểu tượng riêng, làm bằng
+// npm run icons (scripts/make-icons.mjs).
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -20,7 +22,6 @@ async function main() {
   await syncCatalog();
   await syncImages();
   await syncVectors();
-  await syncAppIcons();
   console.log('Đã chép xong từ', android);
 }
 
@@ -106,27 +107,5 @@ function colorAlpha(color) {
 }
 
 const round = (value) => Math.round(value * 1000) / 1000;
-
-/**
- * Biểu tượng trên màn hình chính: logo lá Bồ-đề (khung bo góc nền kem) cho trình duyệt; bản tràn nền cho máy tự bo theo
- * hình của máy (Android "maskable", iPhone), dựng từ lớp trước của icon thích ứng Android trên nền kem của logo.
- */
-async function syncAppIcons() {
-  await mkdir(out('public/icons'), { recursive: true });
-  const logo = path.join(android, 'docs/logo/la-bo-de.webp');
-  for (const size of [192, 512]) {
-    await sharp(logo).resize(size, size).png().toFile(out(`public/icons/icon-${size}.png`));
-  }
-  await sharp(logo).resize(48, 48).png().toFile(out('public/icons/favicon-48.png'));
-  const foreground = path.join(res, 'mipmap-xxxhdpi/ic_launcher_foreground.webp');
-  const cream = { r: 0xfc, g: 0xf8, b: 0xef, alpha: 1 };
-  for (const [file, size] of [['maskable-512.png', 512], ['maskable-192.png', 192], ['apple-touch-icon.png', 180]]) {
-    const layer = await sharp(foreground).resize(size, size).toBuffer();
-    await sharp({ create: { width: size, height: size, channels: 4, background: cream } })
-      .composite([{ input: layer }])
-      .png()
-      .toFile(out('public/icons', file));
-  }
-}
 
 await main();
