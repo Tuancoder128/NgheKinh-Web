@@ -27,28 +27,28 @@
  */
 .home-hero__image {
   position: absolute;
-  inset: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
   /*
-   * Như trong khung cao --hero-h, nhưng tính từ đáy khung: khung cao thêm thì ảnh dời xuống bấy nhiêu. (Viết kiểu hai giá
-   * trị "calc(100% …)" cho trình duyệt cũ cũng hiểu.)
+   * Dưới 1000 px ảnh luôn rộng bằng khung, cao đúng tỉ lệ ảnh, không phủ kín khung kiểu object-fit: cover (khung cao hơn
+   * ảnh, như điện thoại hẹp, chữ to, câu nhắc ba dòng, thì cover phóng ảnh theo bề cao, vầng hào quang lấn lên chữ). Đặt
+   * như trong khung cao --hero-h, nhưng tính từ đáy khung: khung cao thêm thì ảnh dời xuống bấy nhiêu; phần khung trên
+   * mép ảnh là nền tối.
    */
-  object-position: 50% calc(100% - var(--hero-h) + var(--hero-lift) + 137.7vw);
-  /* Mép trên của ảnh (ảnh dời xuống thì nằm trong khung) mờ dần vào nền tối; cuối ảnh mờ dần như cũ. */
-  --hero-img-top: calc(100% - var(--hero-h) + var(--hero-lift));
+  bottom: calc(var(--hero-h) - var(--hero-lift) - 137.7vw);
+  height: auto;
+  /* Mép trên của ảnh mờ dần vào nền tối; cuối ảnh mờ dần từ 72% khung cao --hero-h tới đáy khung, như cũ. */
   -webkit-mask-image: linear-gradient(
-    transparent var(--hero-img-top),
-    #000 calc(var(--hero-img-top) + 32px),
-    #000 calc(100% - var(--hero-h) * 0.28),
-    transparent
+    transparent,
+    #000 32px,
+    #000 calc(var(--hero-h) * 0.72 - var(--hero-lift)),
+    transparent calc(var(--hero-h) - var(--hero-lift))
   );
   mask-image: linear-gradient(
-    transparent var(--hero-img-top),
-    #000 calc(var(--hero-img-top) + 32px),
-    #000 calc(100% - var(--hero-h) * 0.28),
-    transparent
+    transparent,
+    #000 32px,
+    #000 calc(var(--hero-h) * 0.72 - var(--hero-lift)),
+    transparent calc(var(--hero-h) - var(--hero-lift))
   );
 }
 
@@ -128,6 +128,10 @@
   }
 
   .home-hero__image {
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    object-fit: cover;
     object-position: 50% min(27.5%, calc(var(--hero-h) * 0.46 - 54vw));
     -webkit-mask-image: linear-gradient(#000 72%, transparent);
     mask-image: linear-gradient(#000 72%, transparent);

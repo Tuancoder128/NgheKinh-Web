@@ -169,7 +169,7 @@ function HomeHero() {
         <p class="t-title-medium home-hero__date">{todayLabel(today(now))}</p>
         <h1 class="t-display-small home-hero__greeting">{greeting(now)}</h1>
         <p class="t-body-large home-hero__tagline">
-          Xin hoan hỷ giữ sự tôn kính, hạn chế chạm tay vào hình tượng Đức Phật.
+          Xin hoan hỷ giữ sự tôn kính, tuyệt đối không chạm tay vào hình tượng Đức Phật.
         </p>
       </div>
       <div class="home-hero__room" />

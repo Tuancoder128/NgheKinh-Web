@@ -857,7 +857,8 @@ Nguồn: [LivingSparks10: dải trống khi mở thẳng đứng, sửa bằng 1
 
 Người dùng nhờ (21/12): đổi câu "Nghe kinh mỗi ngày, tâm thêm an lạc" dưới lời chào thành "Xin hoan hỷ giữ sự tôn kính,
 hạn chế chạm tay vào hình tượng Đức Phật.", màu nổi bật, và câu này không được che, cắt ngang hay đè lên hình Đức Phật.
-Sau đó người dùng nhờ đổi màu chữ cho cùng màu lời chào. Bản Android, iOS vẫn là câu cũ.
+Sau đó người dùng nhờ đổi màu chữ cho cùng màu lời chào, rồi đổi câu thành "Xin hoan hỷ giữ sự tôn kính, tuyệt đối không
+chạm tay vào hình tượng Đức Phật.". Bản Android, iOS vẫn là câu cũ.
 
 - Cùng màu với lời chào "Chào buổi …" (trắng); bản đầu màu vàng như vầng hào quang (`#ffd36b`), người dùng nhờ đổi.
   Chữ đậm, viền tối cho rõ trên ảnh (`HomeScreen.tsx`, `Home.css`).
@@ -874,6 +875,12 @@ Sau đó người dùng nhờ đổi màu chữ cho cùng màu lời chào. Bả
 to nhất, nền tối (nền sáng ở 375 px). Đo bằng điểm ảnh: không dòng chữ nào nằm trên vầng hào quang hay tượng; trên điện
 thoại vầng hào quang bắt đầu dưới chữ 11–13 px, từ 1000 px vầng hào quang cách chữ về bên phải ít nhất 30 px. axe không
 báo lỗi. Sau khi đổi sang màu lời chào chỉ màu chữ khác đi: cỡ, độ đậm và chỗ xuống dòng giữ nguyên.
+
+Đổi sang "tuyệt đối không chạm tay" (dài hơn câu trước): ở 320–430 px câu xuống ba dòng, khung ảnh cao hơn chính ảnh
+(ảnh rộng 320 px chỉ cao 440 px). Khi đó `object-fit: cover` phóng ảnh theo bề cao và vầng hào quang lấn lên chữ (320 px,
+chữ to nhất: lấn 24 px). Đã sửa: dưới 1000 px ảnh luôn rộng bằng khung, cao đúng tỉ lệ, bám đáy khung; phần khung trên
+mép ảnh là nền tối. Đo lại ở 15 khổ trên, cả năm cỡ chữ: chữ luôn kết thúc trên chỗ vầng hào quang bắt đầu sáng; ở
+768–999 px dưới dòng chữ chỉ có vài đốm sáng trên thân cây (câu cũ cũng vậy), không phải vầng hào quang.
 
 - [ ] Điện thoại thật (Android, iPhone): câu nhắc nằm trên vầng hào quang, không đè lên tượng.
 

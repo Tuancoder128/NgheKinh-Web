@@ -32,8 +32,10 @@ Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện te
   manifest). Nói "trang", "Nghe Kinh", hoặc nói thẳng việc cần làm.
 - Không chép nguyên câu bên Android có chữ "ứng dụng" (ví dụ "Chữ trong cả ứng dụng đổi ngay khi bấm.").
 - Ảnh bìa Trang chủ (`HomeHero`, `Home.css`): chữ trên ảnh (ngày, lời chào, câu nhắc giữ sự tôn kính) không bao giờ được
-  che, cắt ngang hay đè lên hình Đức Phật, kể cả vầng hào quang. Dưới 1000 px khung cao thêm theo chữ, ảnh bám đáy khung;
-  từ 1000 px chữ nằm bên trái tượng. Đổi chữ hay ảnh thì đo lại ở 320–1440 px, mọi cỡ chữ.
+  che, cắt ngang hay đè lên hình Đức Phật, kể cả vầng hào quang. Dưới 1000 px khung cao thêm theo chữ, ảnh bám đáy khung
+  và luôn rộng bằng khung, cao đúng tỉ lệ (đừng dùng `object-fit: cover` ở đó: khung cao hơn ảnh thì cover phóng ảnh theo
+  bề cao, vầng hào quang lấn lên chữ); từ 1000 px chữ nằm bên trái tượng. Đổi chữ hay ảnh thì đo lại ở 320–1440 px, mọi
+  cỡ chữ.
 
 ## Bảng kéo lên
 
