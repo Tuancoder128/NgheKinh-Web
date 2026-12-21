@@ -31,6 +31,9 @@ Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện te
 - **Không bao giờ** dùng chữ "app" hay "ứng dụng" trong chữ hiện trên trang (tiêu đề, thông báo, nhãn đọc màn hình,
   manifest). Nói "trang", "Nghe Kinh", hoặc nói thẳng việc cần làm.
 - Không chép nguyên câu bên Android có chữ "ứng dụng" (ví dụ "Chữ trong cả ứng dụng đổi ngay khi bấm.").
+- Ảnh bìa Trang chủ (`HomeHero`, `Home.css`): chữ trên ảnh (ngày, lời chào, câu nhắc giữ sự tôn kính) không bao giờ được
+  che, cắt ngang hay đè lên hình Đức Phật, kể cả vầng hào quang. Dưới 1000 px khung cao thêm theo chữ, ảnh bám đáy khung;
+  từ 1000 px chữ nằm bên trái tượng. Đổi chữ hay ảnh thì đo lại ở 320–1440 px, mọi cỡ chữ.
 
 ## Bảng kéo lên
 

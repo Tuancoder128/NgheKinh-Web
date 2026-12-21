@@ -1,12 +1,23 @@
 .home-hero {
   /*
-   * Cao 360 px như bên Android; màn hình rộng (máy tính bảng xoay ngang, máy tính) thì cao thêm, tới 600 px. Bác chọn chữ
-   * to hơn (1rem lớn hơn 16 px) thì cao thêm theo, để lời chào không đè lên tượng Phật.
+   * Phần ảnh cao 360 px như bên Android; màn hình rộng (máy tính bảng xoay ngang, máy tính) thì cao thêm, tới 600 px. Bác
+   * chọn chữ to hơn (1rem lớn hơn 16 px) thì cao thêm theo.
    */
   --hero-h: calc(clamp(360px, 36vw, 600px) + max(0px, (1rem - 16px) * 10));
+  /*
+   * Chữ (nhất là câu nhắc giữ sự tôn kính) không được che, cắt ngang hay đè lên hình Đức Phật, kể cả vầng hào quang.
+   * Ảnh 1069 × 1472, rộng bằng khung (cao 137,7vw). --hero-lift: đoạn ảnh khuất phía trên một khung cao --hero-h, như
+   * object-position cũ; --hero-halo: chỗ vầng hào quang bắt đầu sáng rõ (hàng 370 của ảnh; đỉnh đầu tượng ở khoảng hàng
+   * 420) cách đỉnh khung đó bao nhiêu. Điện thoại, máy tính bảng: chữ xuống dòng tới đâu thì khung cao thêm tới đó, ảnh
+   * bám đáy khung nên dời xuống theo, chữ luôn cách vầng hào quang --hero-gap. Đổi ảnh thì đo lại hàng đó và tỉ lệ ảnh.
+   */
+  --hero-lift: min(0.275 * (var(--hero-h) - 137.7vw), var(--hero-h) * 0.46 - 54vw);
+  --hero-halo: calc(var(--hero-lift) + 34.61vw);
+  --hero-gap: 12px;
   position: relative;
-  height: var(--hero-h);
   overflow: hidden;
+  /* Ảnh dời xuống quá đoạn ảnh khuất (điện thoại hẹp, chữ nhiều dòng): phần trên cùng tối như tán cây, chữ vẫn rõ. */
+  background: linear-gradient(#0e240c calc(100% - var(--hero-h) / 2), transparent 0);
 }
 
 /*
@@ -20,22 +31,51 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% min(27.5%, calc(var(--hero-h) * 0.46 - 54vw));
-  -webkit-mask-image: linear-gradient(#000 72%, transparent);
-  mask-image: linear-gradient(#000 72%, transparent);
+  /*
+   * Như trong khung cao --hero-h, nhưng tính từ đáy khung: khung cao thêm thì ảnh dời xuống bấy nhiêu. (Viết kiểu hai giá
+   * trị "calc(100% …)" cho trình duyệt cũ cũng hiểu.)
+   */
+  object-position: 50% calc(100% - var(--hero-h) + var(--hero-lift) + 137.7vw);
+  /* Mép trên của ảnh (ảnh dời xuống thì nằm trong khung) mờ dần vào nền tối; cuối ảnh mờ dần như cũ. */
+  --hero-img-top: calc(100% - var(--hero-h) + var(--hero-lift));
+  -webkit-mask-image: linear-gradient(
+    transparent var(--hero-img-top),
+    #000 calc(var(--hero-img-top) + 32px),
+    #000 calc(100% - var(--hero-h) * 0.28),
+    transparent
+  );
+  mask-image: linear-gradient(
+    transparent var(--hero-img-top),
+    #000 calc(var(--hero-img-top) + 32px),
+    #000 calc(100% - var(--hero-h) * 0.28),
+    transparent
+  );
 }
 
+/* Lớp tối mờ sau chữ cho dễ đọc, hết ngay dưới dòng chữ cuối: không phủ lên vầng hào quang. */
 .home-hero__shade {
+  --hero-text-end: calc(100% - var(--hero-h) - var(--hero-gap) + var(--hero-halo));
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgba(0, 0, 0, 0.55), transparent 35%);
+  background: linear-gradient(
+    rgba(0, 0, 0, 0.55),
+    rgba(0, 0, 0, 0.35) calc(var(--hero-text-end) - 24px),
+    transparent calc(var(--hero-text-end) + 6px)
+  );
 }
 
 .home-hero__text {
   position: relative;
+  /* Chữ ít dòng thì vẫn chừa tới trên vầng hào quang: ảnh không bao giờ dời lên cao hơn chỗ cũ. */
+  min-height: calc(var(--hero-halo) - var(--hero-gap));
   padding: 16px 20px 0;
   color: #fff;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+/* Phần ảnh dưới chữ: từ vầng hào quang (cách chữ --hero-gap) xuống đáy khung. */
+.home-hero__room {
+  height: calc(var(--hero-h) + var(--hero-gap) - var(--hero-halo));
 }
 
 .home-hero__text p,
@@ -44,10 +84,10 @@
 }
 
 /*
- * Chữ to cho dễ đọc trên ảnh (người dùng thấy chữ bé quá): ở cỡ chữ "Vừa", ngày và câu "Nghe kinh mỗi ngày…" 18 px, lời
- * chào 36 px. Bác chọn chữ to hơn thì to theo, nhưng chỉ tới mức mỗi phần vẫn vừa một dòng (lời chào dài nhất là "Chào
- * buổi chiều", chữ Georgia trên iPhone rộng hơn Noto Serif) và không đè lên tượng Phật: ngày, câu nhắc tối đa 20 px, lời
- * chào tối đa 42 px; màn hình hẹp thì nhỏ lại cho vừa.
+ * Chữ to cho dễ đọc trên ảnh (người dùng thấy chữ bé quá): ở cỡ chữ "Vừa", ngày và câu nhắc 18 px, lời chào 36 px. Bác
+ * chọn chữ to hơn thì to theo, nhưng chỉ tới mức ngày, lời chào vẫn vừa một dòng (lời chào dài nhất là "Chào buổi
+ * chiều", chữ Georgia trên iPhone rộng hơn Noto Serif): ngày, câu nhắc tối đa 20 px, lời chào tối đa 42 px; màn hình
+ * hẹp thì nhỏ lại cho vừa. Câu nhắc dài nên xuống dòng; ảnh dời xuống theo (xem .home-hero).
  */
 .home-hero__text .home-hero__date,
 .home-hero__text .home-hero__tagline {
@@ -66,8 +106,47 @@
   margin-bottom: 4px !important;
 }
 
+/*
+ * Câu nhắc giữ sự tôn kính: vàng như vầng hào quang cho nổi bật, viền tối cho rõ trên ảnh. Dài hơn câu cũ nên xuống hai
+ * dòng, chia đều (text-wrap: balance).
+ */
 .home-hero__text .home-hero__tagline {
   margin-top: 4px;
+  color: #ffd36b;
+  font-weight: 600;
+  text-wrap: balance;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.9), 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+/*
+ * Màn hình rộng (từ 1000 px): bên trái tượng còn rộng, chữ nằm ở đó như cũ, câu nhắc xuống dòng trong phần bên trái vầng
+ * hào quang (vầng hào quang bắt đầu ở 37% bề ngang ảnh); khung, ảnh giữ như cũ.
+ */
+@media (min-width: 1000px) {
+  .home-hero__shade {
+    background: linear-gradient(rgba(0, 0, 0, 0.55), transparent 35%);
+  }
+
+  .home-hero__image {
+    object-position: 50% min(27.5%, calc(var(--hero-h) * 0.46 - 54vw));
+    -webkit-mask-image: linear-gradient(#000 72%, transparent);
+    mask-image: linear-gradient(#000 72%, transparent);
+  }
+
+  .home-hero__text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-height: 0;
+  }
+
+  .home-hero__room {
+    height: var(--hero-h);
+  }
+
+  .home-hero__text .home-hero__tagline {
+    max-width: calc(37vw - 40px);
+  }
 }
 
 .today-panel {

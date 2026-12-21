@@ -149,8 +149,9 @@ function homeChannels(index: CatalogIndex) {
 }
 
 /**
- * Ảnh bìa đầu Trang chủ: Đức Phật thiền định dưới cội Bồ-đề, kèm ngày hôm nay và lời chào. Chữ trắng nằm trên phần tán
- * cây tối (có thêm lớp tối mờ cho dễ đọc); phần cuối ảnh mờ dần tới trong suốt, để ảnh hoà vào nền phía sau.
+ * Ảnh bìa đầu Trang chủ: Đức Phật thiền định dưới cội Bồ-đề, kèm ngày hôm nay, lời chào và câu nhắc giữ sự tôn kính.
+ * Chữ nằm trên phần tán cây tối (có thêm lớp tối mờ cho dễ đọc), không bao giờ che hay đè lên hình Đức Phật: chữ xuống
+ * dòng tới đâu thì ảnh dời xuống tới đó (Home.css). Phần cuối ảnh mờ dần tới trong suốt, để ảnh hoà vào nền phía sau.
  */
 function HomeHero() {
   const now = new Date(useNow(60_000, true));
@@ -167,8 +168,11 @@ function HomeHero() {
       <div class="home-hero__text">
         <p class="t-title-medium home-hero__date">{todayLabel(today(now))}</p>
         <h1 class="t-display-small home-hero__greeting">{greeting(now)}</h1>
-        <p class="t-body-large home-hero__tagline">Nghe kinh mỗi ngày, tâm thêm an lạc</p>
+        <p class="t-body-large home-hero__tagline">
+          Xin hoan hỷ giữ sự tôn kính, hạn chế chạm tay vào hình tượng Đức Phật.
+        </p>
       </div>
+      <div class="home-hero__room" />
     </div>
   );
 }
