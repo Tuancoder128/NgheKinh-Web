@@ -857,9 +857,10 @@ Nguồn: [LivingSparks10: dải trống khi mở thẳng đứng, sửa bằng 1
 
 Người dùng nhờ (21/12): đổi câu "Nghe kinh mỗi ngày, tâm thêm an lạc" dưới lời chào thành "Xin hoan hỷ giữ sự tôn kính,
 hạn chế chạm tay vào hình tượng Đức Phật.", màu nổi bật, và câu này không được che, cắt ngang hay đè lên hình Đức Phật.
-Bản Android, iOS vẫn là câu cũ.
+Sau đó người dùng nhờ đổi màu chữ cho cùng màu lời chào. Bản Android, iOS vẫn là câu cũ.
 
-- Màu vàng như vầng hào quang (`#ffd36b`), chữ đậm hơn, viền tối cho rõ trên ảnh (`HomeScreen.tsx`, `Home.css`).
+- Cùng màu với lời chào "Chào buổi …" (trắng); bản đầu màu vàng như vầng hào quang (`#ffd36b`), người dùng nhờ đổi.
+  Chữ đậm, viền tối cho rõ trên ảnh (`HomeScreen.tsx`, `Home.css`).
 - Câu dài nên trên điện thoại xuống hai dòng, chia đều. Mục "Lời chào ở Trang chủ chữ to hơn" ở trên viết về câu cũ: nay
   chỉ ngày và lời chào vừa một dòng.
 - Dưới 1000 px (điện thoại, máy tính bảng): chữ xuống dòng tới đâu thì khung ảnh cao thêm tới đó, ảnh bám đáy khung nên
@@ -872,6 +873,6 @@ Bản Android, iOS vẫn là câu cũ.
 Đã thử ở khổ 320, 360, 375, 393, 412, 430, 600, 768, 900, 999, 1000, 1024, 1100, 1280 và 1440 px, cỡ chữ từ "Nhỏ" tới
 to nhất, nền tối (nền sáng ở 375 px). Đo bằng điểm ảnh: không dòng chữ nào nằm trên vầng hào quang hay tượng; trên điện
 thoại vầng hào quang bắt đầu dưới chữ 11–13 px, từ 1000 px vầng hào quang cách chữ về bên phải ít nhất 30 px. axe không
-báo lỗi.
+báo lỗi. Sau khi đổi sang màu lời chào chỉ màu chữ khác đi: cỡ, độ đậm và chỗ xuống dòng giữ nguyên.
 
-- [ ] Điện thoại thật (Android, iPhone): câu nhắc vàng nằm trên vầng hào quang, không đè lên tượng.
+- [ ] Điện thoại thật (Android, iPhone): câu nhắc nằm trên vầng hào quang, không đè lên tượng.

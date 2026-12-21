@@ -107,12 +107,12 @@
 }
 
 /*
- * Câu nhắc giữ sự tôn kính: vàng như vầng hào quang cho nổi bật, viền tối cho rõ trên ảnh. Dài hơn câu cũ nên xuống hai
- * dòng, chia đều (text-wrap: balance).
+ * Câu nhắc giữ sự tôn kính: cùng màu với lời chào (người dùng nhờ; cả hai lấy màu của .home-hero__text), chữ đậm, viền
+ * tối cho rõ trên ảnh. Dài hơn câu cũ nên xuống hai dòng, chia đều (text-wrap: balance).
  */
 .home-hero__text .home-hero__tagline {
   margin-top: 4px;
-  color: #ffd36b;
+  color: inherit;
   font-weight: 600;
   text-wrap: balance;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.9), 0 2px 10px rgba(0, 0, 0, 0.7);
