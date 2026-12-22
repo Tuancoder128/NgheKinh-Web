@@ -905,3 +905,39 @@ web).
 
 - [ ] Điện thoại thật: thêm vào màn hình chính trên Android và iPhone, xem biểu tượng mới; máy Android đã thêm từ trước
   thì xem một, hai ngày sau có tự đổi không.
+
+## Chặn phóng to
+
+Người dùng nhờ (22/12): chặn phóng to ở bản web. Bác lỡ chụm hai ngón hay chạm hai lần là trang phóng to, lệch đi, khó
+thu lại. Muốn chữ to hơn thì đã có cỡ chữ của trang (Cài đặt, thẻ hỏi cỡ chữ ở Trang chủ); ở màn đọc, chụm, mở hai
+ngón vẫn đổi cỡ chữ như cũ.
+
+- `index.html`: viewport `minimum-scale=1, maximum-scale=1, user-scalable=no`. Chrome, Samsung Internet, trình duyệt
+  trong Zalo, Facebook trên Android làm theo. Safari trên iPhone bỏ qua `user-scalable=no` từ iOS 10, nhưng
+  `maximum-scale=1` vẫn giúp khỏi tự phóng to khi chạm vào ô nhập chữ.
+- `theme.css`: `touch-action: pan-x pan-y` ở `html`: chạm chỉ để cuộn, chụm hay chạm hai lần không phóng to. Safari hiểu
+  từ iOS 13; đây là cách chặn chính trên iPhone.
+- `src/app/noZoom.ts`: chặn cử chỉ chụm của Safari (`gesturestart`, `gesturechange`: iPhone, iPad, bàn di chuột trên
+  Mac), Ctrl (Mac: ⌘) + lăn chuột (cả chụm trên bàn di chuột ở Chrome, Edge), Ctrl + "+" / "−". Ctrl + 0 vẫn để, cho
+  trang đã lỡ phóng to từ trước về cỡ thường.
+- Trang không chặn được: phóng to trong trình đơn của trình duyệt, tuỳ chọn trợ năng "phóng to mọi trang" của trình
+  duyệt, kính lúp hay phóng to của máy.
+- axe-core báo `meta-viewport` (chặn phóng to trái với WCAG 1.4.4): chủ ý, theo ý người dùng.
+
+Đã thử trên trình duyệt máy tính, cả khổ điện thoại giả 375 px:
+
+- Viewport và touch-action đúng.
+- Bị chặn: Ctrl + lăn chuột, Ctrl + "=" / "+" / "−" (cả bàn phím số), ⌘ + "=", `gesturestart`, `gesturechange`.
+- Vẫn như cũ: lăn chuột thường, Shift + lăn chuột, Ctrl + 0, Ctrl + C, phím Tab.
+- Màn đọc Kinh A Di Đà: chụm, mở hai ngón (sự kiện chạm giả) vẫn đổi cỡ chữ, 30,8 → 43,1 px.
+- Giao diện ở 375 px không đổi.
+- axe-core 4.14.1 trên bản build (1024 và 375 px, Trang chủ, màn tụng): chỉ thêm `meta-viewport`; các chỗ
+  `label-content-name-mismatch` có từ trước.
+
+Trình duyệt trên máy tính không chụm hai ngón thật được, nên chưa thử phóng to thật.
+
+- [ ] Điện thoại thật, Xiaomi (Chrome, trong Zalo) và iPhone (Safari, mở từ biểu tượng):
+  - chụm hai ngón, chạm hai lần ở Trang chủ, danh sách bài, Cài đặt: trang không phóng to;
+  - chạm vào ô tìm kiếm: iPhone không tự phóng to;
+  - ở màn đọc, chụm, mở hai ngón vẫn đổi cỡ chữ;
+  - bấm "Câu tiếp" thật nhanh hai lần: sang đúng hai câu, không phóng to.

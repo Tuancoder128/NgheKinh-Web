@@ -2,7 +2,13 @@
 <html lang="vi" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Không cho phóng to cả trang (người dùng muốn thế); chữ to hơn thì dùng cỡ chữ của trang. iPhone bỏ qua
+         user-scalable=no (maximum-scale=1 chỉ giúp khỏi tự phóng to khi chạm vào ô nhập chữ): phần còn lại ở
+         src/app/noZoom.ts và touch-action trong theme.css. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#17120E" />
     <meta name="description" content="Nghe kinh, tụng kinh mỗi ngày: Kinh A Di Đà, Dược Sư, Địa Tạng, văn khấn." />
     <meta name="mobile-web-app-capable" content="yes" />

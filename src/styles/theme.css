@@ -120,6 +120,12 @@ html {
   font-size: calc(100% * var(--text-scale));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /*
+   * Không cho phóng to cả trang (src/app/noZoom.ts): chạm chỉ để cuộn, chụm hai ngón hay chạm hai lần không phóng to, cả
+   * trên iPhone (Safari bỏ qua user-scalable=no). Phần tử bên trong chỉ được hẹp thêm (pan-y, none); đừng đặt
+   * manipulation hay pinch-zoom (iPhone có thể lại tự phóng to khi chạm vào ô nhập chữ).
+   */
+  touch-action: pan-x pan-y;
 }
 
 /* :root (không phải html) để thắng màu nền màn chờ viết sẵn trong index.html, dù file nào nạp trước. */

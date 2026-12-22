@@ -140,6 +140,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   bên Android bảng kéo lên trên máy tính bảng chỉ rộng tối đa 640 dp). Làm phần mới thì thử cả khổ máy tính bảng, máy
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
+- Không cho phóng to cả trang (người dùng muốn thế): viewport `maximum-scale=1, user-scalable=no` (`index.html`),
+  `touch-action: pan-x pan-y` ở `html` (`theme.css`; cách chặn chính trên iPhone, vì Safari bỏ qua user-scalable=no) và
+  `src/app/noZoom.ts` (cử chỉ chụm của Safari, Ctrl + lăn chuột, Ctrl + "+" / "−"; Ctrl + 0 vẫn để). Đừng bỏ. Phần tử
+  mới chỉ được đặt touch-action hẹp hơn (`pan-y`, `none`), không đặt `manipulation` hay `pinch-zoom`. axe báo
+  `meta-viewport` là chủ ý. Chữ to hơn thì dùng `--text-scale`; ở màn đọc chụm hai ngón vẫn đổi cỡ chữ
+  (`usePinchToResize`, nghe sự kiện chạm).
 - Biểu tượng trên màn hình chính (`public/icons`) là của riêng bản web, khác bản Android: lá bồ đề xanh trong vòng tròn
   vàng, làm từ `design/icon-source.png` bằng `npm run icons` (`scripts/make-icons.mjs`). Đừng sửa tay các tệp PNG; đổi
   ảnh gốc thì đo lại tâm, bán kính vòng tròn (`RING`). Bản maskable giữ vòng tròn trong vùng an toàn (đường kính 80%).

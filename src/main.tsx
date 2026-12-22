@@ -9,6 +9,7 @@ import { startAppearance } from './app/appearance';
 import { startInstallHelp } from './app/install';
 import { startInstallNudge } from './app/installNudge';
 import { startNavigation } from './app/nav';
+import { startNoZoom } from './app/noZoom';
 import { startAutoOpenInBrowser } from './app/openInBrowser';
 import { startPlaybackWiring } from './app/playbackWiring';
 import { startRestoreLink } from './app/restoreLink';
@@ -21,6 +22,8 @@ import { startMediaSession } from './player/mediaSession';
 import { startChantLengths } from './reading/chantLines';
 
 startAppearance();
+// Không cho phóng to cả trang (chụm hai ngón trên iPhone, Ctrl + lăn chuột, Ctrl + "+"): xem src/app/noZoom.ts.
+startNoZoom();
 // iPhone mở từ biểu tượng trên màn hình chính: các lớp fixed có khi dừng cách đáy một khoảng, kéo chúng xuống tới đáy.
 startViewportGapFix();
 // Trình duyệt có thể báo "thêm vào màn hình chính được" ngay lúc mở trang: nghe trước khi vẽ.
