@@ -151,6 +151,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Trang trải hết bề ngang ở mọi máy, không giữ cột giữa như trên điện thoại, kể cả bảng kéo lên (người dùng chọn thế;
   bên Android bảng kéo lên trên máy tính bảng chỉ rộng tối đa 640 dp). Làm phần mới thì thử cả khổ máy tính bảng, máy
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
+- Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
+  bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
 - Không cho phóng to cả trang (người dùng muốn thế): viewport `maximum-scale=1, user-scalable=no` (`index.html`),
   `touch-action: pan-x pan-y` ở `html` (`theme.css`; cách chặn chính trên iPhone, vì Safari bỏ qua user-scalable=no) và

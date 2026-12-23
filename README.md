@@ -270,10 +270,14 @@ axe-core không báo lỗi ở Trang chủ (tối, sáng) và trang chuyên đ�
 xoá gì), "Lặp hết", các chữ đã tăng cỡ không tràn; axe-core không báo lỗi ở Trang chủ có thẻ hỏi cỡ chữ, hộp hỏi xoá,
 trang chuyên đề, trang tiểu sử.
 
-Bỏ mục "Nguồn nội dung" (23/12/2026). Khác bản Android: tab Cài đặt không còn sáu thẻ nguồn (tên nguồn, giấy phép, ghi chú
-xin phép), và cuối Trang chủ không còn nút "Nguồn nội dung & bản quyền" dẫn tới đó. Nguồn và giấy phép của bài nghe vẫn ở
-bảng thông tin bài kinh (màn đang phát), nguồn của bài tụng ở đầu bài. Ghi chú "chưa xin phép" của bốn bản dịch chỉ còn
-trong danh mục (`note` trong `catalog.json`), không hiện trên trang: việc xin phép vẫn phải làm.
+Bỏ ba phần cuối tab Cài đặt (23/12/2026), khác bản Android:
+
+- "Nguồn nội dung" (sáu thẻ nguồn: tên nguồn, giấy phép, ghi chú xin phép), cùng nút "Nguồn nội dung & bản quyền" ở cuối
+  Trang chủ dẫn tới đó. Nguồn và giấy phép của bài nghe vẫn ở bảng thông tin bài kinh (màn đang phát), nguồn của bài tụng
+  ở đầu bài. Ghi chú "chưa xin phép" của bốn bản dịch chỉ còn trong danh mục (`note` trong `catalog.json`), không hiện
+  trên trang: việc xin phép vẫn phải làm.
+- "Kênh YouTube" (hai thẻ kênh, có đường dẫn "Mở kênh") và "Video tuyển chọn" (số video, tên các kênh). Tên kênh vẫn ở
+  Trang chủ, trang tiểu sử, chuyên đề và màn xem video; màn xem video của kênh có nút "Mở trên YouTube".
 
 ## Màn đọc kín màn hình trên điện thoại
 

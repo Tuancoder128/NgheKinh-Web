@@ -6,21 +6,16 @@
 }
 
 .settings p,
-.settings h2,
-.settings h3 {
+.settings h2 {
   margin: 0;
 }
 
-.settings__heading {
+.settings__version {
   padding-top: 8px;
 }
 
 .settings__muted {
   color: var(--on-surface-variant);
-}
-
-.settings__count {
-  color: var(--primary);
 }
 
 .settings__gap {
@@ -57,16 +52,6 @@
 .settings__note .icon {
   margin-top: 1px;
   color: var(--error);
-}
-
-.settings__links {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 4px 0 -8px -12px;
-}
-
-.settings__links a {
-  text-decoration: none;
 }
 
 /* ---- Người tụng, người khấn: mỗi điều một hàng, chạm vào để nói hay gõ. ---- */

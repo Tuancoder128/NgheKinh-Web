@@ -5,7 +5,6 @@ import { readBackup, restoreBackup, type Backup } from '../../data/backup';
 import { addRemindersToCalendar, CALENDAR_FILE_NAME } from '../../data/reminders';
 import { cachedAudio, canPlayOffline, clearAudioCache, MAX_CACHE_BYTES, savesData } from '../../player/audioCache';
 import { catalogIndex } from '../../data/catalog';
-import type { YouTubeChannel } from '../../data/model';
 import {
   APP_TEXT_SIZE_LABELS,
   APP_TEXT_SIZES,
@@ -71,24 +70,13 @@ const REMINDER_TIMES: readonly (readonly [number, number])[] = [
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
  * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (bằng thông báo, hay lịch
  * của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền sẵn vào văn khấn); sao lưu dữ liệu; danh mục
- * kinh; kênh YouTube và video tuyển chọn. Khác bản Android: không có phần nguồn nội dung. Nguồn, giấy phép của bài nghe
- * nằm ở bảng thông tin bài kinh (InfoSheet), nguồn của bài tụng ở đầu bài (ChantScreen).
+ * kinh. Khác bản Android: không có các phần nguồn nội dung, kênh YouTube, video tuyển chọn. Nguồn, giấy phép của bài nghe
+ * nằm ở bảng thông tin bài kinh (InfoSheet), nguồn của bài tụng ở đầu bài (ChantScreen), tên kênh ở chỗ xem video.
  */
 export function SettingsScreen() {
   const index = catalogIndex.value;
   if (!index) return null;
   const { catalog } = index;
-  const curated = [
-    ...catalog.teachers.flatMap((teacher) => {
-      const videos = teacher.playlists.flatMap((playlist) => playlist.videos);
-      if (videos.length === 0) return [];
-      const channels = [...new Set(videos.map((video) => video.channel).filter((name): name is string => !!name))];
-      return [{ name: teacher.name, videoCount: videos.length, channels }];
-    }),
-    ...catalog.highlights.flatMap((highlight) =>
-      highlight.video.channel ? [{ name: highlight.title, videoCount: 1, channels: [highlight.video.channel] }] : [],
-    ),
-  ];
   const updated = catalog.updatedAt ? parseIsoDate(catalog.updatedAt) : null;
   return (
     <div class="screen-scroll">
@@ -128,32 +116,7 @@ export function SettingsScreen() {
             </p>
           )}
         </SettingsCard>
-        {catalog.youtubeChannels.length > 0 && (
-          <>
-            <h2 class="t-title-large settings__heading">Kênh YouTube</h2>
-            {catalog.youtubeChannels.map((channel) => (
-              <ChannelCard key={channel.id} channel={channel} />
-            ))}
-          </>
-        )}
-        {curated.length > 0 && (
-          <>
-            <h2 class="t-title-large settings__heading">Video tuyển chọn</h2>
-            {curated.map((item) => (
-              <div key={item.name} class="settings-card">
-                <p class="t-title-medium">{item.name}</p>
-                <p class="t-label-large settings__count">
-                  {item.videoCount} video từ {item.channels.length} kênh YouTube
-                </p>
-                <p class="t-body-medium settings__muted settings__gap">
-                  Phát bằng trình phát chính thức của YouTube, chỉ phát khi đang hiện trên màn hình. Bản quyền video thuộc
-                  các kênh: {item.channels.join(', ')}.
-                </p>
-              </div>
-            ))}
-          </>
-        )}
-        <p class="t-body-medium settings__muted settings__heading">
+        <p class="t-body-medium settings__muted settings__version">
           Phiên bản web {__APP_VERSION__}
           {buildLabel() && ` · bản ngày ${buildLabel()}`}
         </p>
@@ -657,24 +620,6 @@ function TextSizeCard() {
         </button>
       </div>
       <p class="t-body-large">Chữ ở mọi trang đổi ngay khi bấm.</p>
-    </section>
-  );
-}
-
-function ChannelCard({ channel }: { channel: YouTubeChannel }) {
-  return (
-    <section class="settings-card">
-      <h3 class="t-title-medium">{channel.name}</h3>
-      <p class="t-label-large settings__count">{channel.playlists.length} playlist</p>
-      <p class="t-body-medium settings__muted settings__gap">
-        Phát bằng trình phát chính thức của YouTube, chỉ phát khi đang hiện trên màn hình. Bản quyền video thuộc chủ kênh.
-      </p>
-      <div class="settings__links">
-        <a class="text-button pressable" href={channel.url} target="_blank" rel="noopener noreferrer">
-          <Icon name="link" size={18} />
-          Mở kênh
-        </a>
-      </div>
     </section>
   );
 }
