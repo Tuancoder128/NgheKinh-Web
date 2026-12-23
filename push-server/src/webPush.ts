@@ -65,6 +65,12 @@ export async function sendPushes(
   return Promise.all(endpoints.map((endpoint) => sendPush(endpoint, privateKey, contact)));
 }
 
+/** Lý do Apple ghi trong câu trả lời, như " BadJwtToken". Chỉ lấy đúng một chữ đó, kẻo địa chỉ của máy lọt vào nhật ký. */
+const reasonOf = (answer: string) => {
+  const reason = /"reason"\s*:\s*"([A-Za-z]{1,40})"/.exec(answer)?.[1];
+  return reason ? ` ${reason}` : '';
+};
+
 export async function sendPush(endpoint: string, privateKey: string, contact: string): Promise<PushOutcome> {
   const audience = new URL(endpoint).origin;
   try {
@@ -76,16 +82,20 @@ export async function sendPush(endpoint: string, privateKey: string, contact: st
         TTL: String(KEEP_SECONDS),
         // Điện thoại đang ngủ (Doze) cũng báo ngay.
         Urgency: 'high',
-        // Lời nhắc cũ chưa tới máy thì thay bằng lời nhắc này, không dồn lại nhiều cái.
-        Topic: 'nhac-tung',
+        // Đừng thêm dòng Topic (gộp các tin máy chưa nhận): Apple từ chối tin có dòng đó, mã 400 (thấy với iPhone thật
+        // 23/12/2026; nhiều dự án khác cũng gặp, lý do ghi là BadWebPushTopic). Google thì vẫn nhận, nên thử bằng Chrome
+        // không biết. Tin tới máy rồi thì `tag` ở public/push-sw.js đã thay lời nhắc cũ.
       },
     });
-    await response.body?.cancel();
-    if (response.ok) return 'sent';
+    if (response.ok) {
+      await response.body?.cancel();
+      return 'sent';
+    }
+    const reason = reasonOf(await response.text().catch(() => ''));
     if (response.status === 404 || response.status === 410) return 'gone';
     if (response.status === 429 || response.status >= 500) return 'retry';
     // Không ghi địa chỉ nhận thông báo vào nhật ký: đó là của riêng máy bác.
-    console.warn(`Dịch vụ thông báo từ chối: ${audience}, mã ${response.status}`);
+    console.warn(`Dịch vụ thông báo từ chối: ${audience}, mã ${response.status}${reason}`);
     return 'refused';
   } catch (error) {
     console.warn(`Chưa gửi được tới ${audience}: ${String(error)}`);

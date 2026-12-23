@@ -1039,8 +1039,11 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
 2. **Bấm "Gửi thử" có thấy gì không.** Không thấy thì máy đang tắt thông báo, trang không biết được điều đó:
    - Windows: Cài đặt → Hệ thống → Thông báo (công tắc trên cùng, rồi tới trình duyệt).
    - Android: Cài đặt → Thông báo → trình duyệt, hay Nghe Kinh nếu mở từ biểu tượng; Xiaomi thì xem thêm tiết kiệm pin.
-   - iPhone: Cài đặt → Thông báo → Nghe Kinh.
-3. **"Gửi thử" có mà tới giờ không có:** xem máy chủ có đang giữ đúng giờ của máy đó không (lệnh đếm ở trên), và nhật ký có
+   - iPhone: Cài đặt → Thông báo → Nghe Kinh; chế độ Tập trung (Không làm phiền) thì thông báo tới mà không kêu.
+3. **Trang báo "Chưa gửi thử được":** dịch vụ thông báo từ chối máy chủ, máy của bác không sai gì. Nhật ký có dòng "Dịch vụ
+   thông báo từ chối: …, mã 400", kèm lý do nếu là Apple (nghĩa của từng lý do ở tài liệu của Apple, "Sending web push
+   notifications in web apps and browsers").
+4. **"Gửi thử" có mà tới giờ không có:** xem máy chủ có đang giữ đúng giờ của máy đó không (lệnh đếm ở trên), và nhật ký có
    dòng "Tới giờ…" lúc đó không. Chọn đúng phút đang chỉ trên đồng hồ thì phải tới hôm sau mới nhắc.
 
 ### Giới hạn
@@ -1068,9 +1071,12 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
   trang thì thông báo hiện lúc 11:04:15. Trang khác, trang chạy thử trên máy và địa chỉ lạ thì máy chủ thật từ chối.
 - Trang thật trên GitHub Pages (Chrome trên máy tính, hồ sơ riêng): bật mất 5 giây, "Gửi thử" tới sau 0,7 giây, chọn 11:33
   rồi đóng trang ngay thì thông báo hiện lúc 11:33:15, tắt được.
+- iPhone thật (23/12/2026): bật được từ biểu tượng, nhưng bản đầu của máy chủ gửi kèm dòng `Topic` nên Apple từ chối mọi
+  tín hiệu (mã 400), máy không hiện gì. Bỏ dòng đó thì Apple nhận ngay, cùng một máy, không phải bật lại.
 
 ### Còn lại
 
 - [ ] Xiaomi (Chrome): chọn "Giờ khác…" cách vài phút, khoá màn hình, xem có kêu đúng giờ không, chạm vào có mở đúng bài
   không. Không kêu thì xem Cài đặt máy → Chrome → Thông báo, và tiết kiệm pin của Chrome (chọn "Không hạn chế").
-- [ ] iPhone: thêm vào màn hình chính, mở từ biểu tượng, bật thông báo, làm như trên.
+- [ ] iPhone: Apple đã nhận tín hiệu; còn xem thông báo có hiện trên máy không ("Gửi thử", và hẹn giờ rồi khoá màn hình),
+  chạm vào có mở đúng bài không.

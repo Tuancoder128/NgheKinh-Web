@@ -130,7 +130,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   nhận được thông báo thì thẻ chỉ có "Thêm vào lịch". Trang cũ còn mở trong máy người dùng vẫn gọi máy chủ kiểu cũ: đổi
   `/nhac`, `/nhac/tat`, `/nhac/thu` thì phải nhận được cả kiểu cũ. Nhật ký trên Cloudflare không được ghi từng lần gọi
   (`invocation_logs: false` trong `wrangler.jsonc`: dòng đó có IP của bác), và đừng ghi địa chỉ nhận thông báo vào nhật
-  ký. Máy chủ dùng chung `src/domain/specialDays.ts` với trang: sửa cách tính ngày rằm, ngày vía thì phải đưa cả máy chủ
+  ký. Tín hiệu gửi đi không được có dòng `Topic`: Apple từ chối, iPhone không nhận được gì, còn Google vẫn nhận. Sửa cách gửi
+  thì phải thử với iPhone thật. Máy chủ dùng chung `src/domain/specialDays.ts` với trang: sửa cách tính ngày rằm, ngày vía thì phải đưa cả máy chủ
   lên lại.
 - Bản mới: service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở vẫn chạy bản cũ tới lần mở sau.
   `src/app/update.ts` báo "Đã có bản mới… Tải lại" (thông báo `updateReady`) khi service worker đổi, chờ người dùng
