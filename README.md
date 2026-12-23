@@ -1072,11 +1072,12 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
 - Trang thật trên GitHub Pages (Chrome trên máy tính, hồ sơ riêng): bật mất 5 giây, "Gửi thử" tới sau 0,7 giây, chọn 11:33
   rồi đóng trang ngay thì thông báo hiện lúc 11:33:15, tắt được.
 - iPhone thật (23/12/2026): bật được từ biểu tượng, nhưng bản đầu của máy chủ gửi kèm dòng `Topic` nên Apple từ chối mọi
-  tín hiệu (mã 400), máy không hiện gì. Bỏ dòng đó thì Apple nhận ngay, cùng một máy, không phải bật lại.
+  tín hiệu (mã 400), máy không hiện gì. Bỏ dòng đó thì Apple nhận ngay, cùng một máy, không phải bật lại, và thông báo gửi
+  thử lúc 11:59 hiện trên máy.
 
 ### Còn lại
 
 - [ ] Xiaomi (Chrome): chọn "Giờ khác…" cách vài phút, khoá màn hình, xem có kêu đúng giờ không, chạm vào có mở đúng bài
   không. Không kêu thì xem Cài đặt máy → Chrome → Thông báo, và tiết kiệm pin của Chrome (chọn "Không hạn chế").
-- [ ] iPhone: Apple đã nhận tín hiệu; còn xem thông báo có hiện trên máy không ("Gửi thử", và hẹn giờ rồi khoá màn hình),
-  chạm vào có mở đúng bài không.
+- [ ] iPhone: thông báo gửi thử đã hiện; còn thử hẹn giờ rồi đóng web, khoá màn hình, và chạm vào thông báo xem có mở đúng
+  bài không.
