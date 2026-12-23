@@ -97,4 +97,13 @@ for (const [file, size] of [['maskable-512.png', 512], ['maskable-192.png', 192]
   await savePng(resized(maskable, maskableSide, size), file);
 }
 
+// Hình nhỏ trên thanh trạng thái của Android khi có thông báo nhắc tụng (public/push-sw.js): Android chỉ lấy phần trong
+// suốt rồi tự tô một màu, nên là lá bồ đề trắng trên nền trong.
+await sharp(path.join(web, 'public/images/la-bo-de-mask-384.webp'))
+  .resize(88, 88, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
+  .extend({ top: 4, bottom: 4, left: 4, right: 4, background: { r: 255, g: 255, b: 255, alpha: 0 } })
+  .linear([0, 0, 0, 1], [255, 255, 255, 0])
+  .png({ compressionLevel: 9 })
+  .toFile(out('badge-96.png'));
+
 console.log(`Đã làm biểu tượng từ ${path.relative(web, source)}: vuông ${2 * half} px, maskable ${maskableSide} px.`);

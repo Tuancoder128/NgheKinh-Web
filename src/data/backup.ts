@@ -18,6 +18,7 @@ const SKIPPED = new Set([
   'chantLengths',
   'lastBackup',
   'reminderExport',
+  'pushReminder',
   'audioCache',
   'installHint', // khoá cũ, nay là installSnooze
   'textSizeHint',

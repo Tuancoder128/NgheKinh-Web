@@ -24,7 +24,8 @@ Sửa danh mục hay ảnh bên Android thì chép lại sang: `npm run sync-and
    ở Trang chủ và Của tôi, thẻ "Người tụng, người khấn" trong Cài đặt.
 3. **Đợt 3 (xong, còn thử trên điện thoại thật):** video YouTube (video nổi bật, chủ đề video, danh sách của hai
    kênh), chuyên đề "Các đời Đức Pháp chủ" và trang tiểu sử, nghe khi không có mạng, sao lưu dữ liệu ra tệp, nhắc tụng
-   kinh qua lịch của điện thoại (tệp `.ics`).
+   kinh qua lịch của điện thoại (tệp `.ics`; sau này có thêm thông báo của chính Nghe Kinh, xem mục "Nhắc tụng kinh đúng
+   giờ bằng thông báo").
 
 ## Đưa lên mạng
 
@@ -141,17 +142,18 @@ Còn lại:
 
 Khác bản Android:
 
-- Nhắc tụng kinh: bên Android, Nghe Kinh tự hiện thông báo. Trang web không tự nhắc được khi đã đóng, nên lời nhắc
-  được đưa vào lịch của điện thoại bằng tệp `.ics`, và lịch nhắc. Vì thế hai lựa chọn là ô đánh dấu (chọn điều đưa vào
-  lịch) chứ không phải công tắc: bỏ chọn không xoá được lời nhắc đã có trong lịch. Ngày rằm, mùng 1, ngày vía có sẵn
-  hai năm, hết thì thêm lại (thẻ sẽ nhắc). Lời nhắc hằng ngày không ghi bài đang tụng dở (lịch không biết), mà mở Trang
-  chủ, nơi có "Tụng tiếp".
+- Nhắc tụng kinh: bên Android, Nghe Kinh tự hẹn giờ rồi hiện thông báo. Trang web không tự hẹn giờ được, nên có hai
+  cách: thông báo do một máy chủ nhỏ gửi (mục "Nhắc tụng kinh đúng giờ bằng thông báo"), hay lời nhắc đưa vào lịch của
+  điện thoại bằng tệp `.ics` cho trình duyệt không nhận được thông báo. Vì có cách thứ hai nên hai lựa chọn là ô đánh
+  dấu chứ không phải công tắc: bỏ chọn không xoá được lời nhắc đã có trong lịch. Trong lịch, ngày rằm, mùng 1, ngày vía
+  có sẵn hai năm, hết thì thêm lại (thẻ sẽ nhắc); lời nhắc hằng ngày không ghi bài đang tụng dở (lịch không biết), mà mở
+  Trang chủ, nơi có "Tụng tiếp".
 - Nghe khi không có mạng: bên Android cất ngầm phần audio đã phát. Trang web phải tải lại cả bài để cất (tốn thêm 4G
   một lần), chỉ làm khi đã nghe quá nửa phút, và chỉ ở bản build (cần service worker, `public/audio-sw.js`). Có thẻ
   trong Cài đặt để tắt, xem đang cất bao nhiêu và xoá. Tối đa 800 MB như bên Android, máy còn ít chỗ thì ít hơn. Lời
   báo mất mạng nói thêm "nghe lại các bài đã nghe" khi máy đã cất bài.
 - Sao lưu: bên Android điện thoại tự sao lưu (tài khoản Google). Trang web có hai nút "Sao lưu ra tệp" và "Lấy lại từ
-  tệp". Tệp không gồm bài đã cất và lời nhắc đã thêm vào lịch, vì đó là của riêng từng máy.
+  tệp". Tệp không gồm bài đã cất, lời nhắc đã thêm vào lịch và thông báo đã bật, vì đó là của riêng từng máy.
 - Chuyên đề: nền màu trải hết bề ngang, ảnh mỗi vị rộng tối đa 416 px, nên máy rộng thấy cả các vị hai bên. Hàng mốc
   rộng tối đa 720 px, và sáng lên theo trang đang trượt tới (bên Android đổi ngay khi bấm).
 - Video: trình phát YouTube ở chế độ riêng tư (youtube-nocookie.com) và cho xem toàn màn hình. Video đã xem trong "Nghe
@@ -463,7 +465,8 @@ Còn lại:
   - Ảnh bìa Trang chủ 300 KB đổi sang bản nhỏ cho điện thoại, khoảng 80 KB.
   - Tách code các phần ít dùng: video, Cài đặt, chuyên đề, tiểu sử, bảng gửi.
 - **Đợt C (thử trên điện thoại thật):**
-  - Xiaomi: kín màn hình và nút quay lại, gửi qua Zalo/Facebook, nghe khi mất mạng, nhắc tụng bằng tệp lịch, TalkBack.
+  - Xiaomi: kín màn hình và nút quay lại, gửi qua Zalo/Facebook, nghe khi mất mạng, nhắc tụng bằng thông báo và bằng tệp
+    lịch, TalkBack.
   - iPhone: thêm vào màn hình chính trên iOS 26, VoiceOver.
 - **Chờ quyết định:** trên Android, màn đọc tự vào kín màn hình. Chạm lần đầu là vào kín màn hình, và phải bấm quay lại
   hai lần mới ra. Cần chọn giữ như vậy hay đổi sang một nút bấm.
@@ -941,3 +944,123 @@ Trình duyệt trên máy tính không chụm hai ngón thật được, nên ch
   - chạm vào ô tìm kiếm: iPhone không tự phóng to;
   - ở màn đọc, chụm, mở hai ngón vẫn đổi cỡ chữ;
   - bấm "Câu tiếp" thật nhanh hai lần: sang đúng hai câu, không phóng to.
+
+## Nhắc tụng kinh đúng giờ bằng thông báo
+
+Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: tới giờ, điện thoại hiện thông báo của Nghe Kinh như bản
+Android, kể cả khi đã đóng trang. Ngày rằm, mùng 1, ngày vía thì tên ngày và bài hợp ngày; ngày thường thì "Đến giờ tụng
+kinh", kèm bài đang tụng dở và phần đã tụng. Chạm vào là mở đúng bài, tụng tiếp ngay chỗ dở. Bật rồi thì thẻ có nút "Gửi
+thử" và "Tắt nhắc"; đổi giờ, đổi ngày thì tự lưu, kể cả khi đổi xong là khoá máy hay đóng trang ngay.
+
+**Vì sao cần máy chủ:** không trình duyệt nào cho trang tự hẹn giờ báo khi đã đóng (Chrome từng thử "Notification
+Triggers" rồi bỏ), và GitHub Pages chỉ phát tệp, không chạy được gì theo giờ. Nên có một máy chủ nhỏ trong `push-server/`,
+chạy trên Cloudflare Workers (gói miễn phí): mỗi phút xem máy nào tới giờ thì gửi một tín hiệu qua dịch vụ thông báo của
+trình duyệt (Google, Apple, Mozilla). Không dùng Firebase, vì phần chạy theo giờ của Firebase (Cloud Functions) cần gói
+Blaze, phải gắn tài khoản thanh toán; còn Chrome trên Android thì thông báo vốn đã đi qua dịch vụ gửi của Firebase (FCM).
+
+**Máy chủ giữ gì:** địa chỉ nhận thông báo do trình duyệt cấp, giờ nhắc, cách nhắc (mỗi ngày, ngày rằm), múi giờ. Không có
+tên, không có bài đang tụng: tín hiệu gửi đi trống không, điện thoại tự ghi lời nhắc từ dữ liệu trong máy
+(`public/push-sw.js` đọc kho `nk-nhac-tung` do `src/app/pushReminder.ts` ghi). Nhật ký trên Cloudflare chỉ ghi mỗi lượt gửi
+được bao nhiêu máy và lỗi gì, không ghi từng lần gọi, vì dòng đó có cả địa chỉ mạng (IP) của bác (`invocation_logs` trong
+`push-server/wrangler.jsonc`).
+
+**Nơi nào bật được:**
+
+| Nơi mở trang | Thẻ hiện gì |
+| --- | --- |
+| Android (Chrome, Samsung Internet, Cốc Cốc, Firefox…) | Nút bật |
+| iPhone, iPad, mở từ biểu tượng trên màn hình chính (iOS 16.4 trở lên) | Nút bật |
+| iPhone, iPad, mở bằng Safari | Lời chỉ thêm vào màn hình chính trước, nút "Xem cách thêm" |
+| Trong Zalo, Facebook… | Nút mở bằng trình duyệt |
+| Đã chặn thông báo của trang | Cách cho phép lại |
+| Máy tính | Nút bật; trình duyệt phải đang mở thì mới báo |
+| Trình duyệt không nhận được thông báo, hay trang chưa có máy chủ | Chỉ có "Thêm vào lịch" như trước |
+
+### Cài máy chủ (một lần)
+
+1. Mở tài khoản miễn phí ở https://dash.cloudflare.com/sign-up, rồi bấm đường dẫn xác nhận trong email Cloudflare gửi.
+2. Chạy `npm --prefix push-server install` (máy mới), rồi `npm --prefix push-server run setup`. Trình duyệt mở một trang có
+   sẵn mã: bấm cho phép, trong 5 phút (muốn dùng trình duyệt khác thì mở đường dẫn lệnh in ra rồi gõ mã). Lệnh hỏi tên địa
+   chỉ (`workers.dev subdomain`) thì gõ một tên không dấu, như `nghekinh`; chạy ở nơi không hỏi được thì Cloudflare lấy
+   luôn tên máy chủ. Địa chỉ mới phải chờ Cloudflare cấp chứng chỉ, có khi hơn mười phút: lệnh báo chưa mở được thì chờ rồi
+   chạy lại.
+3. Lệnh tạo kho dữ liệu, đưa máy chủ lên, tạo khoá ký thông báo, rồi ghi địa chỉ máy chủ và khoá công khai vào
+   `src/app/pushConfig.ts`, mã kho dữ liệu vào `push-server/wrangler.jsonc`. Commit hai tệp đó; đẩy lên thì trang mới có
+   nút bật. Khoá riêng chỉ nằm trong mục bí mật của Cloudflare. Phiên đăng nhập nằm trong `push-server/.cloudflare` (không
+   vào git).
+
+Chạy lại `setup` lúc nào cũng được: bước nào xong rồi thì bỏ qua. Sửa máy chủ rồi thì `npm --prefix push-server run
+deploy`; xem nhật ký thì `run logs`. Xoá khoá hay cài lại ở tài khoản khác thì máy đang bật tự xin địa chỉ mới ở lần mở
+trang sau, nhưng tới lúc đó không nhận được lời nhắc.
+
+### Quản lý máy chủ
+
+Máy chủ nằm trong tài khoản Cloudflare đã cài nó; ai vào được tài khoản đó là quản lý được, nên bật xác minh hai bước. Xem
+và chỉnh ở https://dash.cloudflare.com :
+
+| Việc | Ở đâu |
+| --- | --- |
+| Xem máy chủ có chạy, có lỗi không | Workers & Pages → `nghe-kinh-nhac-tung` → Metrics |
+| Xem từng lượt gửi | Workers & Pages → `nghe-kinh-nhac-tung` → Observability. Lượt nào có máy tới giờ thì có một dòng: "Tới giờ 3 máy: đã gửi 3, máy đã gỡ 0…". Cloudflare giữ nhiều nhất 7 ngày |
+| Xem những máy đang bật | D1 SQL database → `nghe-kinh-nhac-tung` → Tables → `reminders`. Mỗi dòng là một máy, không có tên |
+| Tạm ngừng nhắc mọi máy | Workers & Pages → `nghe-kinh-nhac-tung` → Settings → Triggers → dấu ⋯ cạnh Cron Trigger → Delete. Có khi 15 phút sau mới ngừng. Thẻ trên máy người dùng vẫn ghi "Đang bật" |
+
+Từ máy tính này, ở thư mục của trang:
+
+```bash
+npm --prefix push-server run logs      # xem máy chủ đang làm gì ngay lúc này (Ctrl + C để thôi)
+npm --prefix push-server run deploy    # đưa bản mới lên, hay nhắc tiếp sau khi tạm ngừng
+node push-server/wrangler.mjs logout   # bỏ quyền của máy tính này vào Cloudflare
+# Bao nhiêu máy đang bật, theo giờ nhắc:
+node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command "SELECT minute / 60 AS gio, minute % 60 AS phut, COUNT(*) AS so_may FROM reminders GROUP BY minute ORDER BY minute"
+```
+
+- **Đổi lời nhắc:** lời nằm ở `public/push-sw.js` của trang, không ở máy chủ. Sửa rồi đẩy trang lên là được, không phải đưa
+  máy chủ lên lại; máy nào mở trang lần sau thì có lời mới. Máy chủ không gửi được lời tự soạn cho mọi người.
+- **Bỏ hẳn:** để trống `PUSH_SERVER`, `PUSH_KEY` trong `src/app/pushConfig.ts` rồi đẩy trang lên (thẻ chỉ còn "Thêm vào
+  lịch"), sau đó `node push-server/wrangler.mjs delete` và `node push-server/wrangler.mjs d1 delete nghe-kinh-nhac-tung`.
+  Xoá rồi thì không lấy lại được danh sách máy.
+- **Tiền:** gói miễn phí không cần gắn thẻ. Quá mức (100.000 lượt gọi mỗi ngày) thì Cloudflare ngừng phục vụ tới 7 giờ sáng
+  hôm sau, không tính tiền.
+
+### Không thấy thông báo thì xem
+
+1. **Trang có phải bản mới không:** thẻ "Nhắc tụng kinh" phải ghi "Đang bật" và có nút "Gửi thử". Chỉ có "Thêm vào lịch" là
+   bản cũ (tải lại trang), hoặc trình duyệt không nhận được thông báo.
+2. **Bấm "Gửi thử" có thấy gì không.** Không thấy thì máy đang tắt thông báo, trang không biết được điều đó:
+   - Windows: Cài đặt → Hệ thống → Thông báo (công tắc trên cùng, rồi tới trình duyệt).
+   - Android: Cài đặt → Thông báo → trình duyệt, hay Nghe Kinh nếu mở từ biểu tượng; Xiaomi thì xem thêm tiết kiệm pin.
+   - iPhone: Cài đặt → Thông báo → Nghe Kinh.
+3. **"Gửi thử" có mà tới giờ không có:** xem máy chủ có đang giữ đúng giờ của máy đó không (lệnh đếm ở trên), và nhật ký có
+   dòng "Tới giờ…" lúc đó không. Chọn đúng phút đang chỉ trên đồng hồ thì phải tới hôm sau mới nhắc.
+
+### Giới hạn
+
+- Máy chủ chạy vào khoảng giây thứ 15 của mỗi phút, nên lời nhắc tới sau giờ đã chọn chừng ấy.
+- Gói miễn phí: mỗi phút gửi được 45 máy. Nhiều hơn 45 người cùng chọn 7 giờ tối thì người sau nhận muộn thêm một phút
+  cho mỗi 45 người. Trễ quá một tiếng (máy chủ nghỉ, hay hơn 2.700 máy cùng một giờ) thì bỏ lần đó.
+- Điện thoại tắt hay mất mạng lúc tới giờ: có mạng lại trong 3 tiếng thì vẫn hiện, muộn hơn thì thôi.
+- Mạng nào chặn `workers.dev` thì không bật được (thẻ báo "Chưa bật được…" và vẫn có "Thêm vào lịch"). Khi đó gắn một tên
+  miền riêng cho máy chủ, sửa `PUSH_SERVER`.
+
+### Đã thử
+
+- Máy chủ chạy trên máy này (`npm --prefix push-server run dev`) với dịch vụ thông báo giả: gửi đúng phút, không gửi hai
+  lần, đúng giờ ở nơi có giờ mùa hè, đúng ngày rằm, ngày vía, Tết 2027; máy đã gỡ thì xoá, lỗi tạm thời thì gửi lại; 100
+  máy cùng giờ thì đi 45, 45, 10; trang khác và địa chỉ lạ thì từ chối.
+- Thông báo thật qua Google tới Chrome trên máy tính (hồ sơ riêng), trang đã đóng hẳn: tới sau nửa giây, đúng tên ngày,
+  đúng bài đang tụng dở.
+- Thẻ trong Cài đặt: bật, từ chối, chặn, đổi giờ, bỏ chọn hết, mất mạng rồi có lại, gửi thử, tắt; chỉ dùng bàn phím (Tab,
+  Enter, phím cách); 320 px chữ to nhất, 375, 900, 1440 px; nền tối, sáng. axe-core trên cả trang Cài đặt chỉ báo
+  `meta-viewport`, là chủ ý (mục "Chặn phóng to").
+- Lệnh `setup` với Cloudflare giả: lần đầu, lỗi giữa chừng rồi chạy lại, chạy lại khi đã xong.
+- Máy chủ thật trên Cloudflare (cài 23/12/2026), với bản build trên máy này mở ở đúng địa chỉ của trang (Chrome trên máy
+  tính): bật, "Gửi thử" (0,6 giây), tắt; đổi giờ rồi đóng trang ngay thì máy chủ vẫn nhận giờ mới; hẹn 11:04 rồi đóng hẳn
+  trang thì thông báo hiện lúc 11:04:15. Trang khác, trang chạy thử trên máy và địa chỉ lạ thì máy chủ thật từ chối.
+
+### Còn lại
+
+- [ ] Trang thật sau khi đẩy lên: bật, "Gửi thử".
+- [ ] Xiaomi (Chrome): chọn "Giờ khác…" cách vài phút, khoá màn hình, xem có kêu đúng giờ không, chạm vào có mở đúng bài
+  không. Không kêu thì xem Cài đặt máy → Chrome → Thông báo, và tiết kiệm pin của Chrome (chọn "Không hạn chế").
+- [ ] iPhone: thêm vào màn hình chính, mở từ biểu tượng, bật thông báo, làm như trên.

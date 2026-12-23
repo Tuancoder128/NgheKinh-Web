@@ -2,4 +2,8 @@ node_modules/
 dist/
 dev-dist/
 *.log
+# Máy chủ nhắc tụng (push-server): đăng nhập Cloudflare, dữ liệu và khoá để thử trên máy này.
+.wrangler/
+.cloudflare/
+.dev.vars
 .DS_Store

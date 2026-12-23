@@ -180,6 +180,60 @@
   margin-top: 12px !important;
 }
 
+.settings__or {
+  margin-top: 20px !important;
+}
+
+/* Báo đúng giờ (PushReminder.tsx): nút bật to, vì đây là việc chính của thẻ. */
+.push-reminder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.push-reminder > p {
+  align-self: stretch;
+}
+
+.push-reminder .settings__note {
+  margin-top: 0 !important;
+}
+
+.push-reminder .settings__actions {
+  margin-top: 0;
+}
+
+.push-reminder__enable {
+  min-height: 56px;
+  padding-block: 8px;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+
+.push-reminder__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--shape-medium);
+  background: var(--surface-highest);
+}
+
+.push-reminder__note .icon {
+  color: var(--primary);
+}
+
+.push-reminder__note--on {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.push-reminder__note--on .icon {
+  color: inherit;
+}
+
 /* ---- Thẻ cỡ chữ: cỡ chữ trên thẻ này cố định (px), không to theo cỡ đang chọn. ---- */
 
 .text-size-card {

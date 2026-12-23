@@ -12,6 +12,7 @@ import { startNavigation } from './app/nav';
 import { startNoZoom } from './app/noZoom';
 import { startAutoOpenInBrowser } from './app/openInBrowser';
 import { startPlaybackWiring } from './app/playbackWiring';
+import { startPushReminder } from './app/pushReminder';
 import { startRestoreLink } from './app/restoreLink';
 import { startUpdateWatch } from './app/update';
 import { startViewportGapFix } from './app/viewportGap';
@@ -44,6 +45,8 @@ startMediaSession();
 startPlaybackWiring();
 void loadCatalog();
 startChantLengths();
+// Nhắc tụng kinh đúng giờ: báo máy chủ khi bác đổi giờ, để sẵn bài đang tụng dở cho lời nhắc.
+startPushReminder();
 
 render(<App />, document.getElementById('app')!);
 

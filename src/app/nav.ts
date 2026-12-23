@@ -98,14 +98,15 @@ export function hashOf(route: Route): string {
 
 function routeOf(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');
-  const [first, second] = path.split('/');
+  const [first, second, third] = path.split('/');
   if (first === 'tim-kiem') return { name: 'search' };
   if (first === 'cua-toi') return { name: 'library' };
   if (first === 'cai-dat') return { name: 'settings' };
   if (first === 'chu-de' && second) return { name: 'category', id: decodeURIComponent(second) };
   if (first === 'nghe' && second) return { name: 'track', id: decodeURIComponent(second) };
   if (first === 'van-khan' && second) return { name: 'prayer', id: decodeURIComponent(second) };
-  if (first === 'tung-kinh' && second) return { name: 'chant', id: decodeURIComponent(second) };
+  // #/tung-kinh/<mã bài>/tiep: bấm thông báo nhắc tụng (public/push-sw.js), tụng tiếp ngay chỗ dở.
+  if (first === 'tung-kinh' && second) return { name: 'chant', id: decodeURIComponent(second), resume: third === 'tiep' };
   if (first === 'chuyen-de' && second) return { name: 'spotlight', id: decodeURIComponent(second) };
   if (first === 'tieu-su' && second) return { name: 'biography', id: decodeURIComponent(second) };
   if (first === 'video' && second) return { name: 'videos', id: decodeURIComponent(second) };

@@ -529,7 +529,7 @@ const isReminder = (value: unknown): value is ReminderSettings =>
   (value.minute as number) >= 0 &&
   (value.minute as number) < 60;
 
-/** Nhắc tụng kinh: những gì đưa vào lịch của điện thoại (thẻ "Nhắc tụng kinh" trong Cài đặt). */
+/** Nhắc tụng kinh: ngày, giờ nhắc bác chọn ở thẻ "Nhắc tụng kinh" trong Cài đặt. */
 export const reminderSettings = persisted('reminder', DEFAULT_REMINDER, isReminder);
 
 export function setReminderSettings(settings: ReminderSettings): void {
@@ -556,6 +556,40 @@ export const calendarExport = persisted('reminderExport', null as CalendarExport
 
 export function markCalendarExported(exported: CalendarExport): void {
   save(calendarExport, 'reminderExport', exported);
+}
+
+/** Bác báo đã xoá lời nhắc trong lịch (khi chuyển sang báo bằng thông báo của Nghe Kinh). */
+export function forgetCalendarExport(): void {
+  save(calendarExport, 'reminderExport', null);
+}
+
+/**
+ * Máy này đã bật báo đúng giờ tụng kinh (src/app/pushReminder.ts); null khi chưa bật. Của riêng máy này, không đưa vào
+ * tệp sao lưu.
+ */
+export interface PushRegistration {
+  /** Địa chỉ nhận thông báo trình duyệt cấp cho máy này. */
+  readonly endpoint: string;
+  /** Cách nhắc, múi giờ máy chủ đang giữ (JSON), để biết khi nào phải báo lại. */
+  readonly plan: string;
+  /** Lần báo máy chủ gần nhất (giờ ISO). */
+  readonly at: string;
+}
+
+const isPushRegistration = (value: unknown): value is PushRegistration | null =>
+  value === null ||
+  (typeof value === 'object' &&
+    'endpoint' in value &&
+    typeof value.endpoint === 'string' &&
+    'plan' in value &&
+    typeof value.plan === 'string' &&
+    'at' in value &&
+    typeof value.at === 'string');
+
+export const pushRegistration = persisted('pushReminder', null as PushRegistration | null, isPushRegistration);
+
+export function setPushRegistration(registration: PushRegistration | null): void {
+  save(pushRegistration, 'pushReminder', registration);
 }
 
 /** Cất bài đã nghe vào máy để nghe khi không có mạng (bên Android luôn cất; trên web bác tắt được cho đỡ tốn 4G). */

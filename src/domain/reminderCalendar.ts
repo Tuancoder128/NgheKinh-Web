@@ -3,8 +3,8 @@ import { specialDayOf, suggestedChantId, type SpecialDay } from './specialDays';
 
 /**
  * Nhắc tụng kinh (ReminderSettings bên Android): nhắc mỗi ngày, nhắc ngày rằm, mùng 1, ngày vía, lúc [hour]:[minute].
- * Bên Android là thông báo của Nghe Kinh. Trang web không tự nhắc được khi đã đóng, nên những lời nhắc này được đưa
- * vào lịch của điện thoại bằng một tệp lịch (.ics), và lịch nhắc đúng giờ.
+ * Dùng cho cả hai cách nhắc của bản web: thông báo của Nghe Kinh (src/app/pushReminder.ts), và lịch của điện thoại, qua
+ * một tệp lịch (.ics) tạo ở đây, cho trình duyệt không nhận được thông báo.
  */
 export interface ReminderSettings {
   readonly daily: boolean;

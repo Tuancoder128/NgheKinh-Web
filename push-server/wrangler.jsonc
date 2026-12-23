@@ -1,0 +1,21 @@
+{
+  // Máy chủ nhắc tụng kinh (Cloudflare Workers, gói miễn phí). Cài lần đầu: npm run setup (xem README.md ở thư mục trên).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nghe-kinh-nhac-tung",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Mỗi phút xem có máy nào tới giờ nhắc.
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    // database_id: setup.mjs tạo kho dữ liệu rồi ghi vào đây (không phải bí mật).
+    { "binding": "DB", "database_name": "nghe-kinh-nhac-tung", "database_id": "367ab420-b5d9-48e6-8916-a3a54eb7e5c2" }
+  ],
+  // Trang được phép gọi máy chủ này. Khoá riêng VAPID_PRIVATE_KEY nằm trong mục bí mật của Cloudflare, không ở đây.
+  "vars": { "SITE": "https://tuancoder128.github.io/NgheKinh-Web/" },
+  // Nhật ký: chỉ giữ những dòng máy chủ tự ghi (mỗi lượt gửi được bao nhiêu máy, lỗi gì). Không ghi từng lần gọi, vì dòng
+  // đó có cả địa chỉ mạng (IP) của bác.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
+  "send_metrics": false
+}

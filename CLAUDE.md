@@ -69,7 +69,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).
 - Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`, `#/van-khan/<id>`,
   `#/tung-kinh/<id>`, `#/chuyen-de/<id>`, `#/tieu-su/<id>`, `#/video/<id>`; video đã xem là `#/video/yt:<mã video>`;
-  bài nghe người thân gửi là `#/nghe/<mã bài>`). Đường dẫn bản sao `#/lay-lai/<dữ liệu>` không phải một màn:
+  bài nghe người thân gửi là `#/nghe/<mã bài>`; thông báo nhắc tụng mở `#/tung-kinh/<id>/tiep`, tụng tiếp ngay chỗ dở).
+  Đường dẫn bản sao `#/lay-lai/<dữ liệu>` không phải một màn:
   `src/app/restoreLink.ts` lấy dữ liệu ra khỏi địa chỉ trước `startNavigation()` rồi hỏi lấy lại.
   Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại
   đóng đúng lớp trên cùng (`src/app/nav.ts`, `useOverlay`). `replace(route)` thay màn đang xem mà không thêm mục lịch
@@ -120,6 +121,17 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   trang này ghi dấu `nk.switchedFromInApp` (lời báo "Đã mở Nghe Kinh bằng Chrome", `src/app/installNudge.ts`), hay
   `nk.noChrome` khi có `khongchrome=1` (máy không có Chrome, `src/app/install.ts`). Đổi tên trang hay khoá đó thì sửa
   cả hai bên.
+- Nhắc tụng kinh đúng giờ (README, mục cùng tên): máy chủ `push-server/` (Cloudflare Workers + D1, có `package.json` riêng,
+  không nằm trong lần build của trang) mỗi phút gửi một tín hiệu trống tới máy tới giờ; `public/push-sw.js` (sw.js nạp vào)
+  ghi lời nhắc từ `nhac-tung.json` trong Cache Storage `nk-nhac-tung` do `src/app/pushReminder.ts` để sẵn. Đổi dạng tệp đó
+  thì sửa cả hai bên, và `push-sw.js` vẫn phải đọc được tệp cũ. Bài đang tụng, tên của bác không bao giờ gửi lên máy chủ.
+  Lần nào nhận tín hiệu cũng phải hiện thông báo (Safari, Chrome thu quyền của trang nhận mà im lặng). Hỏi quyền thông báo
+  chỉ trong lúc bác bấm nút, đừng tự hỏi khi mở trang. `PUSH_SERVER` trống (`src/app/pushConfig.ts`) hay trình duyệt không
+  nhận được thông báo thì thẻ chỉ có "Thêm vào lịch". Trang cũ còn mở trong máy người dùng vẫn gọi máy chủ kiểu cũ: đổi
+  `/nhac`, `/nhac/tat`, `/nhac/thu` thì phải nhận được cả kiểu cũ. Nhật ký trên Cloudflare không được ghi từng lần gọi
+  (`invocation_logs: false` trong `wrangler.jsonc`: dòng đó có IP của bác), và đừng ghi địa chỉ nhận thông báo vào nhật
+  ký. Máy chủ dùng chung `src/domain/specialDays.ts` với trang: sửa cách tính ngày rằm, ngày vía thì phải đưa cả máy chủ
+  lên lại.
 - Bản mới: service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở vẫn chạy bản cũ tới lần mở sau.
   `src/app/update.ts` báo "Đã có bản mới… Tải lại" (thông báo `updateReady`) khi service worker đổi, chờ người dùng
   thôi nghe, thôi tụng 5 giây mới báo; trang không bao giờ tự tải lại. Thử: `npm run preview`, mở trang, build lại,
@@ -168,6 +180,12 @@ npm run build          # tsc + vite build ra dist/
 npm run preview        # xem bản build, có service worker
 npm run sync-android   # chép danh mục, lời kinh, ảnh, icon vector từ ../NgheKinh (hoặc: npm run sync-android -- <đường dẫn>)
 npm run icons          # làm lại biểu tượng trên màn hình chính (public/icons) từ design/icon-source.png
+
+# Máy chủ nhắc tụng (push-server/); lệnh wrangler luôn chạy qua push-server/wrangler.mjs để không ghi gì ra ngoài dự án
+npm --prefix push-server run setup      # cài lần đầu, người dùng tự chạy (đăng nhập Cloudflare); chạy lại được
+npm --prefix push-server run dev        # chạy thử ở http://localhost:8787 (cần push-server/.dev.vars, không vào git)
+npm --prefix push-server run typecheck
+npm --prefix push-server run deploy     # đưa máy chủ lên: chỉ khi được bảo, như push
 ```
 
 Thử trên trình duyệt có khung bị ẩn thì trang không được vẽ lại: `requestAnimationFrame` không chạy (bảng, thẻ báo

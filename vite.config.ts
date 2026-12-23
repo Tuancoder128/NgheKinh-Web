@@ -52,7 +52,8 @@ export default defineConfig({
         // Trang xem trước của từng bài (s/…): không lưu sẵn (cả trăm trang, chỉ người nhận đường dẫn mới mở), và mở
         // thẳng từ mạng chứ không thay bằng khung trang chính, để trang đó tự chuyển sang đúng bài.
         globIgnores: ['s/**'],
-        importScripts: ['audio-sw.js'],
+        // push-sw.js: hiện thông báo nhắc tụng kinh (src/app/pushReminder.ts).
+        importScripts: ['audio-sw.js', 'push-sw.js'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/\/s\//],
         cleanupOutdatedCaches: true,

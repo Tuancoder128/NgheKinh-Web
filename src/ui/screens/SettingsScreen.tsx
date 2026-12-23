@@ -15,6 +15,7 @@ import {
   keepListenedAudio,
   lastBackupAt,
   prayerProfile,
+  pushRegistration,
   reminderSettings,
   setAppTextSize,
   setKeepListenedAudio,
@@ -28,6 +29,7 @@ import {
 } from '../../data/userData';
 import { showText } from '../../data/messages';
 import { isoDayLabel, timeLabel } from '../../domain/dates';
+import { DEVICE, pushWay } from '../../app/pushReminder';
 import { isoDate, parseIsoDate, plusDays, today } from '../../domain/localDate';
 import type { ReminderSettings } from '../../domain/reminderCalendar';
 import {
@@ -44,6 +46,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallCard } from '../components/InstallCard';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
+import { PushReminder } from './PushReminder';
 import './Settings.css';
 
 const TEXT_SIZES = Object.keys(APP_TEXT_SIZES) as AppTextSize[];
@@ -66,8 +69,8 @@ const REMINDER_TIMES: readonly (readonly [number, number])[] = [
 
 /**
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
- * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (thêm vào lịch của điện
- * thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền
+ * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (bằng thông báo, hay lịch
+ * của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền
  * sẵn vào văn khấn); sao lưu dữ liệu; danh mục kinh; nguồn nội dung và bản quyền.
  */
 export function SettingsScreen() {
@@ -259,10 +262,10 @@ function PrayerProfileCard() {
 }
 
 /**
- * Nhắc tụng kinh (ReminderCard bên Android). Trang web không tự nhắc được khi đã đóng, nên bác chọn cách nhắc rồi bấm
- * "Thêm vào lịch": trang tạo một tệp lịch, mở tệp đó là lời nhắc vào lịch của điện thoại, và lịch nhắc đúng giờ. Vì
- * thế hai lựa chọn là ô đánh dấu (chọn điều đưa vào lịch) chứ không phải công tắc bật, tắt như bên Android: bỏ chọn
- * không xoá được lời nhắc đã có trong lịch.
+ * Nhắc tụng kinh (ReminderCard bên Android). Bác chọn ngày, giờ nhắc rồi bật thông báo: tới giờ máy báo, kể cả khi đã
+ * đóng trang (PushReminder). Chưa bật, hay trình duyệt không báo được, thì có nút "Thêm vào lịch": trang tạo một tệp
+ * lịch, mở tệp đó là lời nhắc vào lịch của điện thoại. Hai lựa chọn là ô đánh dấu (chọn những ngày được nhắc) chứ không
+ * phải công tắc bật, tắt như bên Android: với lịch, bỏ chọn không xoá được lời nhắc đã có trong đó.
  */
 function ReminderCard() {
   const settings = reminderSettings.value;
@@ -272,6 +275,8 @@ function ReminderCard() {
   const wantPicker = useRef(false);
   const preset = REMINDER_TIMES.some(([hour, minute]) => hour === settings.hour && minute === settings.minute);
   const enabled = settings.daily || settings.specialDays;
+  const byPush = pushWay.value !== 'none';
+  const pushOn = byPush && pushRegistration.value !== null;
   const change = (next: Partial<ReminderSettings>) => setReminderSettings({ ...reminderSettings.peek(), ...next });
   // Bấm "Giờ khác…" lúc ô chọn giờ chưa hiện: hiện ô rồi mở luôn bảng chọn giờ, ngay trong lần bấm đó (trình duyệt chỉ
   // cho mở bảng chọn khi bác vừa bấm).
@@ -287,12 +292,16 @@ function ReminderCard() {
   return (
     <SettingsCard title="Nhắc tụng kinh">
       <p class="t-body-medium settings__muted">
-        Trang web không tự nhắc được khi đã đóng. Bác chọn cách nhắc rồi bấm "Thêm vào lịch": lịch của điện thoại sẽ
-        nhắc đúng giờ, không cần mở Nghe Kinh.
+        {byPush
+          ? `Tới giờ, ${DEVICE} báo bác tụng kinh, kể cả khi Nghe Kinh đang đóng. Bác chọn ngày, giờ rồi bật thông báo.`
+          : 'Trình duyệt này không tự nhắc được khi đã đóng trang. Bác chọn cách nhắc rồi bấm "Thêm vào lịch": lịch của ' +
+            `${DEVICE} sẽ nhắc đúng giờ, không cần mở Nghe Kinh.`}
       </p>
       <CheckRow
         title="Nhắc mỗi ngày"
-        description="Tới giờ thì lịch nhắc tụng kinh, niệm Phật."
+        description={
+          byPush ? 'Tới giờ thì nhắc tụng kinh, kèm bài đang tụng dở.' : 'Tới giờ thì lịch nhắc tụng kinh, niệm Phật.'
+        }
         checked={settings.daily}
         onChange={(daily) => change({ daily })}
       />
@@ -355,13 +364,23 @@ function ReminderCard() {
               />
             </label>
           )}
-          <button type="button" class="filled-button pressable settings__add" onClick={add}>
+        </>
+      )}
+      {(enabled || pushOn) && <PushReminder />}
+      {enabled && !pushOn && (
+        <>
+          {byPush && <p class="t-title-small settings__or">Hoặc nhắc bằng lịch của {DEVICE}:</p>}
+          <button
+            type="button"
+            class={byPush ? 'outlined-button pressable settings__gap' : 'filled-button pressable settings__add'}
+            onClick={add}
+          >
             <Icon name="calendarMonth" size={18} />
             <span>Thêm vào lịch</span>
           </button>
         </>
       )}
-      {exported && <CalendarStatus settings={settings} exported={exported} />}
+      {exported && !pushOn && <CalendarStatus settings={settings} exported={exported} />}
     </SettingsCard>
   );
 }
