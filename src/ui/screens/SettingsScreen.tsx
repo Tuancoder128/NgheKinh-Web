@@ -5,7 +5,7 @@ import { readBackup, restoreBackup, type Backup } from '../../data/backup';
 import { addRemindersToCalendar, CALENDAR_FILE_NAME } from '../../data/reminders';
 import { cachedAudio, canPlayOffline, clearAudioCache, MAX_CACHE_BYTES, savesData } from '../../player/audioCache';
 import { catalogIndex } from '../../data/catalog';
-import type { Source, YouTubeChannel } from '../../data/model';
+import type { YouTubeChannel } from '../../data/model';
 import {
   APP_TEXT_SIZE_LABELS,
   APP_TEXT_SIZES,
@@ -70,8 +70,9 @@ const REMINDER_TIMES: readonly (readonly [number, number])[] = [
 /**
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
  * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (bằng thông báo, hay lịch
- * của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền
- * sẵn vào văn khấn); sao lưu dữ liệu; danh mục kinh; nguồn nội dung và bản quyền.
+ * của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền sẵn vào văn khấn); sao lưu dữ liệu; danh mục
+ * kinh; kênh YouTube và video tuyển chọn. Khác bản Android: không có phần nguồn nội dung. Nguồn, giấy phép của bài nghe
+ * nằm ở bảng thông tin bài kinh (InfoSheet), nguồn của bài tụng ở đầu bài (ChantScreen).
  */
 export function SettingsScreen() {
   const index = catalogIndex.value;
@@ -127,26 +128,6 @@ export function SettingsScreen() {
             </p>
           )}
         </SettingsCard>
-        <h2 class="t-title-large settings__heading">Nguồn nội dung</h2>
-        <p class="t-body-medium settings__muted">
-          Audio thuộc quyền của các chùa, tu viện và người tụng. Bài nào cũng phát thẳng từ nơi lưu trữ gốc, ghi rõ nguồn
-          và không thu phí.
-        </p>
-        {catalog.sources.map((source) => {
-          const [lyrics, chants] = partition(
-            catalog.chants.filter((chant) => chant.sourceId === source.id),
-            (chant) => chant.trackIds.length > 0,
-          );
-          return (
-            <SourceCard
-              key={source.id}
-              source={source}
-              trackCount={catalog.tracks.filter((track) => track.sourceId === source.id).length}
-              chantCount={chants.length}
-              lyricsTrackCount={lyrics.reduce((sum, chant) => sum + chant.trackIds.length, 0)}
-            />
-          );
-        })}
         {catalog.youtubeChannels.length > 0 && (
           <>
             <h2 class="t-title-large settings__heading">Kênh YouTube</h2>
@@ -192,13 +173,6 @@ function buildLabel(): string {
   if (Number.isNaN(date.getTime())) return '';
   const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
   return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
-  const yes: T[] = [];
-  const no: T[] = [];
-  for (const item of items) (test(item) ? yes : no).push(item);
-  return [yes, no];
 }
 
 function SettingsCard({ title, children }: { title: string; children: ComponentChildren }) {
@@ -683,59 +657,6 @@ function TextSizeCard() {
         </button>
       </div>
       <p class="t-body-large">Chữ ở mọi trang đổi ngay khi bấm.</p>
-    </section>
-  );
-}
-
-function SourceCard({
-  source,
-  trackCount,
-  chantCount,
-  lyricsTrackCount,
-}: {
-  source: Source;
-  trackCount: number;
-  chantCount: number;
-  lyricsTrackCount: number;
-}) {
-  // Nguồn chỉ có lời (bản dịch kinh) thì không ghi "0 bài".
-  const count = [
-    trackCount > 0 || chantCount + lyricsTrackCount === 0 ? `${trackCount} bài` : null,
-    chantCount > 0 ? `${chantCount} bài tụng` : null,
-    lyricsTrackCount > 0 ? `lời cho ${lyricsTrackCount} bài` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  return (
-    <section class="settings-card">
-      <h3 class="t-title-medium">{source.name}</h3>
-      <p class="t-label-large settings__count">{count}</p>
-      {source.description && <p class="t-body-medium settings__muted settings__gap">{source.description}</p>}
-      <p class={source.license ? 'settings__license t-body-medium' : 'settings__license settings__license--missing t-body-medium'}>
-        <Icon name="copyright" size={18} />
-        {source.license ?? 'Chưa ghi giấy phép'}
-      </p>
-      {source.note && (
-        <p class="settings__note t-body-medium">
-          <Icon name="info" size={18} />
-          {source.note}
-        </p>
-      )}
-      {(source.url || source.licenseUrl) && (
-        <div class="settings__links">
-          {source.url && (
-            <a class="text-button pressable" href={source.url} target="_blank" rel="noopener noreferrer">
-              <Icon name="link" size={18} />
-              Trang nguồn
-            </a>
-          )}
-          {source.licenseUrl && (
-            <a class="text-button pressable" href={source.licenseUrl} target="_blank" rel="noopener noreferrer">
-              Xem giấy phép
-            </a>
-          )}
-        </div>
-      )}
     </section>
   );
 }

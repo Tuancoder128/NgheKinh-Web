@@ -270,6 +270,11 @@ axe-core không báo lỗi ở Trang chủ (tối, sáng) và trang chuyên đ�
 xoá gì), "Lặp hết", các chữ đã tăng cỡ không tràn; axe-core không báo lỗi ở Trang chủ có thẻ hỏi cỡ chữ, hộp hỏi xoá,
 trang chuyên đề, trang tiểu sử.
 
+Bỏ mục "Nguồn nội dung" (23/12/2026). Khác bản Android: tab Cài đặt không còn sáu thẻ nguồn (tên nguồn, giấy phép, ghi chú
+xin phép), và cuối Trang chủ không còn nút "Nguồn nội dung & bản quyền" dẫn tới đó. Nguồn và giấy phép của bài nghe vẫn ở
+bảng thông tin bài kinh (màn đang phát), nguồn của bài tụng ở đầu bài. Ghi chú "chưa xin phép" của bốn bản dịch chỉ còn
+trong danh mục (`note` trong `catalog.json`), không hiện trên trang: việc xin phép vẫn phải làm.
+
 ## Màn đọc kín màn hình trên điện thoại
 
 Trên điện thoại, máy tính bảng, mở bài tụng hay văn khấn thì trang hiện kín màn hình (Fullscreen API, `navigationUI:
@@ -1057,10 +1062,11 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
 - Máy chủ thật trên Cloudflare (cài 23/12/2026), với bản build trên máy này mở ở đúng địa chỉ của trang (Chrome trên máy
   tính): bật, "Gửi thử" (0,6 giây), tắt; đổi giờ rồi đóng trang ngay thì máy chủ vẫn nhận giờ mới; hẹn 11:04 rồi đóng hẳn
   trang thì thông báo hiện lúc 11:04:15. Trang khác, trang chạy thử trên máy và địa chỉ lạ thì máy chủ thật từ chối.
+- Trang thật trên GitHub Pages (Chrome trên máy tính, hồ sơ riêng): bật mất 5 giây, "Gửi thử" tới sau 0,7 giây, chọn 11:33
+  rồi đóng trang ngay thì thông báo hiện lúc 11:33:15, tắt được.
 
 ### Còn lại
 
-- [ ] Trang thật sau khi đẩy lên: bật, "Gửi thử".
 - [ ] Xiaomi (Chrome): chọn "Giờ khác…" cách vài phút, khoá màn hình, xem có kêu đúng giờ không, chạm vào có mở đúng bài
   không. Không kêu thì xem Cài đặt máy → Chrome → Thông báo, và tiết kiệm pin của Chrome (chọn "Không hạn chế").
 - [ ] iPhone: thêm vào màn hình chính, mở từ biểu tượng, bật thông báo, làm như trên.

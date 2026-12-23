@@ -185,7 +185,7 @@ npm run icons          # làm lại biểu tượng trên màn hình chính (pub
 npm --prefix push-server run setup      # cài lần đầu, người dùng tự chạy (đăng nhập Cloudflare); chạy lại được
 npm --prefix push-server run dev        # chạy thử ở http://localhost:8787 (cần push-server/.dev.vars, không vào git)
 npm --prefix push-server run typecheck
-npm --prefix push-server run deploy     # đưa máy chủ lên: chỉ khi được bảo, như push
+npm --prefix push-server run deploy     # đưa máy chủ lên: chỉ khi được bảo (lệ tự push ở mục Git không gồm việc này)
 ```
 
 Thử trên trình duyệt có khung bị ẩn thì trang không được vẽ lại: `requestAnimationFrame` không chạy (bảng, thẻ báo
@@ -197,7 +197,9 @@ lại). Đó không phải lỗi của trang: xem trạng thái trong DOM thay v
 - Kho cá nhân https://github.com/Tuancoder128/NgheKinh-Web, chỉ dùng nhánh `main` (không tạo nhánh khác).
 - Tên và email đặt bằng `git config --local` (tài khoản Tuancoder128, email noreply của GitHub); không sửa cấu hình git
   toàn máy. Máy ở công ty có Avast chặn TLS nên đặt thêm `git config --local http.sslBackend schannel`.
-- Chỉ commit, push khi được bảo ("Commit và push"). Lời commit viết tiếng Việt.
+- Code xong, kiểm tra đạt (`npm run build` chạy được, đã thử trên trình duyệt những gì vừa sửa) thì tự commit và push,
+  không cần hỏi lại (người dùng dặn 23/12/2026). Việc còn dở hay kiểm tra chưa đạt thì không đẩy lên: nói rõ rồi hỏi. Chỗ
+  nào chưa thử được (điện thoại thật) thì ghi trong lời báo. Lời commit viết tiếng Việt.
 - Mỗi lần đẩy lên `main` là trang trên GitHub Pages (https://tuancoder128.github.io/NgheKinh-Web/) được cập nhật,
   ai cũng xem được: đẩy lên là đưa cho người dùng, nên `npm run build` phải chạy được trước khi push.
 - Không đổi chế độ công khai / riêng tư của kho hay cài đặt Pages khi chưa được đồng ý.

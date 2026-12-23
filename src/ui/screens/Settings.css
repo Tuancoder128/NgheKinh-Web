@@ -43,24 +43,11 @@
   gap: 8px;
 }
 
-.settings__license,
 .settings__note {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   margin-top: 8px !important;
-}
-
-.settings__license .icon {
-  margin-top: 1px;
-  color: var(--on-surface-variant);
-}
-
-.settings__license--missing {
-  color: var(--error);
-}
-
-.settings__note {
   padding: 10px;
   border-radius: var(--shape-small);
   background: color-mix(in srgb, var(--error) 18%, var(--surface-low));

@@ -304,8 +304,10 @@ function openFromNotice(hash: string): void {
 /** Bác đổi giờ xong là khoá máy hay đóng trang ngay: báo máy chủ luôn, không chờ, kẻo tới giờ mới chọn lại không nhắc. */
 function saveBeforeLeaving(): void {
   const saved = pushRegistration.peek();
-  if (!saved || saved.plan === JSON.stringify(currentPlan())) return;
-  inOrder(() => register(saved.endpoint, true)).catch((error: unknown) => {
+  // Đang tắt nhắc (hay đang bật, gửi thử) thì thôi, kẻo tắt xong lại bị bật.
+  if (!saved || pushBusy.peek() || saved.plan === JSON.stringify(currentPlan())) return;
+  // Gửi thẳng, không xếp hàng sau việc đang dở (inOrder): trang đóng rồi thì không còn lúc nào khác để gửi.
+  register(saved.endpoint, true).catch((error: unknown) => {
     // Lần mở trang sau báo lại (sync).
     console.warn('Chưa báo được cách nhắc mới cho máy chủ', error);
   });

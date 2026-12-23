@@ -1,7 +1,6 @@
 import { openCategory, openChant, openPrayer, openSpotlight, openVideos, playAndOpen } from '../../app/actions';
 import { FEATURES } from '../../app/features';
 import { installWay } from '../../app/install';
-import { selectTab } from '../../app/nav';
 import { catalogIndex, categoryCount, type CatalogIndex } from '../../data/catalog';
 import type { Category } from '../../data/model';
 import { positions, recents } from '../../data/userData';
@@ -107,9 +106,6 @@ export function HomeScreen() {
             <PlaylistRow playlists={channel.playlists} onOpen={openVideos} limit={HOME_PLAYLISTS} />
           </div>
         ))}
-        <button type="button" class="text-button pressable home__sources" onClick={() => selectTab('settings')}>
-          Nguồn nội dung &amp; bản quyền ({catalog.sources.length} nguồn)
-        </button>
       </div>
     </div>
   );
