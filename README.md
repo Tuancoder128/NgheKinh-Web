@@ -1009,10 +1009,13 @@ và chỉnh ở https://dash.cloudflare.com :
 
 | Việc | Ở đâu |
 | --- | --- |
-| Xem máy chủ có chạy, có lỗi không | Workers & Pages → `nghe-kinh-nhac-tung` → Metrics |
-| Xem từng lượt gửi | Workers & Pages → `nghe-kinh-nhac-tung` → Observability. Lượt nào có máy tới giờ thì có một dòng: "Tới giờ 3 máy: đã gửi 3, máy đã gỡ 0…". Cloudflare giữ nhiều nhất 7 ngày |
-| Xem những máy đang bật | D1 SQL database → `nghe-kinh-nhac-tung` → Tables → `reminders`. Mỗi dòng là một máy, không có tên |
-| Tạm ngừng nhắc mọi máy | Workers & Pages → `nghe-kinh-nhac-tung` → Settings → Triggers → dấu ⋯ cạnh Cron Trigger → Delete. Có khi 15 phút sau mới ngừng. Thẻ trên máy người dùng vẫn ghi "Đang bật" |
+| Xem máy chủ có chạy, có lỗi không | [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) → `nghe-kinh-nhac-tung` → Metrics |
+| Xem từng lượt gửi | [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) → `nghe-kinh-nhac-tung` → Observability. Lượt nào có máy tới giờ thì có một dòng: "Tới giờ 3 máy: đã gửi 3, máy đã gỡ 0…". Cloudflare giữ nhiều nhất 7 ngày |
+| Xem những máy đang bật | [D1 SQL database](https://dash.cloudflare.com/?to=/:account/workers/d1/) → `nghe-kinh-nhac-tung` → Tables → `reminders`. Mỗi dòng là một máy, không có tên |
+| Xem đã dùng bao nhiêu phần miễn phí | [Limits](https://dash.cloudflare.com/?to=/:account/limits-usage) |
+| Xem có gói nào phải trả tiền không | [Billing](https://dash.cloudflare.com/?to=/:account/billing) → Subscriptions |
+| Bật xác minh hai bước | My Profile → Authentication → Add ở dòng Mobile App Authentication; cất mã dự phòng (backup codes) |
+| Tạm ngừng nhắc mọi máy | [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) → `nghe-kinh-nhac-tung` → Settings → Triggers → dấu ⋯ cạnh Cron Trigger → Delete. Có khi 15 phút sau mới ngừng. Thẻ trên máy người dùng vẫn ghi "Đang bật" |
 
 Từ máy tính này, ở thư mục của trang:
 
@@ -1029,8 +1032,9 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
 - **Bỏ hẳn:** để trống `PUSH_SERVER`, `PUSH_KEY` trong `src/app/pushConfig.ts` rồi đẩy trang lên (thẻ chỉ còn "Thêm vào
   lịch"), sau đó `node push-server/wrangler.mjs delete` và `node push-server/wrangler.mjs d1 delete nghe-kinh-nhac-tung`.
   Xoá rồi thì không lấy lại được danh sách máy.
-- **Tiền:** gói miễn phí không cần gắn thẻ. Quá mức (100.000 lượt gọi mỗi ngày) thì Cloudflare ngừng phục vụ tới 7 giờ sáng
-  hôm sau, không tính tiền.
+- **Tiền:** gói miễn phí không cần gắn thẻ. Quá mức (100.000 lượt gọi, 100.000 dòng ghi vào kho dữ liệu mỗi ngày) thì
+  Cloudflare ngừng phục vụ tới 7 giờ sáng hôm sau, không tính tiền. Máy chủ tự chạy mỗi phút một lượt, 1.440 lượt mỗi
+  ngày, chừng 1,4% mức đó; ngày cài và thử (23/12/2026) ghi 127 dòng.
 
 ### Không thấy thông báo thì xem
 
