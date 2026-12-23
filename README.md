@@ -1074,10 +1074,12 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
 - iPhone thật (23/12/2026): bật được từ biểu tượng, nhưng bản đầu của máy chủ gửi kèm dòng `Topic` nên Apple từ chối mọi
   tín hiệu (mã 400), máy không hiện gì. Bỏ dòng đó thì Apple nhận ngay, cùng một máy, không phải bật lại, và thông báo gửi
   thử lúc 11:59 hiện trên máy.
+- Điện thoại Android thật (23/12/2026): bật lúc 12:22, hẹn 12:24, tới giờ thông báo hiện trên máy.
 
 ### Còn lại
 
-- [ ] Xiaomi (Chrome): chọn "Giờ khác…" cách vài phút, khoá màn hình, xem có kêu đúng giờ không, chạm vào có mở đúng bài
-  không. Không kêu thì xem Cài đặt máy → Chrome → Thông báo, và tiết kiệm pin của Chrome (chọn "Không hạn chế").
+- [ ] Android: đã báo đúng giờ; còn chạm vào thông báo xem có mở đúng bài không, và để qua một đêm xem hôm sau có báo không
+  (Xiaomi hay tắt Chrome chạy ngầm). Không báo thì xem Cài đặt máy → Chrome → Thông báo, và tiết kiệm pin của Chrome (chọn
+  "Không hạn chế").
 - [ ] iPhone: thông báo gửi thử đã hiện; còn thử hẹn giờ rồi đóng web, khoá màn hình, và chạm vào thông báo xem có mở đúng
   bài không.
