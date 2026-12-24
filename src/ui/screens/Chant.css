@@ -47,6 +47,60 @@
   color: var(--on-surface-variant);
 }
 
+/* Lời giới thiệu của người soạn (bài văn cúng, chỉ có ở bản web): gấp sẵn, chạm vào mới mở. Chữ theo cỡ chữ đọc. */
+.chant-intro {
+  align-self: stretch;
+  margin-top: 12px;
+  border-radius: var(--shape-large);
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.chant-intro__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px 8px 16px;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chant-intro__title::-webkit-details-marker {
+  display: none;
+}
+
+.chant-intro__title > .icon {
+  flex: none;
+  color: var(--primary);
+}
+
+.chant-intro__title > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.chant-intro__arrow {
+  transition: transform 200ms;
+}
+
+.chant-intro[open] .chant-intro__arrow {
+  transform: rotate(180deg);
+}
+
+.chant-intro__title + .chant-intro__paragraph {
+  padding-top: 6px;
+}
+
+.chant-header .chant-intro__paragraph {
+  margin: 0 16px;
+  padding-bottom: 14px;
+  font-size: calc(var(--rt) * 0.85);
+  line-height: calc(var(--rt) * 0.85 * var(--lh));
+}
+
 .chant-header__divider {
   align-self: stretch;
   margin: 12px 0 4px;

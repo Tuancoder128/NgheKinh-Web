@@ -34,7 +34,10 @@ export interface Prayer {
   readonly paragraphs: readonly string[];
 }
 
-/** Bài tụng có lời (kinh, danh hiệu Phật). Lời trong [text], hoặc trong file [textAsset] (như "chants/kinh-duoc-su.txt"). */
+/**
+ * Bài tụng có lời (kinh, danh hiệu Phật, văn cúng). Lời trong [text], hoặc trong file [textAsset] (như
+ * "chants/kinh-duoc-su.txt").
+ */
 export interface Chant {
   readonly id: string;
   readonly title: string;
@@ -45,6 +48,13 @@ export interface Chant {
   readonly sourceId: string | null;
   /** Các bài audio tụng đúng lời này; lời có audio không hiện ở mục Tụng kinh. */
   readonly trackIds: readonly string[];
+  /**
+   * Văn cúng (nghi thức cúng, bài cầu siêu; chỉ có ở bản web, xem vanCung.json): có mục riêng ở Trang chủ, và là một
+   * buổi lễ nên không chia theo số phút tụng mỗi ngày. Mọi chức năng khác như bài tụng.
+   */
+  readonly offering: boolean;
+  /** Lời giới thiệu của người soạn, mỗi phần tử một đoạn: để đọc trước khi tụng, chữ tự chạy bỏ qua. */
+  readonly intro: readonly string[];
 }
 
 export interface Spotlight {
@@ -301,6 +311,8 @@ export function normalizeCatalog(raw: Raw): Catalog {
       textAsset: str(c.textAsset),
       sourceId: str(c.sourceId),
       trackIds: strings(c.trackIds),
+      offering: c.offering === true,
+      intro: strings(c.intro),
     })),
   };
 }

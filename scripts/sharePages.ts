@@ -1,5 +1,6 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import catalog from '../public/data/catalog.json';
+import vanCung from '../src/data/vanCung.json';
 
 // Trang xem trước khi gửi bài cho người thân (chỉ có ở bản web). Địa chỉ các màn dùng dấu # (#/nghe/<mã bài>), mà
 // Facebook, Zalo, Messenger đọc trang để vẽ khung xem trước thì bỏ phần sau dấu #: bài nào cũng hiện giống nhau, không
@@ -20,7 +21,7 @@ const SAFE_ID = /^[a-z0-9-]+$/;
 
 interface CatalogData {
   readonly tracks: readonly { id: string; title: string; reciter?: string | null; durationSec?: number | null }[];
-  readonly chants: readonly { id: string; title: string; subtitle?: string | null }[];
+  readonly chants: readonly { id: string; title: string; subtitle?: string | null; offering?: boolean }[];
   readonly prayers: readonly { id: string; title: string; meaning?: string | null }[];
 }
 
@@ -96,7 +97,8 @@ function sharePage(path: string, route: string, name: string, title: string, des
 
 /**
  * Plugin Vite: thêm thẻ xem trước cho Trang chủ (index.html), và lúc build thì tạo trang xem trước cho từng bài nghe
- * (s/nghe/), bài tụng (s/tung-kinh/), văn khấn (s/van-khan/). src/app/share.ts gửi đi đúng các đường dẫn này.
+ * (s/nghe/), bài tụng và văn cúng (s/tung-kinh/), văn khấn (s/van-khan/). src/app/share.ts gửi đi đúng các đường dẫn
+ * này.
  */
 export function sharePages(): Plugin {
   return {
@@ -119,10 +121,10 @@ export function sharePages(): Plugin {
         const description = `${about ? `${about}. ` : ''}Bấm để nghe trên Nghe Kinh.`;
         emit('nghe', track.id, track.title, `Cùng nghe ${track.title}`, description);
       }
-      for (const chant of data.chants) {
+      for (const chant of [...data.chants, ...(vanCung.chants as CatalogData['chants'])]) {
         const about = chant.subtitle ? `${chant.subtitle}. ` : '';
         const description = `${about}Tụng theo lời trên Nghe Kinh: chữ to, tự chạy theo nhịp.`;
-        emit('tung-kinh', chant.id, chant.title, `Cùng tụng ${chant.title}`, description);
+        emit('tung-kinh', chant.id, chant.title, chant.offering ? chant.title : `Cùng tụng ${chant.title}`, description);
       }
       for (const prayer of data.prayers) {
         const about = prayer.meaning ? `${prayer.meaning.trim()} ` : '';

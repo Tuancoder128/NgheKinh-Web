@@ -23,7 +23,8 @@ const NO_BREAK_SPACE = ' ';
 /**
  * Thẻ một bài tụng (ChantCard bên Android): tên bài chữ to, rõ cho người lớn tuổi dễ nhìn; người soạn dịch hay lời giới
  * thiệu ngắn ở dòng dưới, kèm thời gian tụng ước tính (khi đã đếm xong số chữ của bài). Bài đang tụng dở thì có thêm
- * phần đã tụng, để biết mở ra là tụng tiếp được. Bấm vào đâu trên thẻ cũng mở bài.
+ * phần đã tụng, để biết mở ra là tụng tiếp được. Bài văn cúng (chỉ có ở bản web) có hình nén hương thay hình quyển
+ * kinh. Bấm vào đâu trên thẻ cũng mở bài.
  */
 export function ChantCard({ chant, onClick }: { chant: Chant; onClick: () => void }) {
   const minutes = chantMinutesOf(chant.id);
@@ -32,7 +33,7 @@ export function ChantCard({ chant, onClick }: { chant: Chant; onClick: () => voi
   return (
     <button type="button" class="reading-card pressable" onClick={onClick}>
       <span class="reading-card__icon">
-        <Icon name="autoStories" size={28} />
+        {chant.offering ? <TopicIcon iconKey="incense" size={30} /> : <Icon name="autoStories" size={28} />}
       </span>
       <span class="reading-card__text">
         <span class="t-title-large">{chant.title}</span>

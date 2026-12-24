@@ -954,6 +954,55 @@ Trình duyệt trên máy tính không chụm hai ngón thật được, nên ch
   - ở màn đọc, chụm, mở hai ngón vẫn đổi cỡ chữ;
   - bấm "Câu tiếp" thật nhanh hai lần: sang đúng hai câu, không phóng to.
 
+## Tụng kinh lên trên Chủ đề, thêm phần Văn cúng
+
+Người dùng nhờ (24/12/2026): ở Trang chủ, đưa "Tụng kinh" lên trên "Chủ đề", và ngay dưới "Chủ đề" thêm phần "Văn cúng"
+với các bài của Thiền Tôn Phật Quang, có đủ chức năng như phần Tụng kinh. Thứ tự nay là: thẻ Hôm nay, Tụng kinh, Chủ đề,
+Văn cúng, Văn khấn, rồi video, gợi ý, chuyên đề, kênh. Bản Android, iOS chưa có.
+
+Hai bài, lời do người dùng chép từ trang của chùa rồi dán vào (nhờ ba bài, nhưng đường dẫn thứ nhất và thứ ba là cùng một
+trang):
+
+- [Nghi thức cúng thí thực](https://thientonphatquang.com/phap-bao/nghi-thuc-cung-thi-thuc): bảy phần, có dấu chuông.
+- [Cầu siêu cho hương linh chết nước](https://thientonphatquang.com/phap-bao/cau-sieu-cho-huong-linh-chet-nuoc): lời
+  nguyện và bài sám; sách không ghi dấu chuông nên trang tự thỉnh như các bài khác.
+
+Cách làm:
+
+- Tên bài, nguồn, lời giới thiệu ở `src/data/vanCung.json`; lời bài ở `public/data/van-cung/*.txt`, cùng cách viết với
+  `public/data/chants/`. Không ghi vào `catalog.json` hay `chants/`: `npm run sync-android` chép đè, xoá hai chỗ đó.
+  `loadCatalog()` ghép hai bài vào danh mục (`offering: true`), nên chúng là bài tụng thật sự: chữ tự chạy, từng câu,
+  chuông, "(21 lần)", mục lục, tụng tiếp chỗ dở, lưu vào Của tôi, gửi cho người thân (trang xem trước), tìm kiếm (gõ "văn
+  cúng", "cô hồn", "chết nước"), nhắc tụng, mở khi không có mạng, hồi hướng, lịch công phu.
+- Khác bài tụng một chỗ: không chia theo "Mỗi ngày tụng" (Mục lục không có phần đó, chữ không tự dừng giữa chừng), vì một
+  buổi lễ thì cúng cho trọn.
+- "Hôm nay là ngày…… tháng…… năm…… tại nhà linh chùa…… (hoặc) tại tư gia……": trang điền ngày âm lịch hôm nay và nơi ở
+  trong "Người tụng, người khấn"; đã ghi nơi ở thì bỏ vế "nhà linh chùa". Chưa ghi thì là ô vàng "tự nói nơi ở", chạm vào
+  để nói hay gõ (`src/domain/chantFill.ts`).
+- Bài cầu siêu có sáu đoạn lời của người soạn, không phải lời tụng: gấp trong nút "Lời giới thiệu của người soạn" ở đầu bài
+  (`intro`), chữ tự chạy bỏ qua.
+- Tên phần có ghi chú trong ngoặc cũng viết hoa chữ đầu cho dễ đọc ở Mục lục: "Phục Nguyện 1 (tùy chọn)"; Kinh Địa Tạng
+  có một phần đổi theo: "Sám Phổ Hiền (nghĩa)".
+
+Chỗ khác với bản người dùng dán vào:
+
+- Sửa lỗi phông chữ của trang gốc: "Quán Thế Am" thành "Quán Thế Âm" (ba chỗ), "Am dương hai ngã" thành "Âm dương hai
+  ngã"; bỏ dấu "_" thừa ở "Chứng minh và phục nguyện".
+- Phục nguyện 1 thêm lại hai câu có trên trang của chùa mà bản dán vào thiếu: "Nay con phụng hiến thức ăn này…" và "Nam Mô
+  Cam Lồ Vương Bồ Tát (3 lần)" (giống hệt Phục nguyện 2, 3).
+- Lời dặn đầu bài tách thành hai câu, mỗi câu trong ngoặc; "Hoặc" đứng một mình giữa các bài kệ ghi thành "(Hoặc)": như
+  thế thì không tụng thành lời. Các bài kệ và ba bài phục nguyện là để
+  chọn một; chữ tự chạy thì đi qua hết như trong sách, muốn bài nào thì bấm Mục lục hay chạm vào câu.
+- Bài cầu siêu thêm hai tiêu đề "Lời nguyện", "Bài sám" để có mục lục.
+
+Đã so từng chữ với trang của chùa: chỉ khác những chỗ trên. Đã thử trên bản build (Trang chủ ở 320 px chữ to nhất, 375,
+900, 1440 px; màn tụng ở 375 px; lời giới thiệu ở cả bốn khổ và bốn nền đọc): thứ tự các phần, mở bài, điền ngày và nơi ở,
+mục lục, tự chạy, từng câu, chỗ dở, bảng tụng xong, tìm kiếm, gửi, Của tôi, mở lại khi mất mạng, phím cách ở nút lời giới
+thiệu; Kinh Dược Sư vẫn chia theo ngày như cũ. axe chỉ báo `meta-viewport`.
+
+- [ ] Xin phép chùa: trang của chùa ghi © 2026 Thiền Tôn Phật Quang, không ghi cho dùng lại.
+- [ ] Điện thoại thật: tụng thử một bài văn cúng.
+
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 
 Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: tới giờ, điện thoại hiện thông báo của Nghe Kinh, kể cả khi

@@ -25,20 +25,24 @@ export function foldVietnamese(text: string): string {
 
 /**
  * Tiêu đề viết hoa toàn bộ như trong sách đổi thành viết hoa chữ đầu mỗi tiếng cho dễ đọc: "CHƯƠNG THỨ NHẤT · QUY Y
- * TAM BẢO" -> "Chương Thứ Nhất · Quy Y Tam Bảo". Phần nào (ngăn bằng " · ") đã có chữ thường thì giữ nguyên.
+ * TAM BẢO" -> "Chương Thứ Nhất · Quy Y Tam Bảo". Phần nào (ngăn bằng " · ") đã có chữ thường thì giữ nguyên; ghi chú
+ * chữ thường trong ngoặc ở cuối thì không kể: "PHỤC NGUYỆN 1 (tùy chọn)" -> "Phục Nguyện 1 (tùy chọn)".
  */
 export function readableTitle(text: string): string {
   return text
     .split(' · ')
     .map((part) => {
-      if (LOWERCASE.test(part)) return part;
+      const last = part.match(/\s*\([^()]*\)$/)?.[0] ?? '';
+      const note = LOWERCASE.test(last) ? last : '';
+      const name = part.slice(0, part.length - note.length);
+      if (LOWERCASE.test(name)) return part;
       let result = '';
       let startOfWord = true;
-      for (const ch of part) {
+      for (const ch of name) {
         result += startOfWord ? ch.toUpperCase() : ch.toLowerCase();
         startOfWord = !LETTER.test(ch);
       }
-      return result;
+      return result + note;
     })
     .join(' · ');
 }

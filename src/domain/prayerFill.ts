@@ -48,8 +48,8 @@ export const ADDRESS_PROMPT = 'tự nói nơi ở';
 /** Chưa ghi nơi đến lễ thì đọc "đến nơi Điện, Phủ này", vẫn trọn ý. */
 export const DEFAULT_SHRINE = 'Điện, Phủ này';
 
-const DOTS = '[.…]{2,}';
-const DATE_BLANK = new RegExp(`ngày\\s*${DOTS}\\s*tháng\\s*${DOTS}\\s*năm\\s*${DOTS}`, 'giu');
+export const DOTS = '[.…]{2,}';
+export const DATE_BLANK = new RegExp(`ngày\\s*${DOTS}\\s*tháng\\s*${DOTS}\\s*năm\\s*${DOTS}`, 'giu');
 const NAME_BLANK = new RegExp(`(con là:?\\s*)(${DOTS})`, 'giu');
 const ADDRESS_BLANK = new RegExp(`(Ngụ tại:?\\s*)(${DOTS})`, 'giu');
 const WISH_BLANK = new RegExp(`(nguyện được\\s*)(${DOTS}(\\s*\\([^)]*\\))?)`, 'giu');

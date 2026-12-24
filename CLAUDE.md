@@ -1,7 +1,7 @@
 # Nghe Kinh Web – quy tắc dự án
 
 Bản web (PWA) của Nghe Kinh Android (`../NgheKinh`). Giao diện, chữ và cách dùng làm theo bản Android; danh mục kinh
-dùng chung, chép sang bằng `npm run sync-android`. Việc đã xong và còn lại: xem README.md.
+dùng chung, chép sang bằng `npm run sync-android` (trừ văn cúng, chỉ có ở bản web). Việc đã xong và còn lại: xem README.md.
 
 ## Tuyệt đối không có nội dung Làng Mai
 
@@ -17,7 +17,7 @@ Trang **không bao giờ** được chứa nội dung của Làng Mai / Plum Vil
 Kiểm tra (kết quả phải rỗng):
 
 ```bash
-rg -i "làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh" public/data/catalog.json src
+rg -i "làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh" public/data/catalog.json public/data/van-cung src
 ```
 
 ## Không viết test
@@ -156,6 +156,14 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
+- Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề", ngay dưới "Chủ đề" là
+  "Văn cúng", rồi "Văn khấn".
+- Văn cúng (chỉ có ở bản web): tên bài, nguồn, lời giới thiệu ở `src/data/vanCung.json`, lời bài ở
+  `public/data/van-cung/*.txt` (cách viết như `public/data/chants/`). Đừng ghi vào `catalog.json` hay `chants/`:
+  `npm run sync-android` chép đè. Chúng là bài tụng (`Chant`, `offering: true`), mở ở `#/tung-kinh/<id>`, nên chức năng
+  mới của màn tụng thì có luôn; chỉ không chia theo "Mỗi ngày tụng". Lời không tụng (lời giới thiệu) để ở `intro`; câu chỉ
+  dẫn, chữ "Hoặc" thì viết cả dòng trong ngoặc. Thêm bài thì xem lại cách chia dòng, và chỉ dùng lời người dùng đưa hay
+  nguồn cho phép.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
 - Không cho phóng to cả trang (người dùng muốn thế): viewport `maximum-scale=1, user-scalable=no` (`index.html`),
   `touch-action: pan-x pan-y` ở `html` (`theme.css`; cách chặn chính trên iPhone, vì Safari bỏ qua user-scalable=no) và

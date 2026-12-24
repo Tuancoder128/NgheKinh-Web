@@ -885,7 +885,7 @@ function useStepKeys(enabled: boolean, stepping: boolean, onStep: () => void, on
       if (!current.stepping || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (event.key === ' ' && target?.closest('button, a, [role="button"]')) return;
+      if (event.key === ' ' && target?.closest('button, a, summary, [role="button"]')) return;
       if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(event.key)) {
         event.preventDefault();
         current.onStep();

@@ -214,7 +214,7 @@ export class SearchIndex {
           chant,
           chant.title,
           [chant.title, chant.heading, chant.subtitle],
-          [chant.sourceId ? index.sourceById.get(chant.sourceId)?.name : null],
+          [chant.sourceId ? index.sourceById.get(chant.sourceId)?.name : null, chant.offering ? 'Văn cúng' : null],
         ),
     );
     this.prayerEntries = catalog.prayers.map(

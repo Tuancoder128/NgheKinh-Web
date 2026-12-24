@@ -22,9 +22,10 @@ import './Home.css';
  *    Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ
  *    chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật trên điện thoại, nút thêm Nghe Kinh vào màn
  *    hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một thẻ ở đây.
- * 2. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
- * 3. Đọc và tụng theo lời: bài tụng, văn khấn.
- * 4. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
+ * 2. Tụng kinh: các bài tụng theo lời, đứng trên hàng chủ đề (bên Android thì ở dưới).
+ * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
+ * 4. Văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh), rồi văn khấn.
+ * 5. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
  * Các bài đang nghe dở khác, bài đã lưu, bài nghe gần đây nằm ở tab Của tôi, không lặp lại ở đây.
  */
 export function HomeScreen() {
@@ -38,6 +39,8 @@ export function HomeScreen() {
   const featured = catalog.tracks.filter((track) => track.featured && !listened.has(track.id) && !saved.has(track.id));
   const spotlights = catalog.spotlights.filter((spotlight) => spotlight.people.length > 0);
   const channels = homeChannels(index);
+  const sutras = index.standaloneChants.filter((chant) => !chant.offering);
+  const offerings = index.standaloneChants.filter((chant) => chant.offering);
   // Mỗi lúc một thẻ nhắc: đang mở trong Zalo, Facebook… (tới lượt nhắc) thì chỉ cách mở bằng trình duyệt trước; không
   // thì hỏi cỡ chữ (lần đầu mở); trả lời xong mới tới thẻ chào (lần đầu mở từ biểu tượng), rồi tới nhắc gửi bản sao.
   const inAppFirst = installWay.value === 'inApp' && showsInstallCard('home');
@@ -59,6 +62,14 @@ export function HomeScreen() {
         ) : (
           remindBackup && <BackupHint />
         )}
+        {sutras.length > 0 && (
+          <>
+            <SectionHeader title="Tụng kinh" />
+            {sutras.map((chant) => (
+              <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
+            ))}
+          </>
+        )}
         <SectionHeader title="Chủ đề" />
         <div class="h-scroll home__categories">
           {homeCategories(index).map((category) => (
@@ -70,10 +81,10 @@ export function HomeScreen() {
             />
           ))}
         </div>
-        {index.standaloneChants.length > 0 && (
+        {offerings.length > 0 && (
           <>
-            <SectionHeader title="Tụng kinh" />
-            {index.standaloneChants.map((chant) => (
+            <SectionHeader title="Văn cúng" subtitle="Nghi thức cúng và cầu siêu, bấm vào để tụng" />
+            {offerings.map((chant) => (
               <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
             ))}
           </>

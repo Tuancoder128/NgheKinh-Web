@@ -28,7 +28,8 @@ interface ContentsProps {
   readonly session: ChantSession | null;
   /** Mở bài ở đầu mục bắt đầu từ dòng này. */
   readonly onJump: (line: number) => void;
-  readonly onDailyMinutesChange: (minutes: number) => void;
+  /** Chọn số phút tụng mỗi ngày; null với bài không chia theo ngày (văn cúng): không hiện phần "Mỗi ngày tụng". */
+  readonly onDailyMinutesChange: ((minutes: number) => void) | null;
 }
 
 /**
@@ -75,34 +76,36 @@ function ContentsList({
 
   return (
     <div ref={list} class="sheet-body contents-list">
-      <div class="contents-daily">
-        <h3 class="t-title-medium">Mỗi ngày tụng</h3>
-        <div class="contents-daily__chips">
-          {DAILY_MINUTES.map((minutes) => {
-            const selected = minutes === dailyMinutes;
-            return (
-              <button
-                key={minutes}
-                type="button"
-                aria-pressed={selected}
-                class={selected ? 'filter-chip filter-chip--selected contents-chip pressable' : 'filter-chip contents-chip pressable'}
-                onClick={() => onDailyMinutesChange(minutes)}
-              >
-                {selected && <Icon name="check" size={18} />}
-                <span class="t-title-medium">{dailyMinutesLabel(minutes)}</span>
-              </button>
-            );
-          })}
+      {onDailyMinutesChange && (
+        <div class="contents-daily">
+          <h3 class="t-title-medium">Mỗi ngày tụng</h3>
+          <div class="contents-daily__chips">
+            {DAILY_MINUTES.map((minutes) => {
+              const selected = minutes === dailyMinutes;
+              return (
+                <button
+                  key={minutes}
+                  type="button"
+                  aria-pressed={selected}
+                  class={selected ? 'filter-chip filter-chip--selected contents-chip pressable' : 'filter-chip contents-chip pressable'}
+                  onClick={() => onDailyMinutesChange(minutes)}
+                >
+                  {selected && <Icon name="check" size={18} />}
+                  <span class="t-title-medium">{dailyMinutesLabel(minutes)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {session && (
+            <p class="t-body-large contents-daily__session">
+              Hôm nay tụng {approxDurationLabel(session.minutes)}
+              {session.endTitle ? (session.endsAtPart ? `, tới hết ${session.endTitle}` : `, tới giữa ${session.endTitle}`) : ''}
+              . Tụng tới đó chữ sẽ tự dừng.
+            </p>
+          )}
+          <hr class="contents-daily__divider" />
         </div>
-        {session && (
-          <p class="t-body-large contents-daily__session">
-            Hôm nay tụng {approxDurationLabel(session.minutes)}
-            {session.endTitle ? (session.endsAtPart ? `, tới hết ${session.endTitle}` : `, tới giữa ${session.endTitle}`) : ''}
-            . Tụng tới đó chữ sẽ tự dừng.
-          </p>
-        )}
-        <hr class="contents-daily__divider" />
-      </div>
+      )}
       {contents.map((entry, index) => (
         <ContentsRow
           key={entry.line}

@@ -1,0 +1,37 @@
+{
+  "sources": [
+    {
+      "id": "phat-quang",
+      "name": "Thiền Tôn Phật Quang",
+      "description": "Nghi thức cúng thí thực và bài cầu siêu cho hương linh chết nước, đăng ở mục Pháp Bảo trên website của chùa. Lời bài do người dùng chép và đưa vào ngày 24/12/2026.",
+      "url": "https://thientonphatquang.com/phap-bao",
+      "note": "Website của chùa ghi © 2026 Thiền Tôn Phật Quang, không ghi giấy phép dùng lại. Chưa rõ đã xin phép chùa chưa; cần được chùa đồng ý."
+    }
+  ],
+  "chants": [
+    {
+      "id": "nghi-thuc-cung-thi-thuc",
+      "offering": true,
+      "title": "Nghi thức cúng thí thực",
+      "subtitle": "Cúng cô hồn, hương linh, tại nhà hay tại chùa",
+      "textAsset": "van-cung/nghi-thuc-cung-thi-thuc.txt",
+      "sourceId": "phat-quang"
+    },
+    {
+      "id": "cau-sieu-huong-linh-chet-nuoc",
+      "offering": true,
+      "title": "Cầu siêu cho hương linh chết nước",
+      "subtitle": "Bài sám cầu cho người mất nơi sông nước",
+      "textAsset": "van-cung/cau-sieu-huong-linh-chet-nuoc.txt",
+      "sourceId": "phat-quang",
+      "intro": [
+        "Tuy không thê thảm như chúng sinh ở dưới địa ngục, nhưng các vong linh chết dưới nước cũng bội phần khổ sở. Họ bị ràng buộc bởi chỗ chết mà không tự do thoát ra chỗ khác. Cảm giác đói và lạnh là nỗi bức xúc thường xuyên. Nhiều nỗi khổ khác rất chi tiết mà chúng ta không tiện nói ra hết vì e nhiều người không tin cho rằng mê tín. Sự ràng buộc bởi nghiệp chết nước cũng khá lâu dài, khiến họ cứ lẩn quẩn không thoát đi đâu được.",
+        "Những chúng sinh nhảy sông tự tử càng đau khổ nhiều hơn nữa. Họ tưởng chết rồi là không còn đau khổ vì chuyện thế gian, nhưng chết xong rồi mới biết làm ma chết nước thật là cay đắng, còn khổ hơn những chuyện đau khổ trên đời. Họ mới hối hận thà trước kia chịu đựng nhẫn nhục mọi điều để được sống mà làm phước, hơn là bây giờ không làm được điều gì để giải nghiệp.",
+        "Chỉ có những anh hùng tuẫn tiết vì đại sự thì không bị làm ma chết nước mà có thể tự tại đi nơi này nơi kia theo ý muốn của mình. Những người nhảy xuống nước cứu người để rồi chính mình lại bị chết đuối sau đó thì không bị ràng buộc dưới nước mà lại được phước sinh về cõi lành.",
+        "Còn những chúng sinh chết nước vì tai nạn đều bị ràng buộc rất lâu. Đó là do xưa kia họ cứ muốn dìm ai dưới nước. Bây giờ quả báo hiện ra là họ không đi đâu ra khỏi nước được.",
+        "Chúng ta cũng nghe danh từ dân gian “hà bá”. Đó là một viên chức nhỏ cai quản một vùng sông nước nào đó. Họ thường buộc các vong linh mới chết phải làm công việc coi ngó một khúc sông. Chỉ khi nào có người khác thay thế thì vong linh cũ mới được tự do rời đi.",
+        "Vì thương xót cho nỗi đau khổ của các chúng sinh mắc nghiệp chết nước nên chúng tôi soạn bài sám này để cầu giải nghiệp cho họ. Kính mong quý Tăng Ni và Phật tử ở gần vùng sông nước nên thỉnh thoảng ra bờ sông, bờ biển để tụng cầu siêu cho các vong linh chết nước. Được như vậy thì thật là âm dương đôi đường đều lợi, sống chết hai ngã đều an."
+      ]
+    }
+  ]
+}

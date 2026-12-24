@@ -31,8 +31,9 @@ import { contentsOf, minutesOf, sessionEnd, type ContentsEntry } from '../../dom
 import { fillChantBlanks, type ChantFill } from '../../domain/chantFill';
 import { chantReadAlong, needsDefaultBells } from '../../domain/chantLength';
 import { partTitles } from '../../domain/chantText';
+import { lunarDateLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
-import { isoDate, today } from '../../domain/localDate';
+import { isoDate, today, type LocalDate } from '../../domain/localDate';
 import type { ChantPace } from '../../domain/pace';
 import { isEditableBlank } from '../../domain/prayerFill';
 import type { ReadAlongText, ReadingLine } from '../../domain/readingText';
@@ -82,7 +83,15 @@ interface ResumeOffer {
 }
 
 /** Thông tin trống, chỉ để dò xem bài có chỗ trống nào không. */
-const PROBE_FILL: ChantFill = { name: '', birthYear: '', address: '', dharmaName: '', master: '', currentYear: 0 };
+const PROBE_FILL: ChantFill = {
+  name: '',
+  birthYear: '',
+  address: '',
+  dharmaName: '',
+  master: '',
+  currentYear: 0,
+  date: '',
+};
 
 /**
  * Lời bài tụng đã chia dòng, chưa điền thông tin người tụng: chia dòng một bộ kinh dài chỉ một lần, dù thông tin người
@@ -231,6 +240,9 @@ const LONG_CHANT_MINUTES = 90;
  * Chỗ trống trong lời kinh (như "Đệ tử chúng con tên..." của Lương Hoàng Sám) đã điền thông tin người tụng; chưa có thì
  * là ô vàng nhắc tự nói. Chạm vào chỗ đó (hay bấm "Bắt đầu nói" ở thẻ đầu bài) để nói cho trang nhớ.
  *
+ * Văn cúng (chỉ có ở bản web) cũng tụng ở màn này, đủ các chức năng trên, trừ chia theo số phút mỗi ngày: một buổi lễ
+ * thì cúng cho trọn, không để chữ dừng giữa chừng. Lời giới thiệu của người soạn gấp sẵn ở đầu bài.
+ *
  * @param resume tụng tiếp ngay chỗ dở lần trước, không hỏi lại (bấm "Tụng tiếp" ở Trang chủ)
  */
 export function ChantScreen({
@@ -260,7 +272,7 @@ export function ChantScreen({
 
   const profile = prayerProfile.value;
   // Bài không có chỗ trống nào thì thông tin người tụng đổi cũng không phải dựng lại.
-  const fill = parsed?.hasBlanks ? toChantFill(profile, today().year) : null;
+  const fill = parsed?.hasBlanks ? toChantFill(profile, today()) : null;
   const fillKey = fill ? JSON.stringify(fill) : '';
   const content = useMemo(() => (parsed ? new ChantContent(parsed, fill) : null), [parsed, fillKey]);
   const contentRef = useRef(content);
@@ -290,7 +302,9 @@ export function ChantScreen({
   const follow = readAlong.state.value;
   const reading = content?.reading ?? null;
   const pace = chantPace.value;
-  const dailyMinutes = dailyChantMinutes.value;
+  // Văn cúng là một buổi lễ, không chia theo số phút mỗi ngày.
+  const byDays = chant != null && !chant.offering;
+  const dailyMinutes = byDays ? dailyChantMinutes.value : 0;
   const running = follow.pacing || follow.stepping;
   const line = reading ? currentLine(reading, follow, visibleLines) : 0;
   // Tiến độ tính từ chữ đang tụng khi chữ đang chạy, hay khi chỗ dừng là dòng đang tụng; còn không (đã cuộn đi chỗ
@@ -332,7 +346,7 @@ export function ChantScreen({
     const text = contentRef.current;
     const minutes = dailyChantMinutes.peek();
     const saved = chantProgress.peek().get(id);
-    if (!text || minutes <= 0 || !saved) return;
+    if (!text || !byDays || minutes <= 0 || !saved) return;
     const session = text.session(saved.line, minutes, chantPace.peek());
     if (!session) return;
     saveChantPlan({
@@ -463,6 +477,7 @@ export function ChantScreen({
   // Lần đầu mở một bài dài (chưa tụng dở, chưa chọn số phút mỗi ngày): hỏi mỗi ngày tụng bao lâu, trước khi hỏi tên.
   const askDaily =
     content != null &&
+    byDays &&
     openedWith.current == null &&
     dailyMinutes === 0 &&
     !dailyAsked.value &&
@@ -598,11 +613,15 @@ export function ChantScreen({
             contentsSheet.hide();
             jumpTo(target);
           }}
-          onDailyMinutesChange={(minutes) => {
-            // Buổi tụng hôm nay vẫn tính từ chỗ đã bắt đầu, và lại tự dừng khi tụng đủ.
-            setScreen((state) => ({ ...state, sessionDone: false }));
-            setDailyChantMinutes(minutes);
-          }}
+          onDailyMinutesChange={
+            byDays
+              ? (minutes) => {
+                  // Buổi tụng hôm nay vẫn tính từ chỗ đã bắt đầu, và lại tự dừng khi tụng đủ.
+                  setScreen((state) => ({ ...state, sessionDone: false }));
+                  setDailyChantMinutes(minutes);
+                }
+              : null
+          }
         />
       )}
       <ChantCompletionSheet
@@ -617,8 +636,9 @@ export function ChantScreen({
 }
 
 /**
- * Đầu bài: tên bài, lời giới thiệu, nguồn bản dịch, nút lưu vào "Của tôi" và cách dùng ngắn gọn. Sách không ghi dấu
- * chuông thì ghi rõ chỗ thỉnh chuông do trang tự đặt.
+ * Đầu bài: tên bài, lời giới thiệu ngắn, nguồn bản dịch, nút lưu vào "Của tôi" và cách dùng ngắn gọn. Sách không ghi
+ * dấu chuông thì ghi rõ chỗ thỉnh chuông do trang tự đặt. Bài có lời giới thiệu dài của người soạn thì gấp sẵn dưới
+ * cùng, bác muốn đọc mới mở: đó không phải lời tụng, để mở sẵn thì phải cuộn mãi mới tới lời tụng.
  */
 function ChantHeader({
   content,
@@ -660,6 +680,20 @@ function ChantHeader({
               : '')
           : 'Bài này chưa có lời để tụng theo.'}
       </p>
+      {chant.intro.length > 0 && (
+        <details class="chant-intro">
+          <summary class="chant-intro__title pressable">
+            <Icon name="menuBook" size={24} />
+            <span class="t-title-medium">Lời giới thiệu của người soạn</span>
+            <Icon name="keyboardArrowDown" class="chant-intro__arrow" />
+          </summary>
+          {chant.intro.map((paragraph) => (
+            <p key={paragraph} class="chant-intro__paragraph">
+              {paragraph}
+            </p>
+          ))}
+        </details>
+      )}
       <hr class="chant-header__divider" />
     </div>
   );
@@ -764,14 +798,15 @@ function startLine(reading: ReadAlongText, follow: FollowState, visible: LineRan
   return visible != null && (line < visible.first || line > visible.last) ? visible.first : line;
 }
 
-/** Thông tin người tụng điền vào các chỗ trống của lời kinh, tính tuổi theo năm [currentYear]. */
-function toChantFill(profile: PrayerProfile, currentYear: number): ChantFill {
+/** Thông tin người tụng điền vào các chỗ trống của lời kinh; [date] là hôm nay, để tính tuổi và ghi ngày cúng. */
+function toChantFill(profile: PrayerProfile, date: LocalDate): ChantFill {
   return {
     name: profile.name,
     birthYear: profile.birthYear,
     address: profile.address,
     dharmaName: profile.dharmaName,
     master: profile.master,
-    currentYear,
+    currentYear: date.year,
+    date: lunarDateLabel(date),
   };
 }

@@ -66,9 +66,10 @@ export function shareTrack(track: Track): void {
   openShare({ name: 'track', id: track.id }, `s/nghe/${track.id}.html`, track.title, `Cùng nghe ${track.title}${by} trên Nghe Kinh`);
 }
 
-/** Gửi một bài tụng theo lời. */
+/** Gửi một bài tụng theo lời; văn cúng thì chỉ ghi tên bài, như văn khấn. */
 export function shareChant(chant: Chant): void {
-  openShare({ name: 'chant', id: chant.id }, `s/tung-kinh/${chant.id}.html`, chant.title, `Cùng tụng ${chant.title} trên Nghe Kinh`);
+  const invitation = chant.offering ? chant.title : `Cùng tụng ${chant.title}`;
+  openShare({ name: 'chant', id: chant.id }, `s/tung-kinh/${chant.id}.html`, chant.title, `${invitation} trên Nghe Kinh`);
 }
 
 /** Gửi một bài văn khấn. */

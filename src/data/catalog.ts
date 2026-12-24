@@ -12,6 +12,7 @@ import {
   type Track,
   type YouTubePlaylist,
 } from './model';
+import vanCung from './vanCung.json';
 
 /** Danh mục kèm bảng tra theo mã, dựng một lần sau khi đọc. */
 export interface CatalogIndex {
@@ -31,7 +32,7 @@ export interface CatalogIndex {
   youtubePlaylist(id: string): { readonly ownerName: string; readonly playlist: YouTubePlaylist } | null;
   /** Tiểu sử theo mã, kèm chuyên đề chứa nó và thứ tự trong chuyên đề (0, 1, 2…). */
   biography(id: string): { readonly spotlight: Spotlight; readonly person: Biography; readonly index: number } | null;
-  /** Bài tụng thành bài riêng: lời gắn với audio thì thuộc về bài audio đó. */
+  /** Bài tụng thành bài riêng (kinh, văn cúng): lời gắn với audio thì thuộc về bài audio đó. */
   readonly standaloneChants: readonly Chant[];
 }
 
@@ -126,6 +127,15 @@ export const catalogError = signal<string | null>(null);
 export const catalog = computed(() => catalogIndex.value?.catalog ?? null);
 
 /**
+ * Thêm các bài văn cúng (vanCung.json, chỉ có ở bản web) vào danh mục [raw]. Danh mục chép từ bản Android nên không ghi
+ * thẳng vào đó được: lần `npm run sync-android` sau là mất.
+ */
+function withOfferings(raw: Record<string, unknown>): Record<string, unknown> {
+  const joined = (key: 'sources' | 'chants') => [...(Array.isArray(raw[key]) ? raw[key] : []), ...vanCung[key]];
+  return { ...raw, sources: joined('sources'), chants: joined('chants') };
+}
+
+/**
  * Đọc danh mục đi kèm trang (public/data/catalog.json). Bản web cập nhật danh mục cùng lúc với trang, nên không cần
  * tải danh mục riêng như CATALOG_URL bên Android; service worker giữ bản đã tải để mở được khi không có mạng.
  */
@@ -133,7 +143,7 @@ export async function loadCatalog(): Promise<void> {
   try {
     const response = await fetch('./data/catalog.json', { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    catalogIndex.value = indexCatalog(normalizeCatalog(await response.json()));
+    catalogIndex.value = indexCatalog(normalizeCatalog(withOfferings(await response.json())));
     catalogError.value = null;
   } catch (error) {
     console.error('Không đọc được danh mục', error);
