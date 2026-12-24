@@ -522,9 +522,9 @@ huống đều đạt.
 ngang), 900, 1440 px, cỡ chữ nhỏ nhất, vừa, to nhất, giao diện sáng và tối: luôn giữa màn hình, không tràn; máy nhỏ mà chữ to
 nhất thì phần chữ cuộn, hai nút vẫn hiện sẵn ở đáy hộp. Phím Tab đi từ "Tải lại" sang "Để sau", Esc đóng; axe không có lỗi mới.
 
-- [x] iPhone: có bản build mới thì hộp có hiện (người dùng thử, 24/12/2026).
-- [ ] iPhone: bấm "Tải lại" có ra bản mới không (so giờ ở cuối tab Cài đặt). Xiaomi (mở từ biểu tượng, từ trình duyệt): hộp có
-  hiện không, bấm "Tải lại" có ra bản mới không.
+- [x] iPhone: có bản build mới thì hộp có hiện, bấm "Tải lại" ra đúng bản mới, cuối tab Cài đặt ghi giờ build mới (người dùng
+  thử, 24/12/2026).
+- [ ] Xiaomi (mở từ biểu tượng, từ trình duyệt): hộp có hiện không, bấm "Tải lại" có ra bản mới không.
 
 Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của
 máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho.
