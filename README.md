@@ -468,8 +468,8 @@ Còn lại:
 
 ## Còn lại: đợt B, C
 
-- **Đợt B (nhanh hơn, ít tốn dữ liệu):** lần đầu mở trang, máy tải trước khoảng 1,2 MB; có thể giảm còn khoảng 0,5 MB.
-  - Bỏ hai biểu tượng 512 px khỏi danh sách tải trước.
+- **Đợt B (nhanh hơn, ít tốn dữ liệu):** lần đầu mở trang, máy tải trước khoảng 860 KB; có thể giảm còn khoảng 0,5 MB.
+  - Xong 24/12: biểu tượng trong manifest không còn trong danh sách tải trước (bớt 218 KB).
   - Bài Lương Hoàng Sám (507 KB chữ) chỉ tải khi mở.
   - Ảnh bìa Trang chủ 300 KB đổi sang bản nhỏ cho điện thoại, khoảng 80 KB.
   - Tách code các phần ít dùng: video, Cài đặt, chuyên đề, tiểu sử, bảng gửi.
@@ -919,25 +919,37 @@ mép ảnh là nền tối. Đo lại ở 15 khổ trên, cả năm cỡ chữ: 
 
 ## Biểu tượng lá bồ đề xanh
 
-Người dùng nhờ (21/12): đổi biểu tượng sang ảnh lá bồ đề xanh trong vòng tròn vàng, nền xanh rêu (ảnh gốc
-`design/icon-source.png`, 440 × 395 px). Bản Android, iOS tạm giữ biểu tượng lá vàng cũ (người dùng dặn chỉ đổi bản
-web).
+Người dùng nhờ (24/12): đổi biểu tượng sang ảnh lá bồ đề xanh gân vàng trong vòng tròn vàng, nền trắng (ảnh gốc
+`design/icon-source.webp`, 1254 × 1254 px, ngoài vòng vàng là nền trong). Trước đó, từ 21/12, là ảnh lá bồ đề trên nền
+xanh rêu (còn trong lịch sử git). Bản Android, iOS giữ biểu tượng lá vàng cũ.
 
-- `npm run icons` (`scripts/make-icons.mjs`) làm lại cả sáu tệp trong `public/icons`. `icon-192`, `icon-512`,
-  `apple-touch-icon` (180 px), `favicon-48`: ảnh vuông lớn nhất quanh vòng tròn, tràn nền (iPhone tự bo góc).
-  `maskable-192`, `maskable-512`: vòng tròn nằm gọn trong vùng chắc chắn còn thấy khi Android cắt tròn hay bo góc
-  (đường kính 80%); phần ảnh gốc thiếu ở trên, dưới, trái được nối bằng mép ảnh kéo dài rồi làm mờ.
-- PNG 256 màu có trộn điểm: bốn biểu tượng trong manifest (tải sẵn lần đầu mở trang) còn khoảng 236 KB, trước là 415 KB.
-- Ảnh gốc nhỏ (vòng tròn rộng chừng 350 px) nên bản 512 px là phóng to khoảng 1,3 lần, hơi mềm. Có ảnh gốc to hơn (từ
-  1024 px) thì thay `design/icon-source.png`, đo lại `RING` rồi chạy `npm run icons`.
-- `npm run sync-android` không chép biểu tượng từ Android nữa, để khỏi đè mất biểu tượng này.
-- Máy đã thêm Nghe Kinh vào màn hình chính từ trước: Android tự đổi sang biểu tượng mới sau khi bác mở Nghe Kinh từ
-  biểu tượng, thường trong một, hai ngày (Chrome xem lại manifest mỗi ngày một lần khi mở, rồi đổi lúc trang đã đóng,
-  máy đang sạc và có Wi-Fi; [web.dev](https://web.dev/articles/manifest-updates)). iPhone không tự đổi: xoá biểu tượng
-  cũ rồi thêm lại. Chrome trên máy tính chưa đổi biểu tượng của trang đã cài.
+- `npm run icons` (`scripts/make-icons.mjs`) làm lại cả bảy tệp trong `public/icons`. `icon-192`, `icon-512`,
+  `favicon-48`: vòng vàng gần chạm mép, ngoài vòng để trong, nên nằm trên nền tối vẫn là hình tròn viền vàng.
+  `apple-touch-icon` (180 px): nền trắng kín ô, iPhone tự bo góc. `maskable-192`, `maskable-512`: nền trắng kín ô, vòng
+  vàng nằm gọn trong vùng chắc chắn còn thấy khi Android cắt tròn hay bo góc (đường kính 80%).
+- Vòng vàng trong ảnh gốc hơi bầu ngang (rộng 1190, cao 1153 px): giữ như ảnh.
+- Địa chỉ biểu tượng trong manifest và `index.html` có dấu `?v=…`, tính từ nội dung các tệp (`npm run icons` ghi vào
+  `design/icon-version.json`). Từ Chrome 144, máy đã thêm Nghe Kinh vào màn hình chính chỉ xét biểu tượng khi địa chỉ
+  trong manifest đổi ([Chrome](https://developer.chrome.com/blog/improvements-to-web-app-updates)). Lần đổi 21/12 giữ
+  nguyên địa chỉ, nên những máy đó có thể chưa hề nhận biểu tượng nền xanh rêu.
+- Bốn biểu tượng trong manifest chỉ dùng lúc thêm vào màn hình chính, khi đó trình duyệt tự tải, nên không còn lưu sẵn
+  (`includeManifestIcons: false`). Chỉ lưu sẵn `favicon-48` và `icon-192` (thông báo nhắc tụng). Lần đầu mở trang tải
+  khoảng 860 KB, trước là 1.080 KB.
+- `npm run sync-android` không chép biểu tượng từ Android, để khỏi đè mất biểu tượng này.
+- Máy đã thêm Nghe Kinh vào màn hình chính từ trước (không đổi thì biểu tượng cũ vẫn dùng như thường):
+  - Android: bác mở Nghe Kinh từ biểu tượng, Chrome hỏi có nhận biểu tượng mới không ("Review … icon updates"), bấm "OK"
+    (nút kia là gỡ Nghe Kinh). Chrome đổi khi trang đã đóng, máy đang sạc và có Wi-Fi, thường trong một, hai ngày
+    ([web.dev](https://web.dev/articles/manifest-updates)).
+  - iPhone không tự đổi: xoá biểu tượng cũ rồi thêm lại bằng Safari. Những gì đã lưu trong biểu tượng cũ có thể mất theo,
+    nên trước khi xoá thì Cài đặt → "Gửi bản sao cho chính bác" → "Lưu ra tệp", thêm lại xong thì "Lấy lại từ tệp" và bật
+    lại nhắc tụng.
+  - Chrome trên máy tính: nút ba chấm trong cửa sổ Nghe Kinh có mục xem lại bản cập nhật ("Review app update").
+- Đã thử bằng Chrome 159 trên máy tính với bản build: máy đang giữ bản cũ mở trang là tự ra bản mới và biểu tượng mới;
+  manifest không lỗi, bốn biểu tượng tải được, Chrome báo đủ điều kiện thêm vào màn hình chính; mất mạng thì trang, biểu
+  tượng trên thẻ trình duyệt và trong thông báo vẫn có.
 
 - [ ] Điện thoại thật: thêm vào màn hình chính trên Android và iPhone, xem biểu tượng mới; máy Android đã thêm từ trước
-  thì xem một, hai ngày sau có tự đổi không.
+  thì xem Chrome có hỏi nhận biểu tượng mới không.
 
 ## Chặn phóng to
 

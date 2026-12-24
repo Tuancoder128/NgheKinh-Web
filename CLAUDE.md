@@ -180,9 +180,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `meta-viewport` là chủ ý. Chữ to hơn thì dùng `--text-scale`; ở màn đọc chụm hai ngón vẫn đổi cỡ chữ
   (`usePinchToResize`, nghe sự kiện chạm).
 - Biểu tượng trên màn hình chính (`public/icons`) là của riêng bản web, khác bản Android: lá bồ đề xanh trong vòng tròn
-  vàng, làm từ `design/icon-source.png` bằng `npm run icons` (`scripts/make-icons.mjs`). Đừng sửa tay các tệp PNG; đổi
-  ảnh gốc thì đo lại tâm, bán kính vòng tròn (`RING`). Bản maskable giữ vòng tròn trong vùng an toàn (đường kính 80%).
-  `npm run sync-android` không chép biểu tượng nữa.
+  vàng, nền trắng, làm từ `design/icon-source.webp` bằng `npm run icons` (`scripts/make-icons.mjs`). Đừng sửa tay các tệp
+  PNG; đổi ảnh gốc thì đo lại tâm, bán kính vòng tròn (`RING`). Bản maskable giữ vòng tròn trong vùng an toàn (đường kính
+  80%). `npm run sync-android` không chép biểu tượng nữa. Lệnh đó cũng ghi `design/icon-version.json`; `vite.config.ts`
+  gắn dấu này vào địa chỉ biểu tượng (`iconUrl`, `?v=…`). Đừng bỏ: Chrome từ bản 144 coi biểu tượng cùng địa chỉ là chưa
+  đổi, máy đã thêm vào màn hình chính sẽ giữ mãi biểu tượng cũ.
 - Lưu của người dùng (bài đã lưu, nghe gần đây, chỗ nghe dở, chỗ tụng dở, lịch công phu, hồi hướng, người tụng, cài
   đặt) ở `localStorage` (`src/data/userData.ts`). Sao lưu ra tệp lấy mọi khoá `nk.*` trừ những khoá của riêng máy (xem
   `SKIPPED` trong `src/data/backup.ts`, như `lastQueue`, `backupHint`): thêm khoá mới là bộ nhớ đệm hay của riêng máy
@@ -200,7 +202,7 @@ npm run dev            # http://localhost:5173 (mở được cả từ điện 
 npm run build          # tsc + vite build ra dist/
 npm run preview        # xem bản build, có service worker
 npm run sync-android   # chép danh mục, lời kinh, ảnh, icon vector từ ../NgheKinh (hoặc: npm run sync-android -- <đường dẫn>)
-npm run icons          # làm lại biểu tượng trên màn hình chính (public/icons) từ design/icon-source.png
+npm run icons          # làm lại biểu tượng trên màn hình chính (public/icons) từ design/icon-source.webp
 
 # Máy chủ nhắc tụng (push-server/); lệnh wrangler luôn chạy qua push-server/wrangler.mjs để không ghi gì ra ngoài dự án
 npm --prefix push-server run setup      # cài lần đầu, người dùng tự chạy (đăng nhập Cloudflare); chạy lại được
