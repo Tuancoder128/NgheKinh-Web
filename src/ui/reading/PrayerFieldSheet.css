@@ -190,6 +190,7 @@
   min-height: 1.75rem;
   font-family: var(--sans);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /* Ô chữ để gõ (OutlinedTextField). */
@@ -233,8 +234,8 @@
   align-self: stretch;
 }
 
-/* iPhone: máy đang đọc câu hỏi, chưa mở micro (cái loa, không nhấp nháy). */
-.field-listening__mic--asking {
+/* iPhone: đang mở micro, chưa nghe được (vòng xoay, không nhấp nháy). */
+.field-listening__mic--opening {
   background: var(--secondary-container);
   color: var(--on-secondary-container);
   animation: none;
@@ -301,10 +302,14 @@
   color: var(--primary);
 }
 
-/* Mở trang với ?chandoan=giong: nhật ký nghe giọng nói. */
+/* Nhật ký nghe giọng nói, chỉ hiện khi đang chẩn đoán (speechDebug). */
+.speech-log__copy {
+  margin-top: 16px;
+}
+
 .speech-log {
   max-height: 40vh;
-  margin: 16px 0 0;
+  margin: 8px 0 0;
   padding: 8px;
   overflow: auto;
   border: 1px solid var(--outline-variant);

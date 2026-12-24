@@ -45,6 +45,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallCard } from '../components/InstallCard';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
+import { toggleSpeechDebug } from '../speech';
 import { PushReminder } from './PushReminder';
 import './Settings.css';
 
@@ -116,7 +117,7 @@ export function SettingsScreen() {
             </p>
           )}
         </SettingsCard>
-        <p class="t-body-medium settings__muted settings__version">
+        <p class="t-body-medium settings__muted settings__version" onClick={tapVersion}>
           Phiên bản web {__APP_VERSION__}
           {buildLabel() && ` · bản ngày ${buildLabel()}`}
         </p>
@@ -126,6 +127,22 @@ export function SettingsScreen() {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
+
+const LOG_TAPS = 5;
+const LOG_TAPS_WITHIN_MS = 3_000;
+let versionTaps: number[] = [];
+
+/**
+ * Chạm năm lần liền vào dòng phiên bản: bật (hay tắt) nhật ký nghe giọng nói ở bảng người tụng, người khấn, để tìm lỗi
+ * khi micro không nghe. Mở từ biểu tượng trên màn hình chính thì không có thanh địa chỉ để thêm ?chandoan=giong.
+ */
+function tapVersion(): void {
+  const now = Date.now();
+  versionTaps = [...versionTaps.filter((at) => now - at < LOG_TAPS_WITHIN_MS), now];
+  if (versionTaps.length < LOG_TAPS) return;
+  versionTaps = [];
+  showText(toggleSpeechDebug() ? 'Đã bật nhật ký nghe giọng nói, xem ở cuối bảng nói.' : 'Đã tắt nhật ký nghe giọng nói.');
+}
 
 /**
  * Lúc build bản trang đang chạy, như "17/12/2026 19:36" (giờ của máy): nhìn là biết điện thoại đã nhận bản mới đưa lên

@@ -1,7 +1,8 @@
 /**
  * Năm sinh từ lời nói (chữ máy nghe được) hay chữ gõ, như "1955", "sinh năm 1955", "55", "năm lăm", "sinh năm năm lăm",
- * "một nghìn chín trăm năm mươi lăm", "một nghìn chín trăm năm lăm" (BirthYear.kt bên Android). Năm hai chữ số là năm
- * 19xx, trừ khi như vậy thì quá già (thì là 20xx). null khi không ra một năm sinh hợp lý, từ 1900 tới [currentYear].
+ * "một nghìn chín trăm năm mươi lăm", "một nghìn chín trăm năm lăm" (BirthYear.kt bên Android), "một chín năm mươi" (chỉ
+ * có ở bản web). Năm hai chữ số là năm 19xx, trừ khi như vậy thì quá già (thì là 20xx). null khi không ra một năm sinh
+ * hợp lý, từ 1900 tới [currentYear].
  */
 export function parseBirthYear(spoken: string, currentYear: number): number | null {
   // Máy nghe thường viết sẵn thành số.
@@ -29,7 +30,7 @@ export function parseBirthYear(spoken: string, currentYear: number): number | nu
   // "năm" đứng đầu có khi là "năm" của "sinh năm", không phải số 5: đọc cả câu không ra năm thì bỏ chữ đó đi.
   const candidates = run.length > 1 && run[0] === 'năm' ? [run, run.slice(1)] : [run];
   for (const candidate of candidates) {
-    const number = vietnameseNumber(candidate);
+    const number = vietnameseNumber(candidate) ?? yearInHalves(candidate);
     if (number == null) continue;
     if (number >= MIN_YEAR && number <= currentYear) return number;
     if (number >= 10 && number <= 99) {
@@ -44,10 +45,21 @@ function inRange(year: number, currentYear: number): number | null {
   return year >= MIN_YEAR && year <= currentYear ? year : null;
 }
 
-/** "55" là 1955; "05" là 2005 vì 1905 thì quá già. */
+/** "55" là 1955; "05" là 2005 vì 1905 thì quá già. "19", "20" là mới nói nửa đầu của năm (một chín…, hai không…). */
 function twoDigitYear(twoDigits: number, currentYear: number): number | null {
+  if (twoDigits === 19 || twoDigits === 20) return null;
   const year = currentYear - (1900 + twoDigits) > MAX_AGE ? 2000 + twoDigits : 1900 + twoDigits;
   return year <= currentYear ? year : null;
+}
+
+/** Năm đọc thành hai nửa: "một chín năm mươi", "mười chín bốn mươi hai" là 19 rồi 50, 42; "hai không mười lăm" là 2015. */
+function yearInHalves(words: readonly string[]): number | null {
+  const century = CENTURY_WORDS.get(words.slice(0, 2).join(' '));
+  const rest = words.slice(2);
+  // Mới nói "một chín năm" thì chưa đủ hai số cuối.
+  if (century === undefined || (rest.length < 2 && rest[0] !== 'mười')) return null;
+  const lastTwo = vietnameseNumber(rest);
+  return lastTwo != null && lastTwo <= 99 ? century + lastTwo : null;
 }
 
 /**
@@ -116,6 +128,11 @@ const DIGIT_WORDS: ReadonlyMap<string, number> = new Map([
   ['bẩy', 7],
   ['tám', 8],
   ['chín', 9],
+]);
+const CENTURY_WORDS: ReadonlyMap<string, number> = new Map([
+  ['một chín', 1900],
+  ['mười chín', 1900],
+  ['hai không', 2000],
 ]);
 const PLACE_WORDS = new Set(['nghìn', 'ngàn', 'trăm', 'mươi', 'mười', 'linh', 'lẻ']);
 const NUMBER_WORDS = new Set([...DIGIT_WORDS.keys(), ...PLACE_WORDS]);

@@ -6,14 +6,36 @@ import { isNotFound, SearchIndex, type SearchLink, type TrackGroup } from '../..
 import { ChantCard, PrayerCard } from '../components/Cards';
 import { EmptyState, ListItemCard, SectionHeader, TrackRow } from '../components/Rows';
 import { Sheet, SheetHeader } from '../components/Sheet';
+import { Spinner } from '../components/Spinner';
 import { useOverlay } from '../hooks';
 import { BodhiLeaf, Icon } from '../Icon';
-import { listen, speechSupported } from '../speech';
+import { listen, speechSupported, type SpeechRequest } from '../speech';
 import './Search.css';
 
 const VOICE_SHEET = 'voice-search';
 
-type VoiceState = { readonly kind: 'listening'; readonly text: string } | { readonly kind: 'error'; readonly message: string };
+/** Lời báo khi không nghe được tên bài. iPhone: nghe xong thì tắt micro ngay, vì bác thường mở bài nghe liền sau đó. */
+const SEARCH_BY_VOICE: SpeechRequest = {
+  say: 'nói tên bài',
+  instead: 'gõ chữ để tìm',
+  feature: 'Tìm bằng giọng nói',
+  keyboard: 'đóng bảng này, chạm vào ô tìm rồi nói bằng hình micro trên bàn phím',
+  keepMic: false,
+  pauseMs: 1_200,
+};
+
+interface Listening {
+  readonly kind: 'listening';
+  readonly text: string;
+  /** iPhone: micro đang mở, bác chờ một chút hãy nói. */
+  readonly opening: boolean;
+  /** iPhone: micro mở một lúc rồi mà chưa nghe thấy gì. */
+  readonly quiet: boolean;
+}
+
+type VoiceState = Listening | { readonly kind: 'error'; readonly message: string };
+
+const LISTENING: Listening = { kind: 'listening', text: '', opening: false, quiet: false };
 
 /**
  * Tìm bài kinh nghe, bài tụng, văn khấn, video và chuyên đề (SearchScreen.kt bên Android); gõ không dấu cũng được, hay
@@ -28,7 +50,7 @@ export function SearchScreen() {
   const input = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const voiceSheet = useOverlay(VOICE_SHEET);
-  const [voice, setVoice] = useState<VoiceState>({ kind: 'listening', text: '' });
+  const [voice, setVoice] = useState<VoiceState>(LISTENING);
   const stopVoice = useRef<(() => void) | null>(null);
 
   // Đổi từ khoá thì xem kết quả từ đầu.
@@ -74,19 +96,27 @@ export function SearchScreen() {
   const startVoice = () => {
     hideKeyboard();
     stopVoice.current?.();
-    setVoice({ kind: 'listening', text: '' });
-    stopVoice.current = listen({
-      onPartial: (text) => setVoice({ kind: 'listening', text }),
-      onFinal: (text) => {
-        stopVoice.current = null;
-        setQuery(text.trim().replace(/[.,!?;:]+$/u, ''));
-        voiceSheet.hide();
+    const update = (change: Partial<Listening>) =>
+      setVoice((old) => ({ ...(old.kind === 'listening' ? old : LISTENING), ...change }));
+    setVoice(LISTENING);
+    stopVoice.current = listen(
+      {
+        onOpening: () => update({ opening: true }),
+        onListening: () => update({ opening: false }),
+        onQuiet: () => update({ quiet: true }),
+        onPartial: (text) => update({ text, quiet: false }),
+        onFinal: (text) => {
+          stopVoice.current = null;
+          setQuery(text.trim().replace(/[.,!?;:]+$/u, ''));
+          voiceSheet.hide();
+        },
+        onError: (message) => {
+          stopVoice.current = null;
+          setVoice({ kind: 'error', message });
+        },
       },
-      onError: (message) => {
-        stopVoice.current = null;
-        setVoice({ kind: 'error', message });
-      },
-    });
+      SEARCH_BY_VOICE,
+    );
     if (!voiceSheet.open) voiceSheet.show();
   };
 
@@ -343,18 +373,26 @@ interface VoiceSheetProps {
 
 /** Bảng nghe giọng nói: micro nhấp nháy khi đang nghe, chữ nghe được hiện dần; không nghe được thì có nút "Nói lại". */
 function VoiceSheet({ open, state, onRetry, onClose }: VoiceSheetProps) {
-  const listening = state.kind === 'listening';
+  const opening = state.kind === 'listening' && state.opening;
+  const listening = state.kind === 'listening' && !opening;
   return (
     <Sheet open={open} onClose={onClose} label="Tìm bằng giọng nói">
       <SheetHeader title="Tìm bằng giọng nói" onClose={onClose} />
       <div class="voice-sheet" aria-live="polite">
         <span class={listening ? 'voice-sheet__mic voice-sheet__mic--listening' : 'voice-sheet__mic'}>
-          <Icon name="mic" size={48} />
+          {opening ? <Spinner size={48} stroke={4} color="currentColor" /> : <Icon name="mic" size={48} />}
         </span>
         {state.kind === 'listening' ? (
           <>
             <p class="t-title-large voice-sheet__prompt">Bác nói tên bài kinh hay tên thầy</p>
-            <p class="t-title-medium voice-sheet__heard">{state.text || 'Đang nghe…'}</p>
+            <p class="t-title-medium voice-sheet__heard">
+              {state.text || (opening ? 'Đang mở micro, bác chờ một chút…' : 'Đang nghe…')}
+            </p>
+            {state.quiet && (
+              <p class="t-body-large voice-sheet__heard">
+                Máy chưa nghe thấy gì. Bác nói to hơn chút, hay đưa điện thoại lại gần miệng nhé.
+              </p>
+            )}
           </>
         ) : (
           <>

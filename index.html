@@ -44,10 +44,6 @@
         font: 500 16px/1.5 system-ui, sans-serif; letter-spacing: 0.4px; opacity: 0;
         animation: splash-label 600ms ease 1.2s forwards;
       }
-      /* Trang tự chuyển sang bản mới (src/app/splash.ts): che lên lại, lời báo hiện ngay, chữ to hơn. */
-      #splash.updating .label {
-        max-width: 340px; padding: 0 24px; text-align: center; font-size: 18px; animation: none; opacity: 1;
-      }
       #splash.leaving { opacity: 0; pointer-events: none; }
       #splash.leaving .content { opacity: 0; }
       @keyframes splash-breathe { from { opacity: 0.75; transform: scale(0.97); } to { opacity: 1; transform: scale(1.03); } }
@@ -89,7 +85,7 @@
         };
         function help(kind) {
           var splash = document.getElementById('splash');
-          if (!splash || shown || splash.classList.contains('updating')) return;
+          if (!splash || shown) return;
           shown = true;
           var box = document.createElement('div');
           box.className = 'help';

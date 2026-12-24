@@ -146,7 +146,7 @@ function restoreFocus(element: HTMLElement | undefined): void {
 export const scrollOffsets = new Map<number, number>();
 
 /**
- * Trang sắp tự mở lại bằng bản mới (update.ts): nhớ chỗ đang xem ở từng màn, để mở lại vẫn ở đúng chỗ. Bài đang tụng thì
+ * Trang sắp mở lại bằng bản mới (update.ts): nhớ chỗ đang xem ở từng màn, để mở lại vẫn ở đúng chỗ. Bài đang tụng thì
  * tụng tiếp ngay chỗ dở, không hỏi.
  */
 export function keepPlaces(): void {

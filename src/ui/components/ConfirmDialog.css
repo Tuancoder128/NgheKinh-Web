@@ -42,6 +42,24 @@
   transform: none;
 }
 
+/* Hộp báo to (UpdateDialog.tsx): rộng hơn, chữ giữa, nền phía sau tối hơn cho nổi. */
+.dialog-layer--large {
+  padding: 16px;
+}
+
+.dialog-layer--large .dialog-scrim {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dialog-layer--large .dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  max-height: 100%;
+  padding: 32px 24px 20px;
+  text-align: center;
+}
+
 .dialog__title {
   margin: 0 0 16px;
 }

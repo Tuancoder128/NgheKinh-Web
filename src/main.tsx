@@ -32,7 +32,7 @@ startInstallHelp();
 // Bấm đường dẫn trong Zalo, Facebook…: tự mở bằng Chrome (Android), Safari (iPhone). Gọi trước khi đường dẫn bản sao
 // (#/lay-lai/…) bị lấy ra khỏi địa chỉ, để bản sao đi theo sang trình duyệt.
 startAutoOpenInBrowser();
-// Có bản mới thì trang tự chuyển sang bản mới (chỉ ở bản đã build). Hỏi ngay từ đầu, trong lúc trang còn đang dựng.
+// Có bản mới thì báo cho bác bấm "Tải lại" (chỉ ở bản đã build). Hỏi ngay từ đầu, trong lúc trang còn đang dựng.
 const hasServiceWorker = import.meta.env.PROD && 'serviceWorker' in navigator;
 if (hasServiceWorker) startUpdateWatch();
 // Mở trang trơn (biểu tượng trên màn hình chính, địa chỉ trang), không phải đường dẫn tới một bài hay đường dẫn bản sao.

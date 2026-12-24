@@ -139,20 +139,23 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   ký. Tín hiệu gửi đi không được có dòng `Topic`: Apple từ chối, iPhone không nhận được gì, còn Google vẫn nhận. Sửa cách gửi
   thì phải thử với iPhone thật. Máy chủ dùng chung `src/domain/specialDays.ts` với trang: sửa cách tính ngày rằm, ngày vía thì phải đưa cả máy chủ
   lên lại.
-- Bản mới: trang tự chuyển sang bản mới lúc mở và lúc quay lại, bác không phải bấm gì (người dùng bảo, 24/12/2026; README,
-  mục "Tự chuyển sang bản mới"). `src/app/update.ts` hỏi máy chủ bằng `index.html?moi` (thẻ `nghe-kinh-build`), có bản mới
-  thì che màn chờ, tải, rồi `location.reload()`. Đừng bao giờ ngắt ngang lúc bác đang nghe, đang tụng, đang làm dở: phần mới
-  có việc dở mà mở lại trang là mất (ghi âm, tải tệp, biểu mẫu đang gõ…) thì thêm vào `interrupts()`. Đừng hỏi bằng
-  `registration.update()`: lúc trình duyệt vừa khởi động nó chậm chừng 2 giây. Thử: `npm run preview`, mở trang hai lần,
-  build lại, mở lại trang là phải tự ra bản mới.
-- Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn): `src/ui/speech.ts`. Safari trên iPhone (iOS 27) chỉ nghe
-  được lượt đầu, các lượt sau "điếc" (WebKit bug 321436, xem README): trước mỗi lượt đọc câu hỏi bằng `speechSynthesis`
-  (`SpeechWording.prompt`), đọc xong 0,4 giây mới mở micro, và không cắt ngang lượt nghe (`abort`, `stop`, hay mở lượt
-  mới khi lượt cũ còn mở): cắt một lần là mọi lượt sau "điếc" tới khi tắt hẳn Safari. Lượt đã ra chữ để tự tắt (quá 5
-  giây mới cắt); lượt chưa ra chữ thì để mở, lần nghe sau nghe tiếp bằng chính nó. Đừng bỏ những việc đó; lúc nghe đừng
-  để `navigator.audioSession.type` khác `'auto'` (tiếng
-  chuông đặt `'playback'`, `prepareAudio()` trả lại). Chẩn đoán: mở trang với `?chandoan=giong` thì bảng nói hiện nhật
-  ký nghe.
+- Bản mới: mỗi lần có bản build mới thì hiện hộp báo to giữa màn hình, bác bấm "Tải lại" (người dùng bảo, tối 24/12/2026,
+  thay cách tự chuyển làm buổi chiều; README, mục "Báo có bản mới"). `src/app/update.ts` hỏi máy chủ bằng `index.html?moi`
+  (thẻ `nghe-kinh-build`), tải sẵn về máy, mở hộp `UpdateDialog.tsx`. Đừng bao giờ hiện hộp lúc bác đang nghe, đang tụng, đang
+  làm dở: phần mới có việc dở mà mở lại trang là mất (ghi âm, tải tệp, biểu mẫu đang gõ…) thì thêm vào `busy()`, và mọi thứ
+  `busy()`, `due()` đọc phải là signal, không thì hộp không hiện lại. Đừng hỏi bằng `registration.update()`: lúc trình duyệt
+  vừa khởi động nó chậm chừng 2 giây. Thử: `npm run preview`, mở trang hai lần, build lại, mở lại trang là phải hiện hộp;
+  chỉ xem hộp thì mở `?chandoan=banmoi`.
+- Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn): `src/ui/speech.ts` (Chrome: mỗi điều một lượt nghe) và
+  `src/ui/speechIphone.ts`. iOS 27 có lỗi (WebKit bug 326069, xem README, mục "đợt 4"): lượt nghe tắt mà trang không còn gì
+  giữ âm thanh thì các lượt sau "điếc", mở mà chỉ thu được im lặng. Vì vậy trên iPhone đừng bỏ: một lượt micro dùng chung cho
+  mọi điều (không mở lượt mới cho từng điều); phát lặp đoạn im lặng từ lúc bấm micro tới sau khi micro tắt (`holdAudio()`,
+  không đóng `AudioContext` đó); lượt "điếc" thì để mở hơn 20 giây rồi mới tắt, chờ 5 giây, mở lại; nút "Nói bằng micro của
+  bàn phím". Đừng đọc câu hỏi bằng `speechSynthesis` (làm lượt đang mở tắt theo). Phần mới có phát tiếng ngoài trình phát
+  chung thì gọi `closeMicrophone()` trước, như `unlockBell()`: micro còn mở thì iPhone phát tiếng rất nhỏ; lúc nghe thì
+  `navigator.audioSession.type` phải là `'auto'` (`prepareAudio()`). Chẩn đoán: mở trang với `?chandoan=giong`, hay chạm năm
+  lần liền vào dòng "Phiên bản web" cuối tab Cài đặt (mở từ biểu tượng không có thanh địa chỉ), thì bảng nói hiện nhật ký
+  nghe, có nút "Chép nhật ký".
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được

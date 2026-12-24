@@ -1,6 +1,8 @@
 // Tiếng chuông khi chữ tự chạy theo nhịp (ChantSounds.kt, ChantSoundSynthesis.kt bên Android): tự tạo bằng tính toán,
 // không dùng file ghi âm, nên không vướng bản quyền. Phát bằng Web Audio để mỗi lần thỉnh là kêu ngay, không trễ nhịp.
 
+import { closeMicrophone, setAudioType } from '../ui/speech';
+
 const SAMPLE_RATE = 44_100;
 
 /** Độ dài tiếng chuông (giây). */
@@ -127,16 +129,13 @@ export function prepareBell(): void {
 
 /**
  * Mở tiếng cho trang: trình duyệt chỉ cho phát tiếng sau khi người dùng bấm, nên gọi ngay trong lúc bấm "Tự chạy",
- * "Câu tiếp". Trên iPhone, xin phát như nghe nhạc để chuông vẫn kêu khi máy đang gạt im lặng.
+ * "Câu tiếp". Trên iPhone, xin phát như nghe nhạc để chuông vẫn kêu khi máy đang gạt im lặng; micro còn mở (bác vừa nói
+ * họ tên, nơi ở) thì tắt trước, kẻo chuông kêu rất nhỏ.
  */
 export function unlockBell(): void {
   window.clearTimeout(suspendTimer);
-  try {
-    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (session && session.type !== 'playback') session.type = 'playback';
-  } catch {
-    // Trình duyệt không cho đổi: chuông vẫn kêu khi máy không gạt im lặng.
-  }
+  closeMicrophone('tiếng chuông');
+  setAudioType('playback');
   if (!context) {
     const Context =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

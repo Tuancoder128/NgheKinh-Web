@@ -1,76 +1,53 @@
 import { effect, signal } from '@preact/signals';
-import { BACKUP_LINK_PREFIX } from '../data/backupLink';
-import { currentTrack, isBuffering, isPlaying } from '../player/engine';
+import { catalogIndex } from '../data/catalog';
+import { showText } from '../data/messages';
+import { isBuffering, isPlaying } from '../player/engine';
 import { chantingNow } from '../reading/practice';
-import { inAppBrowser } from './install';
-import { keepPlaces, overlays, screens } from './nav';
+import { keepPlaces, openOverlay, overlays, screens } from './nav';
 import { pushBusy } from './pushReminder';
-import { RESTORE_LINK_DIALOG } from './restoreLink';
 
-// Trang tự chuyển sang bản mới (chỉ có ở bản web). Trang mở bằng bản service worker lưu sẵn trong máy, nên sau mỗi lần đẩy
-// code lên GitHub Pages, lần mở đầu tiên vẫn là bản cũ. Bác không phải bấm gì: vừa mở trang, hay vừa quay lại trang đang
-// để mở, thì trang hỏi máy chủ; có bản mới thì màn chờ che trang trong lúc tải, xong là trang tự mở lại bằng bản mới, đúng
-// màn, đúng chỗ đang xem. Bác đang nghe, đang tụng, đang làm dở việc gì thì không ngắt ngang: bản mới tải ngầm về máy, lần
-// mở hay quay lại sau là dùng.
+// Báo bản mới (chỉ có ở bản web). Trang mở bằng bản service worker lưu sẵn trong máy, nên mỗi lần đẩy code lên GitHub
+// Pages, trang bác đang mở vẫn là bản cũ. Trang hỏi máy chủ lúc mở, lúc bác quay lại, và đều đặn trong lúc để mở. Có bản
+// mới thì tải sẵn về máy và hiện hộp báo to giữa màn hình (UpdateDialog.tsx); bác bấm "Tải lại" là trang mở lại bằng bản
+// mới, đúng màn, đúng chỗ đang xem. Bác đang nghe, đang tụng, xem video hay làm dở việc gì thì xong việc hộp mới hiện.
 
-/** Lúc mở trang, màn chờ nán lại cho hỏi xong, tới chừng này kể từ lúc mở; mạng chậm hơn thì cứ hiện trang. */
-const OPEN_WAIT_MS = 1_000;
-/** Hỏi không được (máy vừa mở khoá, mạng chưa nối lại kịp) thì chờ chừng này rồi hỏi lại một lần. */
-const ASK_AGAIN_MS = 1_500;
-/** Máy chủ trả lời muộn hơn chừng này thì để lần sau. */
-const ANSWER_MS = 4_000;
-/** Màn chờ che trang lâu nhất chừng này. Mạng yếu chưa tải xong thì bác cứ dùng bản cũ, bản mới tải tiếp ngầm. */
-const DOWNLOAD_MS = 8_000;
-/** Mỗi lần quay lại trang thì hỏi bản mới, cách lần hỏi trước ít nhất chừng này (mỗi lần hỏi tải vài KB). */
-const CHECK_EVERY_MS = 60_000;
-/** Quay lại trang chừng này rồi mới xét: thông báo vừa bấm đã mở bài, tệp vừa chọn đã đọc xong. */
-const RETURN_SETTLE_MS = 400;
-/** Rời trang lâu hơn chừng này thì việc đang dở coi như đã thôi (như reopenRecentChant trong actions.ts). */
-const REST_MS = 30 * 60 * 1000;
+export const UPDATE_DIALOG = 'update';
 
-/** Vừa mở trang, đang hỏi có bản mới không: màn chờ nán lại (App.tsx), kẻo trang cũ vừa hiện đã bị che. */
-export const askingForUpdate = signal(false);
+/** Bác quay lại trang thì hỏi bản mới, cách lần hỏi trước ít nhất chừng này (mỗi lần hỏi tải vài KB). */
+const CHECK_ON_RETURN_MS = 60_000;
+/** Trang để mở thì cứ chừng này hỏi một lần. */
+const CHECK_WHILE_OPEN_MS = 5 * 60_000;
+/** Hỏi hay tải không được (máy vừa mở khoá, mạng chưa nối lại kịp…) thì chờ chừng này rồi thử lại. */
+const TRY_AGAIN_MS = 1_500;
+/** Bác rảnh tay chừng này rồi hộp mới hiện, kẻo hiện đúng lúc bác đang chạm chỗ khác. */
+const SETTLE_MS = 800;
+/** Bác đã bấm "Để sau": rời trang lâu hơn chừng này rồi quay lại thì hiện lại. */
+const REMIND_AFTER_MS = 30 * 60_000;
+/** Bác bấm "Tải lại" mà chừng này chưa tải xong thì báo. */
+const DOWNLOAD_MS = 20_000;
 
-/** Đang tải bản mới: màn chờ che trang tới khi trang mở lại. */
-export const takingUpdate = signal(false);
+/** Hộp báo đang hỏi, đang chờ tải xong (bác đã bấm "Tải lại"), hay tải không được. */
+export const updateStep = signal<'ask' | 'loading' | 'failed'>('ask');
 
-/** Bác đã chạm vào trang (không kể màn chờ) từ lúc mở, hay từ lúc quay lại. */
-let touched = false;
-/** Trang vừa mở, hay bác vừa quay lại sau khi rời trang quá [REST_MS]. */
-let rested = true;
-/** Lúc bác rời trang thì chữ đang chạy: quay lại là chữ chạy tiếp (readingLifecycle.ts), rời bao lâu cũng vậy. */
-let leftChanting = false;
-/** Lúc bài đang nghe dừng gần đây nhất. */
-let stoppedAt = 0;
+/** Bản mới đã biết là có (giờ build); null khi trang đang chạy bản mới nhất. */
+const newBuild = signal<string | null>(null);
+/** Bản đã hiện hộp báo, bác chưa tải lại: thôi hiện cho tới khi có bản khác, hay bác quay lại sau [REMIND_AFTER_MS]. */
+const shownFor = signal<string | null>(null);
 
-/** Trang mở lại ngay lúc này có ngắt ngang việc bác đang làm không. */
-function interrupts(): boolean {
-  if (touched || pushBusy.peek() || isPlaying.peek() || isBuffering.peek()) return true;
-  if (chantingNow.peek() || leftChanting) return true;
-  // Màn video: mở lại là video phát từ đầu.
-  if (screens.peek().at(-1)?.route.name === 'videos') return true;
-  // Bản sao trong đường dẫn vừa mở, đang chờ bác trả lời: mở lại trang là mất.
-  if (overlays.peek().includes(RESTORE_LINK_DIALOG)) return true;
-  // Vừa bấm dừng: có thể bác nghe tiếp ngay (mở lại trang thì mất số lần lặp, giờ hẹn tắt).
-  if (currentTrack.peek() && Date.now() - stoppedAt < REST_MS) return true;
-  if (rested) return false;
-  // Rời trang một lúc rồi quay lại: bảng đang mở, chữ đang gõ, bài đang đọc dở thì để yên.
-  const typed = document.querySelector<HTMLInputElement>('.search-field__input')?.value;
-  const reading = document.querySelector('.screen:not([hidden]) :is(.reading-scroll, .reading-single)');
-  return overlays.peek().length > 0 || !!typed || (reading != null && reading.scrollTop > 0);
-}
+/** Mở trang với ?chandoan=banmoi thì hiện hộp báo dù không có bản mới, để xem thử trên điện thoại. */
+const PREVIEW = 'xem-thu';
+const previewing = () => new URLSearchParams(location.search).get('chandoan') === 'banmoi';
+
+const sleep = (ms: number) => new Promise<null>((resolve) => window.setTimeout(() => resolve(null), ms));
+
+// ---- Tìm và tải bản mới ----
 
 /** Cùng một tệp: bản lưu sẵn trong máy (service worker trả), và bản trên máy chủ (thêm "?…" thì đi thẳng ra mạng). */
 const SAVED_PAGE = './index.html';
 const SERVER_PAGE = './index.html?moi';
 
-/**
- * Bản mà trang vừa tự mở lại để dùng (nhớ trong phiên). Mỗi bản chỉ thử một lần: lỡ có trục trặc thì trang vẫn mở được
- * bằng bản cũ, không mở đi mở lại mãi.
- */
+/** Bản mà trang vừa mở lại để dùng (nhớ trong phiên): lỡ mở lại vẫn ra bản cũ thì không hỏi mãi về bản đó. */
 const TRIED_KEY = 'nk.updateTried';
-
-const sleep = (ms: number) => new Promise<null>((resolve) => window.setTimeout(() => resolve(null), ms));
 
 /** Bản (giờ build, xem vite.config.ts) của [page] khi mới hơn bản đang chạy mà chưa thử mở; không thì null. */
 async function newerBuildIn(page: string): Promise<string | null> {
@@ -87,21 +64,8 @@ async function askServer(): Promise<string | null> {
   try {
     return await newerBuildIn(SERVER_PAGE);
   } catch {
-    // Mất mạng thì hiện trang ngay, không bắt chờ.
-    askingForUpdate.value = false;
-    await sleep(ASK_AGAIN_MS);
+    await sleep(TRY_AGAIN_MS);
     return newerBuildIn(SERVER_PAGE).catch(() => null);
-  }
-}
-
-/** Trang này vừa tự mở lại xong, đang chạy đúng bản mới: khỏi hỏi thêm lần nữa. */
-function justUpdated(): boolean {
-  try {
-    if (sessionStorage.getItem(TRIED_KEY) !== __BUILD_ID__) return false;
-    sessionStorage.removeItem(TRIED_KEY);
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -120,76 +84,139 @@ async function download(): Promise<void> {
   });
 }
 
-let running = false;
+const DOWNLOAD_TRIES = 3;
+let fetching: Promise<string | null> | null = null;
 
-/** Có bản mới thì tự mở lại trang bằng bản đó. [ask]: hỏi cả máy chủ; không thì chỉ xét bản đã nằm sẵn trong máy. */
-async function takeUpdate(ask: boolean): Promise<void> {
-  if (running) return;
-  running = true;
-  try {
-    const onServer = ask ? askServer() : null;
-    let build = await savedUpdate();
-    if (!build) {
-      if (!(await Promise.race([onServer, sleep(ANSWER_MS)]))) return;
-      const downloaded = download().catch(() => {});
-      if (interrupts()) return;
-      takingUpdate.value = true;
-      await Promise.race([downloaded, sleep(DOWNLOAD_MS)]);
-      build = await savedUpdate();
+/**
+ * Tải bản mới về máy; trả về bản đã nằm sẵn trong máy, null khi chưa được. Trang vừa lên GitHub Pages thì có lúc các tệp
+ * chưa đều (trang mới mà sw.js còn cũ): chờ một chút rồi thử lại. Đang tải thì chờ chung lần tải đó.
+ */
+function fetchUpdate(): Promise<string | null> {
+  fetching ??= (async () => {
+    for (let i = 0; ; i++) {
+      const saved = await savedUpdate();
+      if ((saved && saved >= (newBuild.peek() ?? '')) || i >= DOWNLOAD_TRIES) return saved;
+      if (i > 0) await sleep(TRY_AGAIN_MS * i);
+      await download().catch(() => {});
     }
-    if (!build || interrupts()) return;
-    sessionStorage.setItem(TRIED_KEY, build);
-    keepPlaces();
-    location.reload();
-    // Trang còn chạy thêm một chút rồi mới đóng: màn chờ, nếu đang che, che tới lúc đó.
-    await sleep(DOWNLOAD_MS);
+  })().finally(() => (fetching = null));
+  return fetching;
+}
+
+/** Ghi nhận bản [build] khi mới hơn bản đã biết. */
+function found(build: string | null): void {
+  if (build && build > (newBuild.peek() ?? '')) newBuild.value = build;
+}
+
+let checking = false;
+let checkedAt = 0;
+
+/** Tìm bản mới: xem trong máy trước (trình duyệt có khi đã tự tải), rồi hỏi máy chủ. Có thì tải sẵn về máy. */
+async function check(): Promise<void> {
+  if (checking) return;
+  checking = true;
+  checkedAt = Date.now();
+  try {
+    found(await savedUpdate());
+    found(await askServer());
+    if (newBuild.peek()) void fetchUpdate();
   } finally {
-    takingUpdate.value = false;
-    running = false;
+    checking = false;
   }
 }
 
-/**
- * Tự chuyển sang bản mới lúc mở trang và mỗi lần quay lại trang. Gọi một lần, ở bản build (có service worker), trước
- * startRestoreLink (đường dẫn bản sao còn nguyên trong địa chỉ).
- */
+// ---- Hộp báo ----
+
+/** Đếm những lúc cần xét lại mà không có signal nào đổi: chạm vào ô chữ, rời ô chữ, quay lại trang. */
+const nudges = signal(0);
+
+/** Bác đang bận: hộp báo bật lên lúc này là ngắt ngang, hay mở lại trang là mất việc đang làm dở. */
+function busy(): boolean {
+  void nudges.value;
+  if (!catalogIndex.value || document.visibilityState === 'hidden') return true;
+  // Đang nghe, đang tụng, đang bật nhắc tụng; bảng, hộp hỏi hay màn đang phát đang mở.
+  if (isPlaying.value || isBuffering.value || chantingNow.value || pushBusy.value) return true;
+  if (overlays.value.length > 0) return true;
+  // Màn đọc thì để bác đọc cho xong; màn video mở lại là video phát từ đầu.
+  const screen = screens.value.at(-1)?.route.name;
+  if (screen === 'chant' || screen === 'prayer' || screen === 'videos') return true;
+  return document.activeElement?.matches('input, textarea') ?? false;
+}
+
+const due = () => newBuild.value != null && newBuild.value !== shownFor.value && !busy();
+
+/** Bác bấm "Tải lại": chờ tải xong rồi mở lại trang bằng bản mới, đúng chỗ đang xem. */
+export async function takeUpdate(): Promise<void> {
+  updateStep.value = 'loading';
+  if (newBuild.peek() === PREVIEW) {
+    location.replace(location.pathname);
+    return;
+  }
+  const build = await Promise.race([fetchUpdate(), sleep(DOWNLOAD_MS)]);
+  // Trong lúc chờ, bác đã bấm "Để sau".
+  if (updateStep.peek() !== 'loading') return;
+  if (!build) {
+    updateStep.value = 'failed';
+    return;
+  }
+  sessionStorage.setItem(TRIED_KEY, build);
+  keepPlaces();
+  location.reload();
+}
+
+/** Hộp báo vừa đóng (bác bấm "Để sau", nút quay lại): lần mở trang sau tự là bản mới, vì bản đó đã tải sẵn. */
+export function postponeUpdate(): void {
+  shownFor.value = newBuild.peek();
+  updateStep.value = 'ask';
+}
+
+/** Trang này vừa mở lại xong bằng bản mới. */
+function justUpdated(): boolean {
+  try {
+    if (sessionStorage.getItem(TRIED_KEY) !== __BUILD_ID__) return false;
+    sessionStorage.removeItem(TRIED_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Bắt đầu tìm bản mới và báo cho bác. Gọi một lần, ở bản build (có service worker). */
 export function startUpdateWatch(): void {
-  // Trong Zalo, Facebook…: trang đang tự chuyển sang trình duyệt (openInBrowser.ts), mở lại lúc đó là hỏng việc chuyển.
-  if (inAppBrowser != null) return;
-  const onTouch = () => {
-    if (!askingForUpdate.peek() && !takingUpdate.peek()) touched = true;
-  };
-  for (const type of ['pointerdown', 'keydown', 'wheel']) {
-    window.addEventListener(type, onTouch, { capture: true, passive: true });
-  }
-  let wasPlaying = false;
+  let timer = 0;
   effect(() => {
-    if (wasPlaying && !isPlaying.value) stoppedAt = Date.now();
-    wasPlaying = isPlaying.value;
+    window.clearTimeout(timer);
+    if (!due()) return;
+    timer = window.setTimeout(() => {
+      if (!due()) return;
+      openOverlay(UPDATE_DIALOG);
+      // Trang đang chuyển màn thì hộp chưa mở được: lát nữa xét lại.
+      if (overlays.peek().includes(UPDATE_DIALOG)) shownFor.value = newBuild.peek();
+      else nudges.value += 1;
+    }, SETTLE_MS);
   });
-
-  // Lần đầu mở (chưa có bản lưu sẵn) thì trang vừa tải từ mạng, đã là bản mới nhất.
-  const saved = navigator.serviceWorker.controller != null;
-  if (saved && !justUpdated() && !location.hash.startsWith(BACKUP_LINK_PREFIX)) {
-    const show = () => (askingForUpdate.value = false);
-    askingForUpdate.value = true;
-    window.setTimeout(show, OPEN_WAIT_MS);
-    void takeUpdate(true).finally(show);
+  for (const type of ['focusin', 'focusout']) {
+    // Lúc báo focusout, tiêu điểm chưa kịp rời ô chữ: xét sau đó một nhịp.
+    document.addEventListener(type, () => window.setTimeout(() => (nudges.value += 1), 0));
   }
 
-  let askedAt = Date.now();
   let leftAt = 0;
   document.addEventListener('visibilitychange', () => {
     const now = Date.now();
     if (document.visibilityState === 'hidden') {
       leftAt = now;
-      leftChanting = chantingNow.peek();
-      return;
+    } else {
+      if (now - leftAt >= REMIND_AFTER_MS) shownFor.value = null;
+      if (now - checkedAt >= CHECK_ON_RETURN_MS) void check();
     }
-    touched = false;
-    rested = now - leftAt >= REST_MS;
-    const ask = now - askedAt >= CHECK_EVERY_MS;
-    if (ask) askedAt = now;
-    window.setTimeout(() => void takeUpdate(ask), RETURN_SETTLE_MS);
+    nudges.value += 1;
   });
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') void check();
+  }, CHECK_WHILE_OPEN_MS);
+
+  if (justUpdated()) showText('Bác đang dùng bản mới nhất của Nghe Kinh.');
+  if (previewing()) newBuild.value = PREVIEW;
+  // Lần đầu mở (chưa có bản lưu sẵn) thì trang vừa tải từ mạng, đã là bản mới nhất.
+  else if (navigator.serviceWorker.controller) void check();
 }

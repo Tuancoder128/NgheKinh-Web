@@ -31,7 +31,7 @@ Sửa danh mục hay ảnh bên Android thì chép lại sang: `npm run sync-and
 
 Trang chạy trên GitHub Pages: https://tuancoder128.github.io/NgheKinh-Web/ . Mỗi lần đẩy code lên nhánh `main`,
 `.github/workflows/pages.yml` tự build rồi đưa bản mới lên (xem ở tab Actions của kho). Người dùng mở hay quay lại
-trang là trang tự chuyển sang bản mới (mục "Tự chuyển sang bản mới").
+trang là trang hiện hộp báo to giữa màn hình, bấm "Tải lại" là dùng bản mới (mục "Báo có bản mới").
 
 Bật một lần trong kho: Settings → Pages → Build and deployment → Source: **GitHub Actions**. Tài khoản GitHub miễn phí
 chỉ bật được Pages cho kho công khai (public).
@@ -480,38 +480,50 @@ Còn lại:
 - **Chờ quyết định:** trên Android, màn đọc tự vào kín màn hình. Chạm lần đầu là vào kín màn hình, và phải bấm quay lại
   hai lần mới ra. Cần chọn giữ như vậy hay đổi sang một nút bấm.
 
-## Tự chuyển sang bản mới
+## Báo có bản mới
 
-Người dùng nhờ (24/12/2026): phải bấm "Tải lại" mới có bản mới thì khó dùng, mở trang là phải ra bản mới nhất. Nay bác
-không phải bấm gì (`src/app/update.ts`):
+Người dùng bảo (24/12/2026, tối): mỗi lần có bản build mới thì hiện hộp báo to giữa màn hình cho người dùng bấm "Tải lại".
+Buổi chiều cùng ngày trang tự chuyển sang bản mới, không hỏi; cách đó nay bỏ. Code ở `src/app/update.ts` và
+`src/ui/components/UpdateDialog.tsx`:
 
 - Trang mở bằng bản lưu sẵn trong máy (cho nhanh, và mở được khi mất mạng), nên sau mỗi lần đẩy code, lần mở đầu tiên vẫn
-  là bản cũ. Vì vậy lúc mở trang, và mỗi lần quay lại trang đang để mở (cách lần hỏi trước ít nhất một phút), trang hỏi
-  máy chủ: tải `index.html` (vài KB), so giờ build ghi ở thẻ `<meta name="nghe-kinh-build">` với bản đang chạy.
-- Có bản mới: màn chờ che trang, ghi "Đang mở bản mới của Nghe Kinh, bác chờ một chút nhé…"; tải xong thì trang tự mở lại
-  bằng bản mới, đúng màn, đúng chỗ đang cuộn, bài tụng thì tụng tiếp ngay chỗ dở.
-- Không có bản mới: trang mở như thường. Mạng chậm thì màn chờ nán lại nhiều nhất một giây; mất mạng thì không chờ.
-- Không ngắt ngang khi bác đang nghe (hay mới dừng chưa tới 30 phút), chữ đang tự chạy, đang ở màn video, đang được hỏi lấy
-  lại bản sao, hay vừa chạm vào trang; rời trang chưa tới 30 phút thì bảng đang mở, chữ đang gõ ở ô tìm, bài đang đọc dở
-  cũng để yên. Lúc đó bản mới tải ngầm về máy, lần mở hay quay lại sau là dùng ngay.
-- Mạng yếu: che nhiều nhất 8 giây rồi cho dùng bản cũ, bản mới tải tiếp ngầm. Mỗi bản chỉ tự mở lại một lần, không lặp.
+  là bản cũ. Trang hỏi máy chủ lúc mở, mỗi lần bác quay lại (cách lần hỏi trước ít nhất một phút), và cứ 5 phút một lần
+  trong lúc để mở: tải `index.html?moi` (vài KB), so giờ build ghi ở thẻ `<meta name="nghe-kinh-build">` với bản đang chạy.
+- Có bản mới: trang tải sẵn về máy rồi hiện hộp to giữa màn hình "Nghe Kinh có bản mới", nút vàng "Tải lại" cao 68 px hết bề
+  ngang hộp, bên dưới là "Để sau". Bấm "Tải lại" thì trang mở lại bằng bản mới, đúng màn, đúng chỗ đang cuộn, rồi báo "Bác
+  đang dùng bản mới nhất của Nghe Kinh.". Chưa tải xong thì nút có vòng xoay "Đang tải bản mới…", xong là tự mở lại.
+  Tải không được thì báo, nút thành "Thử lại".
+- "Để sau", phím Esc, nút quay lại đều đóng hộp. Bản đó không hiện lại nữa, trừ khi bác rời trang hơn 30 phút rồi quay lại,
+  hay có bản mới hơn. Bản mới đã nằm sẵn trong máy nên lần mở trang sau là bản mới, không phải bấm gì. Chạm nền tối ngoài
+  hộp không đóng, kẻo bác chạm nhầm là mất lời báo.
+- Không ngắt ngang: đang nghe, đang tụng (chữ tự chạy), đang ở màn đọc hay màn video, đang mở bảng hay hộp hỏi, đang gõ chữ,
+  trang đang ẩn, đang bật nhắc tụng thì chờ xong mới hiện (`busy()`), và hiện sau khi bác rảnh tay 0,8 giây.
+- Mất mạng, hay không có bản mới thì không hiện gì. Mỗi bản chỉ mở lại một lần: mở lại mà vẫn ra bản cũ thì không hỏi mãi.
+- Xem thử hộp trên điện thoại mà không cần đợi bản mới: mở trang với `?chandoan=banmoi`.
 
-Không hỏi qua service worker (`registration.update()`): trình duyệt vừa khởi động thì Chrome giữ câu hỏi đó chừng 2 giây,
-trang cũ kịp hiện ra rồi mới bị che. Đo trên máy này, trình duyệt đang tắt hẳn rồi mở trang (máy chủ trong máy): không có
-bản mới thì trang hiện sau 0,23 giây; có bản mới thì lời báo hiện ngay, bản mới hiện sau chừng 3 giây.
+Không hỏi qua service worker (`registration.update()`): trình duyệt vừa khởi động thì Chrome giữ câu hỏi đó chừng 2 giây.
 
-Máy còn giữ bản trước 24/12/2026 (chưa biết tự chuyển) thì lần cuối vẫn phải bấm "Tải lại", hay mở trang hai lần.
+Có khi mở trang là ra bản mới luôn, không có hộp báo: trình duyệt đã tự tải bản đó về máy từ lần mở trước. Máy đang giữ bản
+trước tối 24/12/2026 thì lần đầu vẫn theo cách cũ (trang tự chuyển, hay phải mở hai lần); từ bản sau mới có hộp.
 
-Đã thử trên bản build, hai bản khác giờ build, máy chủ giả đổi bản được: mở lại, mở lần đầu, trả lời chậm, tải chậm, tải
-hỏng giữa chừng, mất mạng, máy chủ trả bản cũ hơn hay báo sai giờ, máy chủ chưa đều (trang mới mà `sw.js` cũ, và ngược lại);
-quay lại lúc đang cuộn, đang nghe, vừa dừng, chữ đang chạy, đang đọc dở, đang mở bảng, đang gõ, vừa mở khoá máy chưa có
-mạng; mở từ thông báo nhắc tụng, từ đường dẫn bài người thân gửi (cả kiểu cũ), đường dẫn bản sao, video, từ Zalo; màn chờ
-ở 320, 375, 900, 1440 px, phím Tab, axe.
+Đã thử trên bản build, ba bản khác giờ build, máy chủ giả đổi bản, làm chậm, làm hỏng được (Chrome, khổ 375 px): 15 tình
+huống đều đạt.
 
-Trên trang thật, hai trình duyệt còn giữ bản trước: mở lại vẫn thấy bản cũ, một máy bấm "Tải lại", máy kia mở lần thứ hai
-thì ra bản mới. Đẩy code thêm một lần rồi mở lại, không bấm gì: cả hai hiện lời báo sau 0,3–0,6 giây rồi tự ra bản mới.
+- Mở trang có bản mới thì hiện hộp, bấm "Tải lại" ra bản mới, đúng màn, đúng chỗ đang cuộn.
+- "Để sau", Esc, nút quay lại: đóng, không hiện lại, mở lại trang là bản mới. Rời trang 31 phút, hay có bản mới hơn: hiện lại.
+  (Lần thử này lộ một lỗi: rời trang lâu quay lại mà hộp không hiện, vì `shownFor` không phải signal nên `effect` không
+  chạy lại; đã sửa.)
+- Đang đọc bài kinh, đang gõ ở ô tìm kiếm, đang mở bảng nói, trang đang ẩn: chờ, xong việc mới hiện.
+- Tải chậm: nút có vòng xoay, xong tự mở lại; bấm "Để sau" lúc đang chờ thì đóng, không tự mở lại. Tải hỏng: báo, có mạng bấm
+  "Thử lại" thì ra bản mới.
+- Không có bản mới, mất mạng lúc mở, `?chandoan=banmoi`.
 
-- [ ] iPhone và Xiaomi (mở từ biểu tượng, từ trình duyệt): lần đẩy code sau, mở trang xem có tự ra bản mới không.
+Đang nghe bài kinh, thu nhỏ xuống thanh phát vẫn đang nghe: chờ; bấm tạm dừng thì hiện. Hộp ở 320, 360, 375, 667 (xoay
+ngang), 900, 1440 px, cỡ chữ nhỏ nhất, vừa, to nhất, giao diện sáng và tối: luôn giữa màn hình, không tràn; máy nhỏ mà chữ to
+nhất thì phần chữ cuộn, hai nút vẫn hiện sẵn ở đáy hộp. Phím Tab đi từ "Tải lại" sang "Để sau", Esc đóng; axe không có lỗi mới.
+
+- [ ] iPhone và Xiaomi (mở từ biểu tượng, từ trình duyệt): lần đẩy code sau, mở trang xem hộp có hiện, bấm "Tải lại" có ra
+  bản mới không (so giờ ở cuối tab Cài đặt).
 
 Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của
 máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho.
@@ -730,6 +742,65 @@ Còn lại (cần iPhone thật):
   nào, vào Cài đặt → Người tụng, người khấn → "Nói lần lượt từng điều", nói đủ ba điều. Người dùng thử trên iPhone
   ngày 2026-12-19 (bản 08:20): nói được.
 - [ ] Nghe bài kinh trước rồi mới nói (bug 321436 ghi phát, dừng `<audio>` cũng làm "điếc"): xem còn nói được không.
+
+(Cách làm ở đợt 3 đã thay bằng đợt 4 ngay dưới đây.)
+
+## Nói để điền chữ trên iPhone (đợt 4): một lượt micro cho mọi điều
+
+Người dùng báo (24/12/2026, mở từ biểu tượng trên màn hình chính iPhone): họ tên nghe được, còn năm sinh, nơi ở, pháp danh,
+thầy chủ lễ thì đứng mãi ở "Đang nghe…", nói gì cũng không ra chữ.
+
+Nguyên nhân, nay đã rõ vì WebKit đã tìm ra và sửa ([WebKit bug 326069](https://bugs.webkit.org/show_bug.cgi?id=326069),
+[PR 84786](https://github.com/WebKit/WebKit/pull/84786); cùng một lỗi với
+[bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)): từ iOS 27, một lượt nghe tắt đi mà trang không còn gì giữ âm
+thanh thì iPhone tắt bộ thu, nhưng Safari vẫn tưởng bộ thu đang chạy. Lượt sau báo đã mở, chấm cam sáng, mà chỉ thu được im
+lặng. Các bản iOS đã phát hành tới 24/12/2026 chưa có bản sửa đó. Bản web trước mở mỗi điều một lượt micro, nên chỉ điều đầu
+nghe được; lượt đã "điếc" thì lại để mở và dùng lại mãi (đợt 3). Câu máy đọc trước mỗi lượt cũng không cứu được, mà còn làm
+lượt đang mở tắt theo.
+
+Đổi (`src/ui/speechIphone.ts`; Chrome trên Android vẫn như cũ, ở `src/ui/speech.ts`; phần chung ở `src/ui/speechShared.ts`):
+
+- **Một lượt micro cho mọi điều** (`continuous = true`): nghe xong họ tên thì micro để nguyên, năm sinh, nơi ở nghe tiếp bằng
+  chính lượt đó, mỗi điều chỉ lấy chữ nói sau khi hỏi (`Mark`). Đóng bảng, bấm "Dừng nghe" thì 30 giây sau mới tắt, phòng khi
+  bác nói tiếp pháp danh, thầy chủ lễ. Vì thế chấm cam của iPhone còn sáng một lúc; chữ nghe được lúc đó bị bỏ.
+- **Giữ âm thanh của trang**: từ lúc bấm micro tới 8 giây sau khi micro tắt, trang phát lặp một đoạn im lặng
+  (`holdAudio`, `AudioContext`). Còn nó thì iPhone không tắt bộ thu, lượt sau không "điếc".
+- **Tự chữa khi vẫn "điếc"** (bị từ trước, hay do trang khác): 10 giây không ra chữ thì nhắc "Máy chưa nghe thấy gì…" và hiện
+  nút "Nói bằng micro của bàn phím"; 21 giây thì tắt, chờ 5 giây, mở lại một lần (iPhone chỉ dựng lại bộ thu khi lượt "điếc"
+  đã mở hơn 20 giây). Mở lại vẫn không ra chữ thì báo, có nút "Nói lại" và nút micro của bàn phím.
+- **"Nói bằng micro của bàn phím"**: mở ô chữ và bàn phím, bác bấm hình micro ở góc dưới bàn phím rồi nói. Micro này của iPhone,
+  không dính lỗi trên. Năm sinh nói bằng chữ cũng được ("một chín năm mươi").
+- **Không đọc câu hỏi bằng giọng máy nữa**: lúc micro đang mở thì hiện vòng xoay "Đang mở micro, bác chờ một chút…".
+- Micro tắt trước khi trang phát tiếng (mở bài kinh, tiếng chuông), khi rời trang, sang màn khác, hay bấm gõ chữ: micro còn mở
+  thì iPhone phát tiếng rất nhỏ.
+- Mọi máy: đọc năm sinh hiểu thêm kiểu nói hai nửa, "một chín năm mươi", "mười chín bốn mươi hai", "hai không mười lăm"
+  (`src/domain/birthYear.ts`; trước đây chỉ hiểu "một chín năm lăm", "một nghìn chín trăm năm mươi"). Mới nói "một chín" thì
+  chưa đủ, không lưu nhầm thành 1919.
+- Nhật ký nghe bật được từ biểu tượng trên màn hình chính (không có thanh địa chỉ để thêm `?chandoan=giong`): chạm năm lần liền
+  vào dòng "Phiên bản web" cuối tab Cài đặt. Cuối bảng nói có nút "Chép nhật ký" để dán gửi.
+
+Đã thử trên bản build bằng bộ nghe giả bắt chước đúng lỗi của iOS 27 (lượt tắt mà không có `AudioContext` đang chạy thì các
+lượt sau "điếc"; lượt "điếc" mở hơn 20 giây rồi tắt thì 4 giây sau mới khỏi):
+
+- Bản đang chạy trên trang thật: họ tên nghe được, sang năm sinh thì đứng ở "Đang nghe…", đúng như ảnh người dùng gửi.
+- Bản mới: họ tên, năm sinh, nơi ở bằng một lượt micro; pháp danh, thầy chủ lễ mở từ Cài đặt (nghe tiếp lượt cũ, và mở lượt mới
+  sau khi lượt cũ đã tắt) đều nghe được. Câu nói lúc chưa hỏi thì bỏ.
+- 20 kịch bản: Safari chốt từng câu, không bao giờ chốt, một đoạn dài dần, chữ thay sau mỗi lần ngừng, câu sau gồm cả câu
+  trước, chốt lặp hai lần, chốt trễ 4 giây, chốt thì đổi chữ thành số; nói ngập ngừng; "Bỏ qua"; "Dừng nghe" rồi nói tiếp; năm
+  sinh nói sai; lượt nghe tự tắt; chưa cho phép micro; mất mạng; ẩn trang; "điếc" lúc mở (chừng 27 giây sau nghe lại được), "điếc"
+  mãi (báo sau 48 giây).
+- Tự chạy, tiếng chuông: micro tắt trước, chuông kêu, nói lại vẫn nghe được. Ô tìm kiếm nghe được, đóng bảng thì micro tắt.
+- Kiểu Chrome trên Android: 9 kịch bản như trên, vẫn mỗi điều một lượt.
+- 32 cách nói năm sinh.
+- Bảng nói ở 7 khổ, cỡ chữ (320 tới 1440 px, chữ vừa tới to nhất, sáng và tối), mọi trạng thái (chưa nói, đang mở micro, đang
+  nghe, chưa nghe thấy gì, báo lỗi, nói bằng micro bàn phím, xem lại): không tràn chữ, nút đủ to, axe không có lỗi mới.
+
+Còn lại (cần iPhone thật):
+
+- [ ] Mở từ biểu tượng trên màn hình chính: tắt hẳn rồi mở lại, "Nói lần lượt từng điều", nói đủ ba điều, rồi pháp danh, thầy
+  chủ lễ. Không được thì bật nhật ký (chạm năm lần vào dòng "Phiên bản web"), thử lại, "Chép nhật ký" gửi lại.
+- [ ] Nghe bài kinh trước rồi mới nói; nói xong mở bài kinh, bật "Tự chạy": tiếng có to như thường không.
+- [ ] iOS có bản sửa bug 326069 rồi thì thử lại: một lượt micro vẫn dùng được, chỉ phần giữ âm thanh, tự chữa là thừa.
 
 ## Video tự phát khi mở (chủ đề gồm video, playlist YouTube)
 

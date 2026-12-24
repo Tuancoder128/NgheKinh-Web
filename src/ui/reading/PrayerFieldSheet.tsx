@@ -1,10 +1,21 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { flushSync } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_PRAYER_FIELD_LENGTH, type PrayerProfile } from '../../data/userData';
 import { parseBirthYear } from '../../domain/birthYear';
 import type { PrayerBlank } from '../../domain/prayerFill';
 import { Sheet, SheetCloseButton } from '../components/Sheet';
+import { Spinner } from '../components/Spinner';
 import { Icon } from '../Icon';
-import { listen, NO_VOICE_MESSAGE, speechDebug, speechLog, speechSupported, type SpeechWording } from '../speech';
+import {
+  closeMicrophone,
+  listen,
+  NO_VOICE_MESSAGE,
+  onIphone,
+  speechDebug,
+  speechLog,
+  speechSupported,
+  type SpeechRequest,
+} from '../speech';
 import './PrayerFieldSheet.css';
 
 /** Các điều về người tụng, người khấn mà người dùng nói (hay gõ) cho trang nhớ. */
@@ -122,6 +133,10 @@ const BIRTH_YEAR_NOT_HEARD =
 const BIRTH_YEAR_INVALID = 'Năm sinh là 4 chữ số, ví dụ 1955.';
 const BIRTH_YEAR_DIGITS = 4;
 
+/** iPhone: bác ngưng nói chừng này thì coi như nói xong; nơi ở dài, hay ngập ngừng thì chờ lâu hơn. */
+const ANSWER_PAUSE_MS = 1_500;
+const ADDRESS_PAUSE_MS = 2_200;
+
 /** Lần mở bảng: điều hỏi trước tiên, và có hỏi lần lượt các điều sau không. */
 export interface FieldRequest {
   /** Đổi mỗi lần mở bảng, để bảng bắt đầu lại từ đầu. */
@@ -203,8 +218,13 @@ function FieldSheetContent({
   const [voiceError, setVoiceError] = useState<string | null>(null);
   // Đang nghe: chữ nghe được tới lúc này; null khi không nghe.
   const [listening, setListening] = useState<string | null>(null);
-  // iPhone: máy đang đọc câu hỏi, chưa mở micro.
-  const [asking, setAsking] = useState(false);
+  // iPhone: micro đang mở, bác chờ một chút hãy nói; và micro mở một lúc rồi mà chưa nghe thấy gì.
+  const [opening, setOpening] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  // iPhone: micro của trang có lúc không nghe được, khi đó mời bác nói bằng micro của bàn phím ([dictating]: đang nói như
+  // thế).
+  const [offerKeyboardMic, setOfferKeyboardMic] = useState(false);
+  const [dictating, setDictating] = useState(false);
   // Hỏi lần lượt đã hết: hiện "Đã ghi xong".
   const [done, setDone] = useState(false);
   const stopListening = useRef<(() => void) | null>(null);
@@ -220,7 +240,6 @@ function FieldSheetContent({
     stopListening.current?.();
     stopListening.current = null;
     setListening(null);
-    setAsking(false);
   };
   // Đóng bảng hay rời trang thì thôi nghe.
   useEffect(() => {
@@ -243,6 +262,7 @@ function FieldSheetContent({
   // Hiện chữ máy nghe được ở điều [field] để xem lại, đúng thì bấm lưu.
   const review = (field: ProfileBlank, spoken: string) => {
     setHeard(spoken.trim());
+    setDictating(false);
     if (field === 'BIRTH_YEAR') {
       const year = parseBirthYear(spoken, currentYear);
       setPending(year == null ? '' : String(year));
@@ -292,27 +312,35 @@ function FieldSheetContent({
   const listenTo = (field: ProfileBlank) => {
     stop();
     setVoiceError(null);
+    setOpening(false);
+    setQuiet(false);
     setListening('');
     stopListening.current = listen(
       {
-        onAsking: () => setAsking(true),
-        onListening: () => setAsking(false),
-        onPartial: (text) => setListening(text),
+        onOpening: () => setOpening(true),
+        onListening: () => setOpening(false),
+        onQuiet: () => {
+          setQuiet(true);
+          setOfferKeyboardMic(true);
+        },
+        onPartial: (text) => {
+          setListening(text);
+          if (text) setQuiet(false);
+        },
         onFinal: (spoken) => {
           stopListening.current = null;
           setListening(null);
-          setAsking(false);
           if (guided) accept(field, spoken);
           else review(field, spoken);
         },
         onError: (message) => {
           stopListening.current = null;
           setListening(null);
-          setAsking(false);
           setVoiceError(message);
+          if (onIphone()) setOfferKeyboardMic(true);
         },
       },
-      wordingFor(field),
+      requestFor(field),
     );
   };
 
@@ -323,6 +351,21 @@ function FieldSheetContent({
     walkAll.current = false;
     goTo(field);
   };
+
+  // Mở ô chữ để gõ, hay để nói bằng micro của bàn phím iPhone ([dictate]). Micro của trang tắt trước, nhường cho bàn phím.
+  // Vẽ ô chữ ngay trong lúc bấm: iPhone chỉ cho trang mở bàn phím khi đó.
+  const openEditor = (dictate: boolean) => {
+    stop();
+    closeMicrophone('gõ chữ');
+    flushSync(() => {
+      setPending(dictate ? '' : value(current));
+      setDictating(dictate);
+      setHeard(null);
+      setError(null);
+      setVoiceError(null);
+    });
+  };
+  const speakToKeyboard = offerKeyboardMic ? () => openEditor(true) : null;
 
   // Đang nghe mà bấm "Bỏ qua": thôi điều này, sang điều kế và nghe luôn.
   const skipWhileListening = () => {
@@ -341,7 +384,7 @@ function FieldSheetContent({
         finishStep();
       }
     } else if (text) {
-      onSave(current, text.slice(0, MAX_PRAYER_FIELD_LENGTH));
+      onSave(current, dictating ? tidy(text, current) : text.slice(0, MAX_PRAYER_FIELD_LENGTH));
       finishStep();
     }
   };
@@ -388,11 +431,13 @@ function FieldSheetContent({
           {listening != null ? (
             <Listening
               text={listening}
-              asking={asking}
+              opening={opening}
+              quiet={quiet}
               spokenName={info.spokenName}
               skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
               onSkip={skipWhileListening}
               onStop={stop}
+              onKeyboardMic={speakToKeyboard}
             />
           ) : pending == null ? (
             <StepActions
@@ -402,12 +447,8 @@ function FieldSheetContent({
               canListen={speechSupported}
               skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
               onListen={startListening}
-              onType={() => {
-                setPending(value(current));
-                setHeard(null);
-                setError(null);
-                setVoiceError(null);
-              }}
+              onType={() => openEditor(false)}
+              onKeyboardMic={speakToKeyboard}
               onSkip={finishStep}
               onClear={() => {
                 onSave(current, '');
@@ -416,10 +457,11 @@ function FieldSheetContent({
             />
           ) : (
             <FieldEditor
-              key={current}
+              key={`${current}-${dictating}`}
               field={current}
               info={info}
               text={pending}
+              dictating={dictating}
               heard={heard}
               error={error}
               voiceError={voiceError}
@@ -427,7 +469,7 @@ function FieldSheetContent({
               canListen={speechSupported}
               onTextChange={(changed) => {
                 setPending(
-                  current === 'BIRTH_YEAR'
+                  current === 'BIRTH_YEAR' && !dictating
                     ? changed.replace(/\D/g, '').slice(0, BIRTH_YEAR_DIGITS)
                     : changed.replace(/[\r\n]+/g, ' ').slice(0, MAX_PRAYER_FIELD_LENGTH),
                 );
@@ -436,6 +478,7 @@ function FieldSheetContent({
               }}
               onConfirm={confirm}
               onListen={startListening}
+              onKeyboardMic={speakToKeyboard}
             />
           )}
         </div>
@@ -443,8 +486,7 @@ function FieldSheetContent({
       <div class="field-sheet__close">
         <SheetCloseButton onClick={onClose} />
       </div>
-      {/* Mở trang với ?chandoan=giong: nhật ký nghe giọng nói, để chụp gửi khi micro không nghe. */}
-      {speechDebug && <pre class="speech-log">{speechLog.value.join('\n') || 'Chưa nghe lần nào.'}</pre>}
+      {speechDebug.value && <SpeechLog />}
     </div>
   );
 }
@@ -537,32 +579,43 @@ function StepRow({
 
 /**
  * Đang nghe: micro nhấp nháy, chữ nghe được hiện dần; nút "Dừng nghe" để thôi, và "Bỏ qua" (hỏi lần lượt) để sang điều
- * kế. iPhone đọc câu hỏi trước khi mở micro ([asking]): hiện cái loa, nhắc bác nghe hết câu rồi hãy nói.
+ * kế. iPhone mở micro mất vài giây ([opening]): vòng xoay, nhắc bác chờ. Mở rồi mà lâu không nghe thấy gì ([quiet]) thì
+ * nhắc bác nói to hơn, kèm cách nói bằng micro của bàn phím; vẫn đang nghe.
  */
 function Listening({
   text,
-  asking,
+  opening,
+  quiet,
   spokenName,
   skipLabel,
   onSkip,
   onStop,
+  onKeyboardMic,
 }: {
   text: string;
-  asking: boolean;
+  opening: boolean;
+  quiet: boolean;
   spokenName: string;
   /** Chữ trên nút bỏ qua điều này; null thì không có nút đó. */
   skipLabel: string | null;
   onSkip: () => void;
   onStop: () => void;
+  onKeyboardMic: (() => void) | null;
 }) {
   return (
     <div class="field-listening" aria-live="polite">
-      <span class={asking ? 'field-listening__mic field-listening__mic--asking' : 'field-listening__mic'}>
-        <Icon name={asking ? 'volumeUp' : 'mic'} size={44} />
+      <span class={opening ? 'field-listening__mic field-listening__mic--opening' : 'field-listening__mic'}>
+        {opening ? <Spinner size={44} stroke={4} color="currentColor" /> : <Icon name="mic" size={44} />}
       </span>
       <p class="t-title-large field-listening__heard">
-        {text || (asking ? 'Máy đang hỏi… bác nghe hết câu rồi nói' : `Đang nghe… bác nói ${spokenName} đi ạ`)}
+        {text || (opening ? 'Đang mở micro, bác chờ một chút…' : `Đang nghe… bác nói ${spokenName} đi ạ`)}
       </p>
+      {quiet && !opening && (
+        <p class="t-body-large field-sheet__muted">
+          Máy chưa nghe thấy gì. Bác nói to hơn chút, hay đưa điện thoại lại gần miệng nhé.
+        </p>
+      )}
+      {quiet && onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
       <div class="field-sheet__row">
         {skipLabel && (
           <button type="button" class="outlined-button pressable" onClick={onSkip}>
@@ -574,6 +627,16 @@ function Listening({
         </button>
       </div>
     </div>
+  );
+}
+
+/** iPhone: micro của bàn phím vẫn nghe được khi micro của trang không nghe (speechIphone.ts). */
+function KeyboardMicButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" class="outlined-button pressable field-sheet__wide" onClick={onClick}>
+      <Icon name="keyboard" />
+      <span class="t-title-medium">Nói bằng micro của bàn phím</span>
+    </button>
   );
 }
 
@@ -589,6 +652,7 @@ function StepActions({
   skipLabel,
   onListen,
   onType,
+  onKeyboardMic,
   onSkip,
   onClear,
 }: {
@@ -600,6 +664,8 @@ function StepActions({
   skipLabel: string | null;
   onListen: () => void;
   onType: () => void;
+  /** Nói bằng micro của bàn phím; null thì không có nút đó. */
+  onKeyboardMic: (() => void) | null;
   onSkip: () => void;
   onClear: () => void;
 }) {
@@ -623,6 +689,7 @@ function StepActions({
           {canListen ? (voiceError ? 'Nói lại' : `Bấm rồi nói ${info.spokenName}`) : `Gõ ${info.spokenName}`}
         </span>
       </button>
+      {onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
       <div class="field-sheet__row">
         {canListen && (
           <button type="button" class="outlined-button pressable" onClick={onType}>
@@ -645,11 +712,15 @@ function StepActions({
   );
 }
 
-/** Ô chữ để gõ, hay xem lại chữ máy vừa nghe được ([heard]), kèm nút lưu to và nút nói lại. */
+/**
+ * Ô chữ để gõ, hay để nói bằng micro của bàn phím iPhone ([dictating]), hay xem lại chữ máy vừa nghe được ([heard]), kèm
+ * nút lưu to và nút nói lại.
+ */
 function FieldEditor({
   field,
   info,
   text,
+  dictating,
   heard,
   error,
   voiceError,
@@ -658,10 +729,12 @@ function FieldEditor({
   onTextChange,
   onConfirm,
   onListen,
+  onKeyboardMic,
 }: {
   field: ProfileBlank;
   info: FieldInfo;
   text: string;
+  dictating: boolean;
   heard: string | null;
   /** Lời báo chưa lưu được, như năm sinh chưa nghe ra. */
   error: string | null;
@@ -672,12 +745,16 @@ function FieldEditor({
   onTextChange: (text: string) => void;
   onConfirm: () => void;
   onListen: () => void;
+  /** Nói bằng micro của bàn phím; null thì không có nút đó. */
+  onKeyboardMic: (() => void) | null;
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
-  // Bấm "Gõ chữ" thì bàn phím hiện ngay; vừa nói xong thì chỉ hiện chữ để xem lại.
-  useEffect(() => {
-    if (heard == null) input.current?.focus({ preventScroll: true });
+  // Bấm "Gõ chữ" thì bàn phím hiện ngay; vừa nói xong thì chỉ hiện chữ để xem lại. iPhone tự kéo ô chữ lên trên bàn phím.
+  useLayoutEffect(() => {
+    if (heard == null) input.current?.focus({ preventScroll: !onIphone() });
   }, []);
+  // Bàn phím số của iPhone không có hình micro.
+  const digitsOnly = field === 'BIRTH_YEAR' && !dictating;
   const rows = text.length > 56 ? 3 : text.length > 28 ? 2 : 1;
   return (
     <>
@@ -685,6 +762,11 @@ function FieldEditor({
         <p class="t-body-large field-sheet__heard">
           {/* Năm sinh chưa nghe ra: hiện nguyên lời máy nghe được, để biết vì sao. */}
           {error != null ? `Máy nghe được: “${heard}”` : `Máy nghe được ${info.spokenName}:`}
+        </p>
+      )}
+      {dictating && (
+        <p class="t-body-large field-sheet__heard">
+          Bác bấm hình micro ở góc dưới bàn phím rồi nói {info.spokenName}. Nói xong thì bấm “{confirmLabel}”.
         </p>
       )}
       <label class="field-input">
@@ -695,7 +777,7 @@ function FieldEditor({
           rows={rows}
           value={text}
           placeholder={info.example}
-          inputMode={field === 'BIRTH_YEAR' ? 'numeric' : 'text'}
+          inputMode={digitsOnly ? 'numeric' : 'text'}
           enterkeyhint="done"
           autoCapitalize={field === 'BIRTH_YEAR' ? 'off' : field === 'ADDRESS' ? 'sentences' : 'words'}
           autoComplete="off"
@@ -724,6 +806,29 @@ function FieldEditor({
           <span class="t-title-medium">{heard != null ? 'Nói lại' : 'Nói thay vì gõ'}</span>
         </button>
       )}
+      {voiceError && !dictating && onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
+    </>
+  );
+}
+
+/** Nhật ký nghe giọng nói (chỉ hiện khi đang chẩn đoán, xem speechDebug), để chép hay chụp gửi. */
+function SpeechLog() {
+  const text = speechLog.value.join('\n');
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      // Không chép được thì chụp màn hình.
+    }
+  };
+  return (
+    <>
+      <button type="button" class="outlined-button pressable speech-log__copy" onClick={() => void copy()}>
+        {copied ? 'Đã chép nhật ký' : 'Chép nhật ký'}
+      </button>
+      <pre class="speech-log">{text || 'Chưa nghe lần nào.'}</pre>
     </>
   );
 }
@@ -751,13 +856,14 @@ function tidy(spoken: string, field: ProfileBlank): string {
   return capitalize(joined).slice(0, MAX_PRAYER_FIELD_LENGTH);
 }
 
-/** Lời báo khi không nghe được, và câu hỏi máy đọc to trên iPhone ("Bác nói năm sinh của bác."), theo điều đang hỏi. */
-function wordingFor(field: ProfileBlank): SpeechWording {
-  const info = FIELDS[field];
+/** Lời báo khi không nghe được điều [field], và (iPhone) giữ micro cho điều kế. */
+function requestFor(field: ProfileBlank): SpeechRequest {
   return {
-    say: `nói ${info.spokenName}`,
+    say: `nói ${FIELDS[field].spokenName}`,
     instead: 'gõ chữ',
     feature: 'Nghe giọng nói',
-    prompt: `${info.question.join('')}.`,
+    keyboard: 'bấm “Nói bằng micro của bàn phím”',
+    keepMic: true,
+    pauseMs: field === 'ADDRESS' ? ADDRESS_PAUSE_MS : ANSWER_PAUSE_MS,
   };
 }

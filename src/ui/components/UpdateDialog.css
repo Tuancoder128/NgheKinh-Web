@@ -1,0 +1,52 @@
+/* Hộp báo "Nghe Kinh có bản mới" (khung to: .dialog-layer--large trong ConfirmDialog.css). */
+
+/* Máy nhỏ, chữ to nhất mà không đủ chỗ thì chỉ phần chữ cuộn, hai nút luôn hiện sẵn ở đáy hộp. */
+.update-dialog__body {
+  min-height: 0;
+  margin-bottom: 24px;
+  overflow-y: auto;
+}
+
+.update-dialog__leaf {
+  margin: 0 auto 12px;
+  color: var(--primary);
+}
+
+.update-dialog__title {
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+
+.update-dialog__text {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: 400 1.125rem/1.75rem var(--sans);
+  text-wrap: balance;
+}
+
+/* Nút vàng thật to, cả bề ngang. */
+.update-dialog__reload {
+  flex: none;
+  width: 100%;
+  min-height: 68px;
+  gap: 12px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+}
+
+.update-dialog__later {
+  flex: none;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+/* Màn hình thấp (điện thoại xoay ngang): bớt hình lá cho đủ chỗ. */
+@media (max-height: 480px) {
+  .update-dialog__leaf {
+    display: none;
+  }
+}

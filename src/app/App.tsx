@@ -11,12 +11,12 @@ import { RestoreLinkDialog } from '../ui/components/RestoreLinkDialog';
 import { ResumeToast } from '../ui/components/ResumeToast';
 import { ShareSheet } from '../ui/components/ShareSheet';
 import { SnackbarHost } from '../ui/components/Snackbar';
+import { UpdateDialog } from '../ui/components/UpdateDialog';
 import { BodhiLeaf } from '../ui/Icon';
 import { PlayerOverlay } from '../ui/player/PlayerScreen';
 import { overlays, screens } from './nav';
 import { ScreenStack } from './ScreenStack';
-import { hideSplash, showSplash } from './splash';
-import { askingForUpdate, takingUpdate } from './update';
+import { hideSplash } from './splash';
 import './App.css';
 
 /**
@@ -26,7 +26,11 @@ import './App.css';
 export function App() {
   const index = catalogIndex.value;
   const error = catalogError.value;
-  useSplash((index != null || error != null) && !askingForUpdate.value, takingUpdate.value);
+  // Màn chờ che trang tới khi đọc xong danh mục (hay đọc lỗi).
+  const ready = index != null || error != null;
+  useEffect(() => {
+    if (ready) hideSplash();
+  }, [ready]);
 
   if (!index) return error ? <CatalogError message={error} /> : null;
   return (
@@ -42,21 +46,12 @@ export function App() {
       <InstallSheet />
       {/* Hộp hỏi lấy lại bản sao khi mở đường dẫn bản sao (src/app/restoreLink.ts). */}
       <RestoreLinkDialog />
+      {/* Hộp báo có bản mới, để bác bấm "Tải lại" (src/app/update.ts). */}
+      <UpdateDialog />
       <SnackbarHost />
       <ResumeToast />
     </div>
   );
-}
-
-/**
- * Màn chờ che trang tới khi [ready] (đọc xong danh mục hay đọc lỗi, và hỏi xong có bản mới không); che lên lại lúc
- * [updating] (đang lấy bản mới, rồi trang tự mở lại).
- */
-function useSplash(ready: boolean, updating: boolean): void {
-  useEffect(() => {
-    if (updating) showSplash('Đang mở bản mới của Nghe Kinh, bác chờ một chút nhé…');
-    else if (ready) hideSplash();
-  }, [ready, updating]);
 }
 
 /**
