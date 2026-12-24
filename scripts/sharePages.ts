@@ -1,6 +1,7 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import catalog from '../public/data/catalog.json';
 import vanCung from '../src/data/vanCung.json';
+import vanKhan from '../src/data/vanKhan.json';
 
 // Trang xem trước khi gửi bài cho người thân (chỉ có ở bản web). Địa chỉ các màn dùng dấu # (#/nghe/<mã bài>), mà
 // Facebook, Zalo, Messenger đọc trang để vẽ khung xem trước thì bỏ phần sau dấu #: bài nào cũng hiện giống nhau, không
@@ -126,7 +127,7 @@ export function sharePages(): Plugin {
         const description = `${about}Tụng theo lời trên Nghe Kinh: chữ to, tự chạy theo nhịp.`;
         emit('tung-kinh', chant.id, chant.title, chant.offering ? chant.title : `Cùng tụng ${chant.title}`, description);
       }
-      for (const prayer of data.prayers) {
+      for (const prayer of [...data.prayers, ...(vanKhan.prayers as CatalogData['prayers'])]) {
         const about = prayer.meaning ? `${prayer.meaning.trim()} ` : '';
         emit('van-khan', prayer.id, prayer.title, prayer.title, `${about}Đọc văn khấn trên Nghe Kinh.`);
       }

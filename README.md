@@ -1000,8 +1000,19 @@ Chỗ khác với bản người dùng dán vào:
 mục lục, tự chạy, từng câu, chỗ dở, bảng tụng xong, tìm kiếm, gửi, Của tôi, mở lại khi mất mạng, phím cách ở nút lời giới
 thiệu; Kinh Dược Sư vẫn chia theo ngày như cũ. axe chỉ báo `meta-viewport`.
 
+Kệ phóng sinh (nhờ thêm cùng ngày, lời do người dùng đưa, chưa rõ nguồn) là bài cuối của phần "Văn khấn", cũng chỉ có ở
+bản web:
+
+- Ở `src/data/vanKhan.json`, `loadCatalog()` ghép vào các bài văn khấn; có trang xem trước để gửi, mở được khi không có
+  mạng. Lời giữ nguyên, 48 câu. Hình con cá (`src/assets/vectors/fish.svg`) vẽ theo nét các hình có sẵn.
+- Câu cuối ghi "(10 lần)", nên màn văn khấn nay cũng đếm như màn tụng ("Lần 3/10"): niệm đủ mười lần chữ mới dừng. Ba
+  bài khấn cũ chỉ ghi "(3 lạy)", đã so trên trình duyệt: giống hệt bản trước.
+- Tìm kiếm: gõ kèm loại bài cũng ra ("văn khấn phóng sinh", "bài cúng cô hồn").
+- Đã thử trên bản build ở 320 px chữ to nhất, 375, 900, 1440 px: thẻ ở Trang chủ, từng câu, tự chạy tới hết, tìm kiếm,
+  gửi, đường dẫn gửi đi, mất mạng, axe.
+
 - [ ] Xin phép chùa: trang của chùa ghi © 2026 Thiền Tôn Phật Quang, không ghi cho dùng lại.
-- [ ] Điện thoại thật: tụng thử một bài văn cúng.
+- [ ] Điện thoại thật: tụng thử một bài văn cúng, đọc thử Kệ phóng sinh.
 
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 

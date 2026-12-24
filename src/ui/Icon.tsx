@@ -65,6 +65,7 @@ import menu from '@material-design-icons/svg/round/menu.svg?raw';
 import cloudUpload from '@material-design-icons/svg/round/cloud_upload.svg?raw';
 import infoOutlined from '@material-design-icons/svg/outlined/info.svg?raw';
 import dharmaWheel from '../assets/vectors/dharma-wheel.svg?raw';
+import fish from '../assets/vectors/fish.svg?raw';
 import incense from '../assets/vectors/incense.svg?raw';
 import lotus from '../assets/vectors/lotus.svg?raw';
 import lovingHeart from '../assets/vectors/loving-heart.svg?raw';
@@ -183,7 +184,10 @@ export function Icon({ name, size = 24, class: className, label }: IconProps) {
   );
 }
 
-/** Icon chủ đề, cùng bộ key với "icon" trong danh mục (xem categoryIconRes bên Android). */
+/**
+ * Icon chủ đề, cùng bộ key với "icon" trong danh mục (xem categoryIconRes bên Android); con cá (kệ phóng sinh) chỉ có
+ * ở bản web.
+ */
 const TOPIC_PATHS: Record<string, string> = {
   'praying-hands': inner(prayingHands),
   incense: inner(incense),
@@ -196,6 +200,7 @@ const TOPIC_PATHS: Record<string, string> = {
   'dharma-wheel': inner(dharmaWheel),
   pagoda: inner(pagoda),
   'three-realms': inner(threeRealms),
+  fish: inner(fish),
 };
 
 /** Lá Bồ-đề vẽ bằng đường (ảnh bìa trên màn hình khoá, lá mờ trang trí ở màn đang phát). */

@@ -1,7 +1,8 @@
 # Nghe Kinh Web – quy tắc dự án
 
 Bản web (PWA) của Nghe Kinh Android (`../NgheKinh`). Giao diện, chữ và cách dùng làm theo bản Android; danh mục kinh
-dùng chung, chép sang bằng `npm run sync-android` (trừ văn cúng, chỉ có ở bản web). Việc đã xong và còn lại: xem README.md.
+dùng chung, chép sang bằng `npm run sync-android` (trừ văn cúng, kệ phóng sinh: chỉ có ở bản web). Việc đã xong và còn
+lại: xem README.md.
 
 ## Tuyệt đối không có nội dung Làng Mai
 
@@ -164,6 +165,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   mới của màn tụng thì có luôn; chỉ không chia theo "Mỗi ngày tụng". Lời không tụng (lời giới thiệu) để ở `intro`; câu chỉ
   dẫn, chữ "Hoặc" thì viết cả dòng trong ngoặc. Thêm bài thì xem lại cách chia dòng, và chỉ dùng lời người dùng đưa hay
   nguồn cho phép.
+- Kệ phóng sinh (cũng chỉ có ở bản web) là một bài văn khấn (`Prayer`) ở `src/data/vanKhan.json`: bài khấn chỉ có ở bản
+  web thì thêm vào đó, mỗi câu một dòng trong `paragraphs`, "(10 lần)" sau câu "Nam mô…" thì trang tự đếm.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
 - Không cho phóng to cả trang (người dùng muốn thế): viewport `maximum-scale=1, user-scalable=no` (`index.html`),
   `touch-action: pan-x pan-y` ở `html` (`theme.css`; cách chặn chính trên iPhone, vì Safari bỏ qua user-scalable=no) và
