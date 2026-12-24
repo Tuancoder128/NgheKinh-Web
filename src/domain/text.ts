@@ -48,6 +48,27 @@ export function capitalized(text: string): string {
   return text.charAt(0).toLocaleUpperCase('vi') + text.slice(1);
 }
 
+/** Chỗ ngăn người này với người kia khi ô họ tên ghi mấy người: "và", "cùng", dấu phẩy, gạch ngang có dấu cách… */
+const NEXT_PERSON = /[,;/&+()]|\s[-–]\s|\s(?:và|cùng|với)(?=\s|$)/iu;
+
+/**
+ * Tên để gọi bác trong thông báo nhắc tụng: chữ cuối của họ tên ("Nguyễn Văn An" -> "An", gọi là "bác An"). Ghi mấy
+ * người ("Nguyễn Văn An và gia đình") thì gọi người đầu. Chưa có họ tên thì gọi bằng pháp danh ("Diệu Hiền"); chưa có
+ * cả hai thì rỗng.
+ */
+export function callName(fullName: string, dharmaName: string): string {
+  const wordsOf = (text: string): readonly string[] =>
+    text
+      .normalize('NFC')
+      .split(NEXT_PERSON)
+      .map((person) => person.match(/\p{L}+/gu) ?? [])
+      .find((words) => words.length > 0) ?? [];
+  const name = wordsOf(fullName).slice(-1);
+  return (name.length > 0 ? name : wordsOf(dharmaName))
+    .map((word) => capitalized(word.toLocaleLowerCase('vi')))
+    .join(' ');
+}
+
 /** 0.423 -> "42%". */
 export function percentLabel(fraction: number): string {
   return `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%`;

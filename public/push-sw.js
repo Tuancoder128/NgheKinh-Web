@@ -1,7 +1,8 @@
 // Nhắc tụng kinh (ChantReminders.kt bên Android): service worker của trang (sw.js, do vite-plugin-pwa tạo) nạp tệp này.
 // Tới giờ, máy chủ nhắc tụng (push-server/) gửi một tín hiệu trống tới điện thoại; tệp này tự ghi lời nhắc, từ những gì
-// trang đã để sẵn trong Cache Storage "nk-nhac-tung" (src/app/pushReminder.ts): bài đang tụng dở, các ngày rằm, mùng 1,
-// ngày vía sắp tới. Bấm vào thông báo thì mở đúng bài đó. Bài bác đang tụng vì thế không rời khỏi máy của bác.
+// trang đã để sẵn trong Cache Storage "nk-nhac-tung" (src/app/pushReminder.ts): tên bác (thẻ "Người tụng, người khấn"),
+// bài đang tụng dở, các ngày rằm, mùng 1, ngày vía sắp tới. Bấm vào thông báo thì mở đúng bài đó. Tên bác, bài bác đang
+// tụng vì thế không rời khỏi máy của bác.
 
 const REMINDER_CACHE = 'nk-nhac-tung';
 const REMINDER_FILE = new URL('nhac-tung.json', self.registration.scope).href;
@@ -22,20 +23,39 @@ function todayIso() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Lời nhắc như bên Android: ngày rằm, ngày vía thì bài hợp ngày; không thì bài đang tụng dở. */
+/** "buổi tối" theo giờ của máy, chia buổi như lời chào ở Trang chủ (greeting trong src/domain/dates.ts). */
+function partOfDay() {
+  const hour = new Date().getHours();
+  if (hour >= 4 && hour <= 10) return 'buổi sáng';
+  if (hour >= 11 && hour <= 13) return 'buổi trưa';
+  if (hour >= 14 && hour <= 17) return 'buổi chiều';
+  return 'buổi tối';
+}
+
+/** Lời mời, và chỗ mở khi bấm: ngày rằm, ngày vía thì bài hợp ngày; không thì bài đang tụng dở (như bên Android). */
+function inviteOf(chantOfDay, chant) {
+  if (chantOfDay) {
+    return [`Mời bác tụng ${chantOfDay.title} nhé.`, `#/tung-kinh/${encodeURIComponent(chantOfDay.id)}`];
+  }
+  if (!chant) return ['Mời bác chạm vào đây để tụng kinh, niệm Phật nhé.', '#/'];
+  // Mới tụng vài câu của bài dài thì là "0%": không nói ra.
+  const done = /^[1-9]\d?%$/.test(chant.percent) ? `, bác đã tụng được ${chant.percent} rồi` : '';
+  return [`Mời bác tụng tiếp ${chant.title} nhé${done}.`, `#/tung-kinh/${encodeURIComponent(chant.id)}/tiep`];
+}
+
+/**
+ * Lời nhắc gọi tên bác nếu trong Cài đặt đã có: "Bác An ơi, đến giờ tụng kinh rồi ạ". Tên ngày rằm, ngày vía nằm ở phần
+ * dưới, vì dòng trên cùng dài quá thì điện thoại cắt bớt.
+ */
 function noticeOf(reminder) {
   const day = reminder.settings?.specialDays ? reminder.days?.[todayIso()] : undefined;
-  const title = day?.title ?? 'Đến giờ tụng kinh';
-  if (day?.chant) return { title, body: `Cùng tụng ${day.chant.title}.`, hash: `#/tung-kinh/${encodeURIComponent(day.chant.id)}` };
-  const chant = reminder.chant;
-  if (chant) {
-    return {
-      title,
-      body: `Tụng tiếp ${chant.title}, đã tụng ${chant.percent}.`,
-      hash: `#/tung-kinh/${encodeURIComponent(chant.id)}/tiep`,
-    };
-  }
-  return { title, body: 'Chạm vào đây để tụng kinh, niệm Phật.', hash: '#/' };
+  const [invite, hash] = inviteOf(day?.chant, reminder.chant);
+  const body = `${invite} Chúc bác ${partOfDay()} an lạc.`;
+  return {
+    title: `${reminder.name ? `Bác ${reminder.name}` : 'Bác'} ơi, đến giờ tụng kinh rồi ạ`,
+    body: day ? `${day.title}. ${body}` : body,
+    hash,
+  };
 }
 
 self.addEventListener('push', (event) => {

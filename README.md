@@ -956,10 +956,25 @@ Trình duyệt trên máy tính không chụm hai ngón thật được, nên ch
 
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 
-Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: tới giờ, điện thoại hiện thông báo của Nghe Kinh như bản
-Android, kể cả khi đã đóng trang. Ngày rằm, mùng 1, ngày vía thì tên ngày và bài hợp ngày; ngày thường thì "Đến giờ tụng
-kinh", kèm bài đang tụng dở và phần đã tụng. Chạm vào là mở đúng bài, tụng tiếp ngay chỗ dở. Bật rồi thì thẻ có nút "Gửi
-thử" và "Tắt nhắc"; đổi giờ, đổi ngày thì tự lưu, kể cả khi đổi xong là khoá máy hay đóng trang ngay.
+Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: tới giờ, điện thoại hiện thông báo của Nghe Kinh, kể cả khi
+đã đóng trang. Chạm vào là mở đúng bài, tụng tiếp ngay chỗ dở. Bật rồi thì thẻ có nút "Gửi thử" và "Tắt nhắc"; đổi giờ,
+đổi ngày thì tự lưu, kể cả khi đổi xong là khoá máy hay đóng trang ngay.
+
+**Lời nhắc** thân thiện, gọi tên người tụng (người dùng yêu cầu 24/12/2026; bản Android vẫn là "Đến giờ tụng kinh"):
+
+> **Bác An ơi, đến giờ tụng kinh rồi ạ**
+> Mời bác tụng tiếp Kinh Dược Sư nhé, bác đã tụng được 25% rồi. Chúc bác buổi tối an lạc.
+
+- **Tên** lấy ở thẻ "Người tụng, người khấn": chữ cuối của họ tên ("Nguyễn Văn An" thì gọi "bác An"), ghi mấy người thì gọi
+  người đầu; chưa có họ tên thì gọi bằng pháp danh; chưa có cả hai thì "Bác ơi, đến giờ tụng kinh rồi ạ" (`callName` trong
+  `src/domain/text.ts`).
+- **Ngày rằm, mùng 1, ngày vía:** phần dưới bắt đầu bằng tên ngày, rồi bài hợp ngày: "Hôm nay vía Đức Phật A Di Đà (17 tháng
+  Mười Một âm lịch). Mời bác tụng Kinh A Di Đà nhé." Chưa tụng bài nào thì "Mời bác chạm vào đây để tụng kinh, niệm Phật
+  nhé."
+- **Dòng "from Nghe Kinh" trên iPhone** do iOS tự thêm vào thông báo của mọi trang đưa ra màn hình chính, trang không bỏ
+  được: hàm `showNotification` trong
+  [mã nguồn WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebKit/webpushd/WebPushDaemon.mm) lúc nào cũng ghi
+  "from" kèm tên của biểu tượng.
 
 **Vì sao cần máy chủ:** không trình duyệt nào cho trang tự hẹn giờ báo khi đã đóng (Chrome từng thử "Notification
 Triggers" rồi bỏ), và GitHub Pages chỉ phát tệp, không chạy được gì theo giờ. Nên có một máy chủ nhỏ trong `push-server/`,
@@ -969,7 +984,8 @@ Blaze, phải gắn tài khoản thanh toán; còn Chrome trên Android thì th�
 
 **Máy chủ giữ gì:** địa chỉ nhận thông báo do trình duyệt cấp, giờ nhắc, cách nhắc (mỗi ngày, ngày rằm), múi giờ. Không có
 tên, không có bài đang tụng: tín hiệu gửi đi trống không, điện thoại tự ghi lời nhắc từ dữ liệu trong máy
-(`public/push-sw.js` đọc kho `nk-nhac-tung` do `src/app/pushReminder.ts` ghi). Nhật ký trên Cloudflare chỉ ghi mỗi lượt gửi
+(`public/push-sw.js` đọc kho `nk-nhac-tung` do `src/app/pushReminder.ts` ghi, có tên để gọi bác, bài đang tụng dở, các ngày
+rằm, ngày vía sắp tới). Nhật ký trên Cloudflare chỉ ghi mỗi lượt gửi
 được bao nhiêu máy và lỗi gì, không ghi từng lần gọi, vì dòng đó có cả địa chỉ mạng (IP) của bác (`invocation_logs` trong
 `push-server/wrangler.jsonc`).
 
@@ -1079,6 +1095,9 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
   tín hiệu (mã 400), máy không hiện gì. Bỏ dòng đó thì Apple nhận ngay, cùng một máy, không phải bật lại, và thông báo gửi
   thử lúc 11:59 hiện trên máy.
 - Điện thoại Android thật (23/12/2026): bật lúc 12:22, hẹn 12:24, tới giờ thông báo hiện trên máy.
+- Lời nhắc gọi tên (24/12/2026, bản build, Chrome trên máy tính): chưa ghi tên, chỉ có pháp danh, ghi họ tên trong Cài đặt,
+  sửa tên rồi đóng trang ngay, tệp của bản cũ chưa có tên; 27 kiểu ghi tên (chữ thường, chữ hoa, mấy người, có ngoặc, có
+  số), ngày rằm, ngày vía, bốn buổi trong ngày.
 
 ### Còn lại
 
@@ -1087,3 +1106,5 @@ node push-server/wrangler.mjs d1 execute nghe-kinh-nhac-tung --remote --command 
   "Không hạn chế").
 - [ ] iPhone: thông báo gửi thử đã hiện; còn thử hẹn giờ rồi đóng web, khoá màn hình, và chạm vào thông báo xem có mở đúng
   bài không.
+- [ ] Lời nhắc gọi tên trên cả hai điện thoại: mở Nghe Kinh một lần cho máy nhận bản mới, ghi họ tên trong Cài đặt, bấm
+  "Gửi thử".

@@ -125,6 +125,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   không nằm trong lần build của trang) mỗi phút gửi một tín hiệu trống tới máy tới giờ; `public/push-sw.js` (sw.js nạp vào)
   ghi lời nhắc từ `nhac-tung.json` trong Cache Storage `nk-nhac-tung` do `src/app/pushReminder.ts` để sẵn. Đổi dạng tệp đó
   thì sửa cả hai bên, và `push-sw.js` vẫn phải đọc được tệp cũ. Bài đang tụng, tên của bác không bao giờ gửi lên máy chủ.
+  Lời nhắc thân thiện, gọi tên người tụng ("Bác An ơi, đến giờ tụng kinh rồi ạ"), cố ý khác bản Android: đừng đổi về "Đến
+  giờ tụng kinh". Dòng "from Nghe Kinh" trên iPhone do iOS tự thêm, trang không bỏ được.
   Lần nào nhận tín hiệu cũng phải hiện thông báo (Safari, Chrome thu quyền của trang nhận mà im lặng). Hỏi quyền thông báo
   chỉ trong lúc bác bấm nút, đừng tự hỏi khi mở trang. `PUSH_SERVER` trống (`src/app/pushConfig.ts`) hay trình duyệt không
   nhận được thông báo thì thẻ chỉ có "Thêm vào lịch". Trang cũ còn mở trong máy người dùng vẫn gọi máy chủ kiểu cũ: đổi

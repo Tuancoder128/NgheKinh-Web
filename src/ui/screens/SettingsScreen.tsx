@@ -166,6 +166,7 @@ function PrayerProfileCard() {
       <p class="t-body-medium settings__muted">
         Họ tên, năm sinh, nơi ở lưu ở đây sẽ có sẵn trong các bài văn khấn và bài sám. Chưa lưu thì trong bài là chỗ tô
         vàng để bác tự đọc.
+        {pushWay.value !== 'none' && ' Có họ tên thì thông báo nhắc tụng cũng gọi tên bác.'}
       </p>
       {[...PERSON_FIELDS, ...OPTIONAL_PERSON_FIELDS].map((field) => {
         const value = profileField(profile, field);

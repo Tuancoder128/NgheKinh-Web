@@ -4,6 +4,7 @@ import { showText } from '../data/messages';
 import type { Chant } from '../data/model';
 import {
   chantProgress,
+  prayerProfile,
   progressFraction,
   pushRegistration,
   reminderSettings,
@@ -13,7 +14,7 @@ import { timeLabel } from '../domain/dates';
 import { isoDate, plusDays, today } from '../domain/localDate';
 import type { ReminderSettings } from '../domain/reminderCalendar';
 import { specialDayOf } from '../domain/specialDays';
-import { percentLabel } from '../domain/text';
+import { callName, percentLabel } from '../domain/text';
 import { chantingNow } from '../reading/practice';
 import { openChant } from './actions';
 import { inAppBrowser, isIos, isPhone, launchedStandalone } from './install';
@@ -23,7 +24,7 @@ import { PUSH_KEY, PUSH_SERVER } from './pushConfig';
 // Báo đúng giờ tụng kinh, kể cả khi đã đóng trang (ChantReminders.kt bên Android). Trình duyệt không cho trang tự hẹn
 // giờ, nên máy chủ nhắc tụng (push-server/, chạy trên Cloudflare) giữ giờ nhắc của từng máy, tới giờ thì gửi một tín
 // hiệu trống; service worker (public/push-sw.js) nhận rồi hiện lời nhắc. Máy chủ chỉ biết địa chỉ nhận thông báo do
-// trình duyệt cấp, giờ nhắc và múi giờ. Bài đang tụng dở để sẵn trong máy của bác cho service worker đọc (writeNotice).
+// trình duyệt cấp, giờ nhắc và múi giờ. Tên bác, bài đang tụng dở để sẵn trong máy cho service worker đọc (writeNotice).
 
 /**
  * Báo đúng giờ được không ở nơi đang mở trang:
@@ -278,10 +279,12 @@ function upcomingDays(index: CatalogIndex): Record<string, { title: string; chan
 async function writeNotice(): Promise<void> {
   const index = catalogIndex.peek();
   if (!index) return;
+  const { name, dharmaName } = prayerProfile.peek();
   const notice = {
     server: PUSH_SERVER,
     key: PUSH_KEY,
     settings: currentPlan(),
+    name: callName(name, dharmaName),
     chant: chantInProgress(index),
     days: upcomingDays(index),
   };
@@ -313,7 +316,7 @@ function saveBeforeLeaving(): void {
   });
 }
 
-/** Theo dõi để lời nhắc luôn đúng: cách nhắc, bài đang tụng dở, địa chỉ của máy. Gọi một lần lúc mở trang. */
+/** Theo dõi để lời nhắc luôn đúng: cách nhắc, tên bác, bài đang tụng dở, địa chỉ của máy. Gọi một lần lúc mở trang. */
 export function startPushReminder(): void {
   if (pushWay.peek() !== 'ready' && pushWay.peek() !== 'blocked') return;
   navigator.serviceWorker.addEventListener('message', (event: MessageEvent<{ type?: string; hash?: string } | null>) => {
@@ -334,14 +337,14 @@ export function startPushReminder(): void {
     writeNotice().catch((error: unknown) => console.warn('Chưa để sẵn được lời nhắc', error));
   };
   effect(() => {
-    void [reminderSettings.value, chantProgress.value, catalogIndex.value];
+    void [reminderSettings.value, prayerProfile.value, chantProgress.value, catalogIndex.value];
     window.clearTimeout(noticeTimer);
     noticeTimer = pushRegistration.value ? window.setTimeout(saveNotice, SETTLE_MS) : undefined;
   });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      // Bác rời trang ngay sau khi tụng hay đổi giờ: lưu luôn, không chờ.
+      // Bác rời trang ngay sau khi tụng, đổi giờ hay sửa tên: lưu luôn, không chờ.
       if (noticeTimer !== undefined) saveNotice();
       saveBeforeLeaving();
       return;
