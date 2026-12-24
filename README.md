@@ -505,11 +505,11 @@ Máy còn giữ bản trước 24/12/2026 (chưa biết tự chuyển) thì lầ
 Đã thử trên bản build, hai bản khác giờ build, máy chủ giả đổi bản được: mở lại, mở lần đầu, trả lời chậm, tải chậm, tải
 hỏng giữa chừng, mất mạng, máy chủ trả bản cũ hơn hay báo sai giờ, máy chủ chưa đều (trang mới mà `sw.js` cũ, và ngược lại);
 quay lại lúc đang cuộn, đang nghe, vừa dừng, chữ đang chạy, đang đọc dở, đang mở bảng, đang gõ, vừa mở khoá máy chưa có
-mạng; mở từ thông báo nhắc tụng, từ đường dẫn bản sao, từ Zalo, từ đường dẫn video; màn chờ ở 320, 375, 900, 1440 px, phím
-Tab, axe.
+mạng; mở từ thông báo nhắc tụng, từ đường dẫn bài người thân gửi (cả kiểu cũ), đường dẫn bản sao, video, từ Zalo; màn chờ
+ở 320, 375, 900, 1440 px, phím Tab, axe.
 
-Trên trang thật, hai trình duyệt đang giữ bản trước: mở lại thì vẫn thấy bản cũ kèm nút "Tải lại" lần cuối, bấm một lần là
-ra bản mới, có Kệ phóng sinh trong Văn cúng.
+Trên trang thật, hai trình duyệt còn giữ bản trước: mở lại vẫn thấy bản cũ, một máy bấm "Tải lại", máy kia mở lần thứ hai
+thì ra bản mới. Đẩy code thêm một lần rồi mở lại, không bấm gì: cả hai hiện lời báo sau 0,3–0,6 giây rồi tự ra bản mới.
 
 - [ ] iPhone và Xiaomi (mở từ biểu tượng, từ trình duyệt): lần đẩy code sau, mở trang xem có tự ra bản mới không.
 
