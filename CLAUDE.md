@@ -4,6 +4,9 @@ Bản web (PWA) của Nghe Kinh Android (`../NgheKinh`). Giao diện, chữ và 
 dùng chung, chép sang bằng `npm run sync-android` (trừ văn cúng, kệ phóng sinh: chỉ có ở bản web). Việc đã xong và còn
 lại: xem README.md.
 
+Từ 24/12/2026 chỉ làm tiếp bản web (người dùng bảo): việc mới chỉ làm ở kho này, không sửa, không đẩy code hay gợi ý chép
+sang bản Android, iOS, trừ khi người dùng nhờ đích danh bản đó.
+
 ## Tuyệt đối không có nội dung Làng Mai
 
 Trang **không bao giờ** được chứa nội dung của Làng Mai / Plum Village, dưới bất kỳ hình thức nào:
