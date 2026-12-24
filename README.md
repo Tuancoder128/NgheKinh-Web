@@ -508,6 +508,9 @@ quay lại lúc đang cuộn, đang nghe, vừa dừng, chữ đang chạy, đan
 mạng; mở từ thông báo nhắc tụng, từ đường dẫn bản sao, từ Zalo, từ đường dẫn video; màn chờ ở 320, 375, 900, 1440 px, phím
 Tab, axe.
 
+Trên trang thật, hai trình duyệt đang giữ bản trước: mở lại thì vẫn thấy bản cũ kèm nút "Tải lại" lần cuối, bấm một lần là
+ra bản mới, có Kệ phóng sinh trong Văn cúng.
+
 - [ ] iPhone và Xiaomi (mở từ biểu tượng, từ trình duyệt): lần đẩy code sau, mở trang xem có tự ra bản mới không.
 
 Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của

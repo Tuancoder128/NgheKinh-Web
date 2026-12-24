@@ -216,8 +216,8 @@ lại). Đó không phải lỗi của trang: xem trạng thái trong DOM thay v
 - Tên và email đặt bằng `git config --local` (tài khoản Tuancoder128, email noreply của GitHub); không sửa cấu hình git
   toàn máy. Máy ở công ty có Avast chặn TLS nên đặt thêm `git config --local http.sslBackend schannel`.
 - Code xong, kiểm tra đạt (`npm run build` chạy được, đã thử trên trình duyệt những gì vừa sửa) thì tự commit và push,
-  không cần hỏi lại (người dùng dặn 23/12/2026). Việc còn dở hay kiểm tra chưa đạt thì không đẩy lên: nói rõ rồi hỏi. Chỗ
-  nào chưa thử được (điện thoại thật) thì ghi trong lời báo. Lời commit viết tiếng Việt.
+  không cần hỏi lại (người dùng dặn 23/12/2026, nhắc lại 24/12/2026). Việc còn dở hay kiểm tra chưa đạt thì không đẩy
+  lên: nói rõ rồi hỏi. Chỗ nào chưa thử được (điện thoại thật) thì ghi trong lời báo. Lời commit viết tiếng Việt.
 - Mỗi lần đẩy lên `main` là trang trên GitHub Pages (https://tuancoder128.github.io/NgheKinh-Web/) được cập nhật,
   ai cũng xem được: đẩy lên là đưa cho người dùng, nên `npm run build` phải chạy được trước khi push.
 - Không đổi chế độ công khai / riêng tư của kho hay cài đặt Pages khi chưa được đồng ý.

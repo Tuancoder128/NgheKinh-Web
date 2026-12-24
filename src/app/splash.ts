@@ -13,6 +13,7 @@ export function hideSplash(): void {
   if (!splash) return;
   splash.classList.add('leaving');
   if (app) app.inert = false;
+  window.clearTimeout(removal);
   removal = window.setTimeout(() => splash.remove(), FADE_MS);
 }
 
