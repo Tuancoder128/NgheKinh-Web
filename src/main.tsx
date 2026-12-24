@@ -32,6 +32,9 @@ startInstallHelp();
 // Bấm đường dẫn trong Zalo, Facebook…: tự mở bằng Chrome (Android), Safari (iPhone). Gọi trước khi đường dẫn bản sao
 // (#/lay-lai/…) bị lấy ra khỏi địa chỉ, để bản sao đi theo sang trình duyệt.
 startAutoOpenInBrowser();
+// Có bản mới thì trang tự chuyển sang bản mới (chỉ ở bản đã build). Hỏi ngay từ đầu, trong lúc trang còn đang dựng.
+const hasServiceWorker = import.meta.env.PROD && 'serviceWorker' in navigator;
+if (hasServiceWorker) startUpdateWatch();
 // Mở trang trơn (biểu tượng trên màn hình chính, địa chỉ trang), không phải đường dẫn tới một bài hay đường dẫn bản sao.
 const openedPlain = /^#?\/?$/.test(location.hash);
 // Đường dẫn bản sao (#/lay-lai/…) không phải một màn hình: lấy dữ liệu ra khỏi địa chỉ trước khi dựng các màn hình.
@@ -53,10 +56,8 @@ render(<App />, document.getElementById('app')!);
 // Xin giữ dữ liệu của bác (bài đã lưu, chỗ tụng dở, lịch công phu) lâu dài, không bị xoá khi máy thiếu chỗ.
 askToKeepData();
 
-// Service worker giữ sẵn trang và danh mục kinh, để mở được cả khi không có mạng (chỉ ở bản đã build). Có bản mới thì
-// báo bác "Tải lại" (src/app/update.ts).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  startUpdateWatch();
+// Service worker giữ sẵn trang và danh mục kinh, để mở được cả khi không có mạng.
+if (hasServiceWorker) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((error: unknown) => console.warn('Không cài được service worker', error));
   });

@@ -91,7 +91,7 @@ export function HomeScreen() {
         )}
         {offerings.length > 0 && (
           <>
-            <SectionHeader title="Văn cúng" subtitle="Nghi thức cúng và cầu siêu, bấm vào để tụng" />
+            <SectionHeader title="Văn cúng" subtitle="Nghi thức cúng, cầu siêu, phóng sinh, bấm vào để tụng" />
             {offerings.map((chant) => (
               <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
             ))}

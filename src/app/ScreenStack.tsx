@@ -11,7 +11,7 @@ import { SettingsScreen } from '../ui/screens/SettingsScreen';
 import { SpotlightScreen } from '../ui/screens/SpotlightScreen';
 import { VideoScreen } from '../ui/screens/VideoScreen';
 import { VideoHost } from '../ui/components/YouTubeEmbed';
-import { overlays, screens, tabReselect, type Route, type ScreenEntry } from './nav';
+import { overlays, screens, scrollOffsets, tabReselect, type Route, type ScreenEntry } from './nav';
 
 /** Màn của bốn tab ở thanh điều hướng: đổi tab thì tiêu điểm ở lại nút tab, không nhảy vào màn. */
 const TAB_ROUTES = new Set<Route['name']>(['home', 'search', 'library', 'settings']);
@@ -63,14 +63,14 @@ function focusTitle(frame: HTMLElement | null): void {
 
 function ScreenFrame({ entry, active }: { entry: ScreenEntry; active: boolean }) {
   const frame = useRef<HTMLDivElement>(null);
-  // Chỗ đang cuộn: màn bị ẩn (display: none) thì trình duyệt có thể quên, nên tự nhớ để trả lại khi hiện.
-  const scrollTop = useRef(0);
   const scroller = () => frame.current?.querySelector<HTMLElement>('.screen-scroll') ?? null;
 
+  // Chỗ đang cuộn: màn bị ẩn (display: none) thì trình duyệt có thể quên, nên tự nhớ để trả lại khi hiện.
   useLayoutEffect(() => {
     if (!active) return;
     const element = scroller();
-    if (element && element.scrollTop !== scrollTop.current) element.scrollTop = scrollTop.current;
+    const top = scrollOffsets.get(entry.key) ?? 0;
+    if (element && element.scrollTop !== top) element.scrollTop = top;
   }, [active]);
 
   // Mở màn mới (bài tụng, chủ đề, tiểu sử…): tiêu điểm tới tên màn. Quay lại màn cũ thì nav.ts trả tiêu điểm về nút đã
@@ -97,7 +97,7 @@ function ScreenFrame({ entry, active }: { entry: ScreenEntry; active: boolean })
       hidden={!active}
       onScrollCapture={(event) => {
         const target = event.target as HTMLElement;
-        if (active && target.classList?.contains('screen-scroll')) scrollTop.current = target.scrollTop;
+        if (active && target.classList?.contains('screen-scroll')) scrollOffsets.set(entry.key, target.scrollTop);
       }}
     >
       <RouteView route={entry.route} screenKey={entry.key} active={active} />

@@ -25,7 +25,8 @@
       /* Màn chờ lúc mở, tới khi đọc xong danh mục kinh: giống màn mở đầu bên Android (nền nâu đêm, lá Bồ-đề vàng). */
       html { background: #17120e; }
       #splash {
-        position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+        position: fixed; inset: 0; bottom: calc(-1 * var(--vp-gap, 0px)); z-index: 100;
+        display: flex; align-items: center; justify-content: center;
         background: #17120e; color: #e2be7a; transition: opacity 300ms ease 200ms;
       }
       #splash .content {
@@ -42,6 +43,10 @@
       #splash .label {
         font: 500 16px/1.5 system-ui, sans-serif; letter-spacing: 0.4px; opacity: 0;
         animation: splash-label 600ms ease 1.2s forwards;
+      }
+      /* Trang tự chuyển sang bản mới (src/app/splash.ts): che lên lại, lời báo hiện ngay, chữ to hơn. */
+      #splash.updating .label {
+        max-width: 340px; padding: 0 24px; text-align: center; font-size: 18px; animation: none; opacity: 1;
       }
       #splash.leaving { opacity: 0; pointer-events: none; }
       #splash.leaving .content { opacity: 0; }
@@ -66,8 +71,8 @@
     <div id="splash">
       <div class="content">
         <div class="leaf"></div>
-        <div>Nghe Kinh</div>
-        <div class="label">Đang mở kinh sách…</div>
+        <div aria-hidden="true">Nghe Kinh</div>
+        <div class="label" role="status">Đang mở kinh sách…</div>
         <noscript>Bác bật JavaScript trong trình duyệt để nghe kinh nhé.</noscript>
       </div>
     </div>
@@ -84,7 +89,7 @@
         };
         function help(kind) {
           var splash = document.getElementById('splash');
-          if (!splash || shown) return;
+          if (!splash || shown || splash.classList.contains('updating')) return;
           shown = true;
           var box = document.createElement('div');
           box.className = 'help';

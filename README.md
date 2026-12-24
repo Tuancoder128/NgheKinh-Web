@@ -30,8 +30,8 @@ Sửa danh mục hay ảnh bên Android thì chép lại sang: `npm run sync-and
 ## Đưa lên mạng
 
 Trang chạy trên GitHub Pages: https://tuancoder128.github.io/NgheKinh-Web/ . Mỗi lần đẩy code lên nhánh `main`,
-`.github/workflows/pages.yml` tự build rồi đưa bản mới lên (xem ở tab Actions của kho). Người đang mở trang sẽ nhận bản
-mới ở lần mở sau.
+`.github/workflows/pages.yml` tự build rồi đưa bản mới lên (xem ở tab Actions của kho). Người dùng mở hay quay lại
+trang là trang tự chuyển sang bản mới (mục "Tự chuyển sang bản mới").
 
 Bật một lần trong kho: Settings → Pages → Build and deployment → Source: **GitHub Actions**. Tài khoản GitHub miễn phí
 chỉ bật được Pages cho kho công khai (public).
@@ -480,21 +480,35 @@ Còn lại:
 - **Chờ quyết định:** trên Android, màn đọc tự vào kín màn hình. Chạm lần đầu là vào kín màn hình, và phải bấm quay lại
   hai lần mới ra. Cần chọn giữ như vậy hay đổi sang một nút bấm.
 
-## Báo bản mới
+## Tự chuyển sang bản mới
 
-Đẩy code lên GitHub Pages thì service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở (nhất là mở từ biểu
-tượng trên màn hình chính) vẫn chạy bản cũ tới lần mở sau, nên người dùng tưởng chưa có phần mới. Nay bản mới sẵn sàng
-thì hiện thông báo "Đã có bản mới của Nghe Kinh. Bác bấm “Tải lại” để dùng bản mới." với nút "Tải lại" và dấu ✕
-(`src/app/update.ts`). Đang nghe hay đang tụng thì chờ dừng hẳn 5 giây mới báo; lần đầu mở trang (service worker mới
-cài) không báo; trang không bao giờ tự tải lại. Trang để mở lâu thì mỗi lần quay lại trang là hỏi bản mới, cách lần hỏi
-trước ít nhất một phút (tệp `sw.js`, 3 KB). Thông báo để 30 giây; không bấm thì lần mở sau cũng tự dùng bản mới.
+Người dùng nhờ (24/12/2026): phải bấm "Tải lại" mới có bản mới thì khó dùng, mở trang là phải ra bản mới nhất. Nay bác
+không phải bấm gì (`src/app/update.ts`):
 
-Trước 24/12/2026 thì một giờ mới hỏi một lần: người dùng quay lại trang đang mở sau khi có bản mới mà không thấy Kệ phóng
-sinh, cũng không thấy báo. Đã dựng lại trên máy này với một trình duyệt giữ bản cũ: mở lại lần đầu vẫn là bản cũ, khoảng 6
-giây sau báo bản mới; bấm "Tải lại" hay mở lại lần hai thì thấy bản mới; trang để mở, hai phút sau quay lại thì nay có báo.
+- Trang mở bằng bản lưu sẵn trong máy (cho nhanh, và mở được khi mất mạng), nên sau mỗi lần đẩy code, lần mở đầu tiên vẫn
+  là bản cũ. Vì vậy lúc mở trang, và mỗi lần quay lại trang đang để mở (cách lần hỏi trước ít nhất một phút), trang hỏi
+  máy chủ: tải `index.html` (vài KB), so giờ build ghi ở thẻ `<meta name="nghe-kinh-build">` với bản đang chạy.
+- Có bản mới: màn chờ che trang, ghi "Đang mở bản mới của Nghe Kinh, bác chờ một chút nhé…"; tải xong thì trang tự mở lại
+  bằng bản mới, đúng màn, đúng chỗ đang cuộn, bài tụng thì tụng tiếp ngay chỗ dở.
+- Không có bản mới: trang mở như thường. Mạng chậm thì màn chờ nán lại nhiều nhất một giây; mất mạng thì không chờ.
+- Không ngắt ngang khi bác đang nghe (hay mới dừng chưa tới 30 phút), chữ đang tự chạy, đang ở màn video, đang được hỏi lấy
+  lại bản sao, hay vừa chạm vào trang; rời trang chưa tới 30 phút thì bảng đang mở, chữ đang gõ ở ô tìm, bài đang đọc dở
+  cũng để yên. Lúc đó bản mới tải ngầm về máy, lần mở hay quay lại sau là dùng ngay.
+- Mạng yếu: che nhiều nhất 8 giây rồi cho dùng bản cũ, bản mới tải tiếp ngầm. Mỗi bản chỉ tự mở lại một lần, không lặp.
 
-Đã thử (bản build, service worker trên localhost): lần đầu mở không báo; build lại rồi hỏi bản mới thì báo, bấm "Tải
-lại" là chạy bản mới; đang phát bài thì chưa báo, bấm dừng thì báo; bấm ✕ thì không báo lại trong lần mở đó.
+Không hỏi qua service worker (`registration.update()`): trình duyệt vừa khởi động thì Chrome giữ câu hỏi đó chừng 2 giây,
+trang cũ kịp hiện ra rồi mới bị che. Đo trên máy này, trình duyệt đang tắt hẳn rồi mở trang (máy chủ trong máy): không có
+bản mới thì trang hiện sau 0,23 giây; có bản mới thì lời báo hiện ngay, bản mới hiện sau chừng 3 giây.
+
+Máy còn giữ bản trước 24/12/2026 (chưa biết tự chuyển) thì lần cuối vẫn phải bấm "Tải lại", hay mở trang hai lần.
+
+Đã thử trên bản build, hai bản khác giờ build, máy chủ giả đổi bản được: mở lại, mở lần đầu, trả lời chậm, tải chậm, tải
+hỏng giữa chừng, mất mạng, máy chủ trả bản cũ hơn hay báo sai giờ, máy chủ chưa đều (trang mới mà `sw.js` cũ, và ngược lại);
+quay lại lúc đang cuộn, đang nghe, vừa dừng, chữ đang chạy, đang đọc dở, đang mở bảng, đang gõ, vừa mở khoá máy chưa có
+mạng; mở từ thông báo nhắc tụng, từ đường dẫn bản sao, từ Zalo, từ đường dẫn video; màn chờ ở 320, 375, 900, 1440 px, phím
+Tab, axe.
+
+- [ ] iPhone và Xiaomi (mở từ biểu tượng, từ trình duyệt): lần đẩy code sau, mở trang xem có tự ra bản mới không.
 
 Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của
 máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho.
@@ -962,23 +976,25 @@ Trình duyệt trên máy tính không chụm hai ngón thật được, nên ch
 
 Người dùng nhờ (24/12/2026): ở Trang chủ, đưa "Tụng kinh" lên trên "Chủ đề", và ngay dưới "Chủ đề" thêm phần "Văn cúng"
 với các bài của Thiền Tôn Phật Quang, có đủ chức năng như phần Tụng kinh. Sau đó nhờ chuyển "Văn cúng" xuống dưới "Văn
-khấn". Thứ tự nay là: thẻ Hôm nay, Tụng kinh, Chủ đề, Văn khấn, Văn cúng, rồi video, gợi ý, chuyên đề, kênh. Bản Android,
-iOS chưa có.
+khấn", rồi thêm Kệ phóng sinh vào "Văn cúng". Thứ tự nay là: thẻ Hôm nay, Tụng kinh, Chủ đề, Văn khấn, Văn cúng, rồi
+video, gợi ý, chuyên đề, kênh. Bản Android, iOS chưa có.
 
-Hai bài, lời do người dùng chép từ trang của chùa rồi dán vào (nhờ ba bài, nhưng đường dẫn thứ nhất và thứ ba là cùng một
-trang):
+Ba bài. Hai bài đầu, lời do người dùng chép từ trang của chùa rồi dán vào (nhờ ba bài, nhưng đường dẫn thứ nhất và thứ ba
+là cùng một trang); bài thứ ba người dùng đưa lời, chưa rõ nguồn:
 
 - [Nghi thức cúng thí thực](https://thientonphatquang.com/phap-bao/nghi-thuc-cung-thi-thuc): bảy phần, có dấu chuông.
 - [Cầu siêu cho hương linh chết nước](https://thientonphatquang.com/phap-bao/cau-sieu-cho-huong-linh-chet-nuoc): lời
   nguyện và bài sám; sách không ghi dấu chuông nên trang tự thỉnh như các bài khác.
+- Kệ phóng sinh: 48 câu, giữ nguyên lời; câu cuối "(10 lần)" thì trang đếm đủ mười lần.
 
 Cách làm:
 
 - Tên bài, nguồn, lời giới thiệu ở `src/data/vanCung.json`; lời bài ở `public/data/van-cung/*.txt`, cùng cách viết với
   `public/data/chants/`. Không ghi vào `catalog.json` hay `chants/`: `npm run sync-android` chép đè, xoá hai chỗ đó.
-  `loadCatalog()` ghép hai bài vào danh mục (`offering: true`), nên chúng là bài tụng thật sự: chữ tự chạy, từng câu,
+  `loadCatalog()` ghép ba bài vào danh mục (`offering: true`), nên chúng là bài tụng thật sự: chữ tự chạy, từng câu,
   chuông, "(21 lần)", mục lục, tụng tiếp chỗ dở, lưu vào Của tôi, gửi cho người thân (trang xem trước), tìm kiếm (gõ "văn
-  cúng", "cô hồn", "chết nước"), nhắc tụng, mở khi không có mạng, hồi hướng, lịch công phu.
+  cúng", "cô hồn", "chết nước", "thả cá"; "văn khấn phóng sinh" cũng ra), nhắc tụng, mở khi không có mạng, hồi hướng,
+  lịch công phu.
 - Khác bài tụng một chỗ: không chia theo "Mỗi ngày tụng" (Mục lục không có phần đó, chữ không tự dừng giữa chừng), vì một
   buổi lễ thì cúng cho trọn.
 - "Hôm nay là ngày…… tháng…… năm…… tại nhà linh chùa…… (hoặc) tại tư gia……": trang điền ngày âm lịch hôm nay và nơi ở
@@ -1000,21 +1016,14 @@ Chỗ khác với bản người dùng dán vào:
   chọn một; chữ tự chạy thì đi qua hết như trong sách, muốn bài nào thì bấm Mục lục hay chạm vào câu.
 - Bài cầu siêu thêm hai tiêu đề "Lời nguyện", "Bài sám" để có mục lục.
 
-Đã so từng chữ với trang của chùa: chỉ khác những chỗ trên. Đã thử trên bản build (Trang chủ ở 320 px chữ to nhất, 375,
+Đã so từng chữ hai bài đầu với trang của chùa: chỉ khác những chỗ trên. Đã thử trên bản build (Trang chủ ở 320 px chữ to nhất, 375,
 900, 1440 px; màn tụng ở 375 px; lời giới thiệu ở cả bốn khổ và bốn nền đọc): thứ tự các phần, mở bài, điền ngày và nơi ở,
 mục lục, tự chạy, từng câu, chỗ dở, bảng tụng xong, tìm kiếm, gửi, Của tôi, mở lại khi mất mạng, phím cách ở nút lời giới
 thiệu; Kinh Dược Sư vẫn chia theo ngày như cũ. axe chỉ báo `meta-viewport`.
 
-Kệ phóng sinh (nhờ thêm cùng ngày, lời do người dùng đưa, chưa rõ nguồn) là bài cuối của phần "Văn khấn", cũng chỉ có ở
-bản web:
-
-- Ở `src/data/vanKhan.json`, `loadCatalog()` ghép vào các bài văn khấn; có trang xem trước để gửi, mở được khi không có
-  mạng. Lời giữ nguyên, 48 câu. Hình con cá (`src/assets/vectors/fish.svg`) vẽ theo nét các hình có sẵn.
-- Câu cuối ghi "(10 lần)", nên màn văn khấn nay cũng đếm như màn tụng ("Lần 3/10"): niệm đủ mười lần chữ mới dừng. Ba
-  bài khấn cũ chỉ ghi "(3 lạy)", đã so trên trình duyệt: giống hệt bản trước.
-- Tìm kiếm: gõ kèm loại bài cũng ra ("văn khấn phóng sinh", "bài cúng cô hồn").
-- Đã thử trên bản build ở 320 px chữ to nhất, 375, 900, 1440 px: thẻ ở Trang chủ, từng câu, tự chạy tới hết, tìm kiếm,
-  gửi, đường dẫn gửi đi, mất mạng, axe.
+Kệ phóng sinh có nửa ngày (24/12/2026) nằm ở "Văn khấn": địa chỉ `#/van-khan/ke-phong-sinh` và đường dẫn đã gửi đi
+`s/van-khan/ke-phong-sinh.html` vẫn mở đúng bài (`src/domain/moved.ts`). Đã thử ở 320 px chữ to nhất, 375, 900, 1440 px:
+thẻ ở Trang chủ, từng câu, tự chạy, đếm mười lần, bảng tụng xong, tụng tiếp, lưu, gửi, hai địa chỉ cũ, mất mạng, axe.
 
 - [ ] Xin phép chùa: trang của chùa ghi © 2026 Thiền Tôn Phật Quang, không ghi cho dùng lại.
 - [ ] Điện thoại thật: tụng thử một bài văn cúng, đọc thử Kệ phóng sinh.

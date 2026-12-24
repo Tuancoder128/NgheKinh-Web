@@ -213,16 +213,15 @@ export class SearchIndex {
         new SearchEntry(
           chant,
           chant.title,
-          // Gõ kèm loại bài cũng ra, như "văn cúng thí thực", "bài cúng cô hồn".
-          [chant.title, chant.heading, chant.subtitle, chant.offering ? 'Bài văn cúng' : null],
+          // Gõ kèm loại bài cũng ra, như "bài cúng cô hồn"; nhiều người gọi văn cúng là văn khấn ("văn khấn phóng sinh").
+          [chant.title, chant.heading, chant.subtitle, chant.offering ? 'Bài văn cúng, văn khấn' : null],
           [chant.sourceId ? index.sourceById.get(chant.sourceId)?.name : null],
         ),
     );
-    this.prayerEntries = catalog.prayers.map((prayer) => {
-      const { title, heading, place, meaning, occasion } = prayer;
-      // Tên "Kệ phóng sinh" không có chữ "văn khấn", mà bài nằm ở phần Văn khấn.
-      return new SearchEntry(prayer, title, [title, heading, place, meaning, occasion, 'Bài văn khấn']);
-    });
+    this.prayerEntries = catalog.prayers.map(
+      (prayer) =>
+        new SearchEntry(prayer, prayer.title, [prayer.title, prayer.heading, prayer.place, prayer.meaning, prayer.occasion]),
+    );
     this.videoEntries = videoEntries(index);
     this.spotlightEntries = spotlightEntries(index);
 

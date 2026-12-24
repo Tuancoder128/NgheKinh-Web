@@ -136,10 +136,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   ký. Tín hiệu gửi đi không được có dòng `Topic`: Apple từ chối, iPhone không nhận được gì, còn Google vẫn nhận. Sửa cách gửi
   thì phải thử với iPhone thật. Máy chủ dùng chung `src/domain/specialDays.ts` với trang: sửa cách tính ngày rằm, ngày vía thì phải đưa cả máy chủ
   lên lại.
-- Bản mới: service worker tải bản mới ngầm và dùng ngay, nhưng trang đang mở vẫn chạy bản cũ tới lần mở sau.
-  `src/app/update.ts` báo "Đã có bản mới… Tải lại" (thông báo `updateReady`) khi service worker đổi, chờ người dùng
-  thôi nghe, thôi tụng 5 giây mới báo; trang không bao giờ tự tải lại. Thử: `npm run preview`, mở trang, build lại,
-  rồi gọi `registration.update()` trong trang.
+- Bản mới: trang tự chuyển sang bản mới lúc mở và lúc quay lại, bác không phải bấm gì (người dùng bảo, 24/12/2026; README,
+  mục "Tự chuyển sang bản mới"). `src/app/update.ts` hỏi máy chủ bằng `index.html?moi` (thẻ `nghe-kinh-build`), có bản mới
+  thì che màn chờ, tải, rồi `location.reload()`. Đừng bao giờ ngắt ngang lúc bác đang nghe, đang tụng, đang làm dở: phần mới
+  có việc dở mà mở lại trang là mất (ghi âm, tải tệp, biểu mẫu đang gõ…) thì thêm vào `interrupts()`. Đừng hỏi bằng
+  `registration.update()`: lúc trình duyệt vừa khởi động nó chậm chừng 2 giây. Thử: `npm run preview`, mở trang hai lần,
+  build lại, mở lại trang là phải tự ra bản mới.
 - Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn): `src/ui/speech.ts`. Safari trên iPhone (iOS 27) chỉ nghe
   được lượt đầu, các lượt sau "điếc" (WebKit bug 321436, xem README): trước mỗi lượt đọc câu hỏi bằng `speechSynthesis`
   (`SpeechWording.prompt`), đọc xong 0,4 giây mới mở micro, và không cắt ngang lượt nghe (`abort`, `stop`, hay mở lượt
@@ -158,15 +160,15 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
 - Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
-  khấn" (có Kệ phóng sinh), rồi "Văn cúng".
+  khấn", rồi "Văn cúng" (có Kệ phóng sinh).
 - Văn cúng (chỉ có ở bản web): tên bài, nguồn, lời giới thiệu ở `src/data/vanCung.json`, lời bài ở
   `public/data/van-cung/*.txt` (cách viết như `public/data/chants/`). Đừng ghi vào `catalog.json` hay `chants/`:
   `npm run sync-android` chép đè. Chúng là bài tụng (`Chant`, `offering: true`), mở ở `#/tung-kinh/<id>`, nên chức năng
   mới của màn tụng thì có luôn; chỉ không chia theo "Mỗi ngày tụng". Lời không tụng (lời giới thiệu) để ở `intro`; câu chỉ
   dẫn, chữ "Hoặc" thì viết cả dòng trong ngoặc. Thêm bài thì xem lại cách chia dòng, và chỉ dùng lời người dùng đưa hay
   nguồn cho phép.
-- Kệ phóng sinh (cũng chỉ có ở bản web) là một bài văn khấn (`Prayer`) ở `src/data/vanKhan.json`: bài khấn chỉ có ở bản
-  web thì thêm vào đó, mỗi câu một dòng trong `paragraphs`, "(10 lần)" sau câu "Nam mô…" thì trang tự đếm.
+- Kệ phóng sinh từng nằm ở "Văn khấn": địa chỉ và đường dẫn đã gửi đi kiểu cũ vẫn phải mở được, nhờ `src/domain/moved.ts`
+  (`nav.ts`, `scripts/sharePages.ts` dùng). Chuyển bài từ Văn khấn sang phần khác thì ghi mã bài vào đó.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.
 - Không cho phóng to cả trang (người dùng muốn thế): viewport `maximum-scale=1, user-scalable=no` (`index.html`),
   `touch-action: pan-x pan-y` ở `html` (`theme.css`; cách chặn chính trên iPhone, vì Safari bỏ qua user-scalable=no) và

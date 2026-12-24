@@ -3,6 +3,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import packageJson from './package.json';
 import { sharePages } from './scripts/sharePages';
 
+/** Lúc build, để biết bản nào mới hơn: ghi trong mã (__BUILD_ID__) và trong index.html (src/app/update.ts so hai chỗ này). */
+const buildId = new Date().toISOString();
+
 // Bản web của Nghe Kinh: một trang (PWA) chạy được trên GitHub Pages ở thư mục con, nên mọi đường dẫn đều tương đối
 // ('./') và điều hướng bằng dấu # trong địa chỉ.
 export default defineConfig({
@@ -12,10 +15,14 @@ export default defineConfig({
   // Số phiên bản ghi cuối tab Cài đặt; và lần build, để biết bản trang đã đổi (độ dài bài tụng đã đếm thì đếm lại).
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
-    __BUILD_ID__: JSON.stringify(new Date().toISOString()),
+    __BUILD_ID__: JSON.stringify(buildId),
   },
   server: { port: 5173 },
   plugins: [
+    {
+      name: 'nghe-kinh-build-id',
+      transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'nghe-kinh-build', content: buildId }, injectTo: 'head' }],
+    },
     // Thẻ xem trước khi gửi đường dẫn (Facebook, Zalo…), và trang xem trước s/… cho từng bài (scripts/sharePages.ts).
     sharePages(),
     VitePWA({
@@ -57,7 +64,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/\/s\//],
         cleanupOutdatedCaches: true,
-        // Bản mới dùng ngay khi tải xong, nhưng không tự tải lại trang: đang nghe kinh thì không bị ngắt.
+        // Bản mới dùng ngay khi tải xong. Trang đang mở thì src/app/update.ts lo lúc nào mở lại, để không ngắt ngang.
         skipWaiting: true,
         clientsClaim: true,
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

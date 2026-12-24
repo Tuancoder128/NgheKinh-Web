@@ -10,7 +10,7 @@ import {
   updatePrayerProfile,
   type PrayerProfile,
 } from '../../data/userData';
-import { noteRanges, repeatIn, withDefaultBells } from '../../domain/chantText';
+import { withDefaultBells } from '../../domain/chantText';
 import { lunarDateLabel } from '../../domain/dates';
 import { today, type LocalDate } from '../../domain/localDate';
 import { fillPrayerBlanks, isEditableBlank, type PrayerFill } from '../../domain/prayerFill';
@@ -64,9 +64,8 @@ const DEFAULT_WISHES: readonly string[] = [PRAYER_WISHES[0].label];
 
 /**
  * Bài khấn đã chia dòng, đã điền ngày âm lịch, tên, nơi ở… (xem fillPrayerBlanks), kèm các chữ cần đọc để chữ tự
- * chạy; dòng ghi chú như "(3 lạy)" không đọc, câu ghi "(10 lần)" thì niệm đủ mười lần chữ mới sang câu sau. Văn khấn
- * không ghi chỗ thỉnh chuông, nên khi tự chạy thì thỉnh như bài tụng không có dấu chuông: sau mỗi câu "Nam mô…" (câu
- * niệm nhiều lần thì sau lần cuối) và ba tiếng cuối bài.
+ * chạy; dòng ghi chú như "(3 lạy)" không đọc. Văn khấn không ghi chỗ thỉnh chuông, nên khi tự chạy thì thỉnh như bài
+ * tụng không có dấu chuông: sau mỗi câu "Nam mô…" và ba tiếng cuối bài.
  */
 class PrayerContent {
   readonly reading: ReadAlongText;
@@ -83,10 +82,8 @@ class PrayerContent {
   ) {
     const filled = withDefaultBells(prayer.paragraphs.map((paragraph) => fillPrayerBlanks(toLine(paragraph), fill)));
     // Ghi chú trong ngoặc sau câu niệm, như "(3 lạy)", cũng không đọc.
-    this.reading = new ReadAlongText(
-      filled,
-      (line) => (line.kind === 'NOTE' ? [] : spokenWords(line.kind === 'INVOCATION' ? line.text.split('(')[0] : line.text)),
-      true,
+    this.reading = new ReadAlongText(filled, (line) =>
+      line.kind === 'NOTE' ? [] : spokenWords(line.kind === 'INVOCATION' ? line.text.split('(')[0] : line.text),
     );
     const blanks = new Set<string>();
     let wishLine: number | null = null;
@@ -344,14 +341,10 @@ function toFill(profile: PrayerProfile, date: LocalDate): PrayerFill {
   };
 }
 
-/** "Nam mô…" là câu niệm, có thể kèm số lần như "(10 lần)"; "(…)" là ghi chú, "– …" hoặc "- …" là một ý liệt kê. */
+/** "Nam mô…" là câu niệm, "(…)" là ghi chú, "– …" hoặc "- …" là một ý liệt kê. */
 function toLine(source: string): ReadingLine {
   const paragraph = source.normalize('NFC');
-  if (paragraph.slice(0, 6).toLocaleLowerCase('vi') === 'nam mô') {
-    const notes = noteRanges(paragraph, 'INVOCATION');
-    const repeat = repeatIn(paragraph, notes);
-    return readingLine(paragraph, 'INVOCATION', repeat > 1 ? { notes, repeat } : {});
-  }
+  if (paragraph.slice(0, 6).toLocaleLowerCase('vi') === 'nam mô') return readingLine(paragraph, 'INVOCATION');
   if (paragraph.startsWith('(') && paragraph.endsWith(')')) return readingLine(paragraph, 'NOTE');
   if (paragraph.startsWith('– ') || paragraph.startsWith('- ')) {
     return readingLine(paragraph.slice(2).trim(), 'LIST_ITEM');

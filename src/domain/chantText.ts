@@ -233,16 +233,15 @@ function joinAfterBlanks(sentences: string[]): string[] {
 function lineOf(text: string, bells: number): ReadingLine {
   const kind: ReadingLineKind = isNote(text) ? 'NOTE' : isInvocation(text) ? 'INVOCATION' : 'BODY';
   const notes = noteRanges(text, kind);
-  return readingLine(text, kind, { bells, notes, repeat: repeatIn(text, notes) });
-}
-
-/** Số lần tụng câu [text] ghi ở các ghi chú [notes] của câu, như "(3 lần)"; 1 khi không ghi số lần. */
-export function repeatIn(text: string, notes: readonly TextRange[]): number {
+  let repeat = 1;
   for (const note of notes) {
     const count = repeatCount(text.slice(note.start, note.end));
-    if (count != null) return count;
+    if (count != null) {
+      repeat = count;
+      break;
+    }
   }
-  return 1;
+  return readingLine(text, kind, { bells, notes, repeat });
 }
 
 /** Vị trí các ghi chú trong ngoặc của một dòng, như "(3 lần)"; dòng chỉ có ghi chú thì không tính riêng. */

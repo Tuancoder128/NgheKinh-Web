@@ -13,7 +13,6 @@ import {
   type YouTubePlaylist,
 } from './model';
 import vanCung from './vanCung.json';
-import vanKhan from './vanKhan.json';
 
 /** Danh mục kèm bảng tra theo mã, dựng một lần sau khi đọc. */
 export interface CatalogIndex {
@@ -128,17 +127,12 @@ export const catalogError = signal<string | null>(null);
 export const catalog = computed(() => catalogIndex.value?.catalog ?? null);
 
 /**
- * Thêm các bài chỉ có ở bản web vào danh mục [raw]: văn cúng (vanCung.json), kệ phóng sinh (vanKhan.json). Danh mục chép
- * từ bản Android nên không ghi thẳng vào đó được: lần `npm run sync-android` sau là mất.
+ * Thêm các bài văn cúng (vanCung.json, chỉ có ở bản web) vào danh mục [raw]. Danh mục chép từ bản Android nên không ghi
+ * thẳng vào đó được: lần `npm run sync-android` sau là mất.
  */
-function withWebTexts(raw: Record<string, unknown>): Record<string, unknown> {
-  const joined = (key: string, added: readonly unknown[]) => [...(Array.isArray(raw[key]) ? raw[key] : []), ...added];
-  return {
-    ...raw,
-    sources: joined('sources', vanCung.sources),
-    chants: joined('chants', vanCung.chants),
-    prayers: joined('prayers', vanKhan.prayers),
-  };
+function withOfferings(raw: Record<string, unknown>): Record<string, unknown> {
+  const joined = (key: 'sources' | 'chants') => [...(Array.isArray(raw[key]) ? raw[key] : []), ...vanCung[key]];
+  return { ...raw, sources: joined('sources'), chants: joined('chants') };
 }
 
 /**
@@ -149,7 +143,7 @@ export async function loadCatalog(): Promise<void> {
   try {
     const response = await fetch('./data/catalog.json', { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    catalogIndex.value = indexCatalog(normalizeCatalog(withWebTexts(await response.json())));
+    catalogIndex.value = indexCatalog(normalizeCatalog(withOfferings(await response.json())));
     catalogError.value = null;
   } catch (error) {
     console.error('Không đọc được danh mục', error);

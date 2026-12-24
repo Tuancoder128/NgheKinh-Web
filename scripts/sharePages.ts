@@ -1,7 +1,7 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import catalog from '../public/data/catalog.json';
 import vanCung from '../src/data/vanCung.json';
-import vanKhan from '../src/data/vanKhan.json';
+import { MOVED_PRAYERS } from '../src/domain/moved';
 
 // Trang xem trước khi gửi bài cho người thân (chỉ có ở bản web). Địa chỉ các màn dùng dấu # (#/nghe/<mã bài>), mà
 // Facebook, Zalo, Messenger đọc trang để vẽ khung xem trước thì bỏ phần sau dấu #: bài nào cũng hiện giống nhau, không
@@ -111,9 +111,10 @@ export function sharePages(): Plugin {
     },
     generateBundle() {
       const data = catalog as unknown as CatalogData;
-      const emit = (folder: string, id: string, name: string, title: string, description: string) => {
+      // [at]: thư mục khác thư mục của bài, cho địa chỉ cũ của bài đã chuyển phần.
+      const emit = (folder: string, id: string, name: string, title: string, description: string, at = folder) => {
         if (!SAFE_ID.test(id)) return;
-        const path = `s/${folder}/${id}.html`;
+        const path = `s/${at}/${id}.html`;
         const source = sharePage(path, `${folder}/${id}`, name, title, description);
         this.emitFile({ type: 'asset', fileName: path, source });
       };
@@ -125,9 +126,11 @@ export function sharePages(): Plugin {
       for (const chant of [...data.chants, ...(vanCung.chants as CatalogData['chants'])]) {
         const about = chant.subtitle ? `${chant.subtitle}. ` : '';
         const description = `${about}Tụng theo lời trên Nghe Kinh: chữ to, tự chạy theo nhịp.`;
-        emit('tung-kinh', chant.id, chant.title, chant.offering ? chant.title : `Cùng tụng ${chant.title}`, description);
+        const title = chant.offering ? chant.title : `Cùng tụng ${chant.title}`;
+        emit('tung-kinh', chant.id, chant.title, title, description);
+        if (MOVED_PRAYERS.has(chant.id)) emit('tung-kinh', chant.id, chant.title, title, description, 'van-khan');
       }
-      for (const prayer of [...data.prayers, ...(vanKhan.prayers as CatalogData['prayers'])]) {
+      for (const prayer of data.prayers) {
         const about = prayer.meaning ? `${prayer.meaning.trim()} ` : '';
         emit('van-khan', prayer.id, prayer.title, prayer.title, `${about}Đọc văn khấn trên Nghe Kinh.`);
       }

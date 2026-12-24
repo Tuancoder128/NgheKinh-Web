@@ -15,6 +15,8 @@ import { BodhiLeaf } from '../ui/Icon';
 import { PlayerOverlay } from '../ui/player/PlayerScreen';
 import { overlays, screens } from './nav';
 import { ScreenStack } from './ScreenStack';
+import { hideSplash, showSplash } from './splash';
+import { askingForUpdate, takingUpdate } from './update';
 import './App.css';
 
 /**
@@ -24,7 +26,7 @@ import './App.css';
 export function App() {
   const index = catalogIndex.value;
   const error = catalogError.value;
-  useHideSplash(index != null || error != null);
+  useSplash((index != null || error != null) && !askingForUpdate.value, takingUpdate.value);
 
   if (!index) return error ? <CatalogError message={error} /> : null;
   return (
@@ -46,15 +48,15 @@ export function App() {
   );
 }
 
-/** Đọc xong danh mục (hay đọc lỗi): màn chờ mờ đi (lá, chữ trước, rồi nền), như lúc rời màn chờ bên Android. */
-function useHideSplash(ready: boolean): void {
+/**
+ * Màn chờ che trang tới khi [ready] (đọc xong danh mục hay đọc lỗi, và hỏi xong có bản mới không); che lên lại lúc
+ * [updating] (đang lấy bản mới, rồi trang tự mở lại).
+ */
+function useSplash(ready: boolean, updating: boolean): void {
   useEffect(() => {
-    if (!ready) return;
-    const splash = document.getElementById('splash');
-    if (!splash) return;
-    splash.classList.add('leaving');
-    window.setTimeout(() => splash.remove(), 600);
-  }, [ready]);
+    if (updating) showSplash('Đang mở bản mới của Nghe Kinh, bác chờ một chút nhé…');
+    else if (ready) hideSplash();
+  }, [ready, updating]);
 }
 
 /**

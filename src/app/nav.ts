@@ -1,4 +1,5 @@
 import { computed, signal } from '@preact/signals';
+import { MOVED_PRAYERS } from '../domain/moved';
 
 // Điều hướng như back stack bên Android (navigation/AppNavigation.kt), gắn với lịch sử của trình duyệt: mỗi màn hình,
 // mỗi lớp phủ (màn đang phát, bảng kéo lên) là một mục lịch sử, nên nút quay lại của điện thoại hay trình duyệt đóng
@@ -41,6 +42,7 @@ type Entry = ScreenEntry | OverlayEntry;
 
 const HOME: Route = { name: 'home' };
 const STORAGE_KEY = 'nk.nav';
+const SCROLL_KEY = 'nk.scroll';
 
 /** Mọi mục đã mở, đánh số theo vị trí trong lịch sử trình duyệt (state.nk); [depth] là mục đang hiện. */
 const entries = signal<readonly Entry[]>([]);
@@ -96,6 +98,11 @@ export function hashOf(route: Route): string {
   }
 }
 
+/** Bài văn khấn [id]; bài đã chuyển sang Văn cúng thì mở ở đó. */
+function prayerRoute(id: string): Route {
+  return MOVED_PRAYERS.has(id) ? { name: 'chant', id } : { name: 'prayer', id };
+}
+
 function routeOf(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');
   const [first, second, third] = path.split('/');
@@ -104,7 +111,7 @@ function routeOf(hash: string): Route {
   if (first === 'cai-dat') return { name: 'settings' };
   if (first === 'chu-de' && second) return { name: 'category', id: decodeURIComponent(second) };
   if (first === 'nghe' && second) return { name: 'track', id: decodeURIComponent(second) };
-  if (first === 'van-khan' && second) return { name: 'prayer', id: decodeURIComponent(second) };
+  if (first === 'van-khan' && second) return prayerRoute(decodeURIComponent(second));
   // #/tung-kinh/<mã bài>/tiep: bấm thông báo nhắc tụng (public/push-sw.js), tụng tiếp ngay chỗ dở.
   if (first === 'tung-kinh' && second) return { name: 'chant', id: decodeURIComponent(second), resume: third === 'tiep' };
   if (first === 'chuyen-de' && second) return { name: 'spotlight', id: decodeURIComponent(second) };
@@ -133,6 +140,37 @@ function restoreFocus(element: HTMLElement | undefined): void {
     if (!element.isConnected || element.closest('[inert]') || element.getClientRects().length === 0) return;
     element.focus({ preventScroll: true });
   }, 0);
+}
+
+/** Chỗ đang cuộn của từng màn, theo key của màn: ScreenStack.tsx ghi lúc bác cuộn, trả lại khi màn hiện ra. */
+export const scrollOffsets = new Map<number, number>();
+
+/**
+ * Trang sắp tự mở lại bằng bản mới (update.ts): nhớ chỗ đang xem ở từng màn, để mở lại vẫn ở đúng chỗ. Bài đang tụng thì
+ * tụng tiếp ngay chỗ dở, không hỏi.
+ */
+export function keepPlaces(): void {
+  entries.value = entries.peek().map((entry) =>
+    entry.kind === 'screen' && entry.route.name === 'chant' ? { ...entry, route: { ...entry.route, resume: true } } : entry,
+  );
+  persist();
+  const kept = screens.peek().map(({ key }) => [key, scrollOffsets.get(key) ?? 0]);
+  try {
+    sessionStorage.setItem(SCROLL_KEY, JSON.stringify(kept));
+  } catch {
+    // Không nhớ được thì các màn mở lại ở đầu trang.
+  }
+}
+
+/** Lấy lại chỗ đang cuộn do [keepPlaces] nhớ; chỉ dùng một lần. */
+function restoreScrollOffsets(): void {
+  try {
+    const kept: [number, number][] = JSON.parse(sessionStorage.getItem(SCROLL_KEY) ?? '[]');
+    sessionStorage.removeItem(SCROLL_KEY);
+    for (const [key, top] of kept) scrollOffsets.set(key, top);
+  } catch {
+    // Như trên.
+  }
 }
 
 function persist(): void {
@@ -283,8 +321,11 @@ export function startNavigation(): void {
     saved = null;
   }
   if (saved && current != null && Array.isArray(saved.entries) && saved.entries[current]) {
-    entries.value = saved.entries;
+    entries.value = saved.entries.map((entry) =>
+      entry.kind === 'screen' && entry.route.name === 'prayer' ? { ...entry, route: prayerRoute(entry.route.id) } : entry,
+    );
     nextKey = saved.nextKey;
+    restoreScrollOffsets();
     // Lớp phủ không mở lại sau khi tải lại trang: về màn hình nằm dưới.
     let screenIndex = current;
     while (screenIndex > 0 && saved.entries[screenIndex].kind === 'overlay') screenIndex--;
