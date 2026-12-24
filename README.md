@@ -797,8 +797,8 @@ lượt sau "điếc"; lượt "điếc" mở hơn 20 giây rồi tắt thì 4 g
 
 Còn lại (cần iPhone thật):
 
-- [ ] Mở từ biểu tượng trên màn hình chính: tắt hẳn rồi mở lại, "Nói lần lượt từng điều", nói đủ ba điều, rồi pháp danh, thầy
-  chủ lễ. Không được thì bật nhật ký (chạm năm lần vào dòng "Phiên bản web"), thử lại, "Chép nhật ký" gửi lại.
+- [x] Nói đủ năm điều (họ tên, năm sinh, nơi ở, pháp danh, thầy chủ lễ): người dùng thử trên iPhone, báo đã nhận được
+  (24/12/2026). Sau này hỏng lại thì bật nhật ký (chạm năm lần vào dòng "Phiên bản web"), thử lại, "Chép nhật ký" gửi lại.
 - [ ] Nghe bài kinh trước rồi mới nói; nói xong mở bài kinh, bật "Tự chạy": tiếng có to như thường không.
 - [ ] iOS có bản sửa bug 326069 rồi thì thử lại: một lượt micro vẫn dùng được, chỉ phần giữ âm thanh, tự chữa là thừa.
 
