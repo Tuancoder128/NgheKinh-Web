@@ -157,8 +157,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
-- Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề", ngay dưới "Chủ đề" là
-  "Văn cúng", rồi "Văn khấn".
+- Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
+  khấn" (có Kệ phóng sinh), rồi "Văn cúng".
 - Văn cúng (chỉ có ở bản web): tên bài, nguồn, lời giới thiệu ở `src/data/vanCung.json`, lời bài ở
   `public/data/van-cung/*.txt` (cách viết như `public/data/chants/`). Đừng ghi vào `catalog.json` hay `chants/`:
   `npm run sync-android` chép đè. Chúng là bài tụng (`Chant`, `offering: true`), mở ở `#/tung-kinh/<id>`, nên chức năng

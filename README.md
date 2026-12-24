@@ -486,8 +486,12 @@ Còn lại:
 tượng trên màn hình chính) vẫn chạy bản cũ tới lần mở sau, nên người dùng tưởng chưa có phần mới. Nay bản mới sẵn sàng
 thì hiện thông báo "Đã có bản mới của Nghe Kinh. Bác bấm “Tải lại” để dùng bản mới." với nút "Tải lại" và dấu ✕
 (`src/app/update.ts`). Đang nghe hay đang tụng thì chờ dừng hẳn 5 giây mới báo; lần đầu mở trang (service worker mới
-cài) không báo; trang không bao giờ tự tải lại. Trang để mở lâu thì mỗi lần quay lại trang, cứ một giờ hỏi bản mới một
-lần. Thông báo để 30 giây; không bấm thì lần mở sau cũng tự dùng bản mới.
+cài) không báo; trang không bao giờ tự tải lại. Trang để mở lâu thì mỗi lần quay lại trang là hỏi bản mới, cách lần hỏi
+trước ít nhất một phút (tệp `sw.js`, 3 KB). Thông báo để 30 giây; không bấm thì lần mở sau cũng tự dùng bản mới.
+
+Trước 24/12/2026 thì một giờ mới hỏi một lần: người dùng quay lại trang đang mở sau khi có bản mới mà không thấy Kệ phóng
+sinh, cũng không thấy báo. Đã dựng lại trên máy này với một trình duyệt giữ bản cũ: mở lại lần đầu vẫn là bản cũ, khoảng 6
+giây sau báo bản mới; bấm "Tải lại" hay mở lại lần hai thì thấy bản mới; trang để mở, hai phút sau quay lại thì nay có báo.
 
 Đã thử (bản build, service worker trên localhost): lần đầu mở không báo; build lại rồi hỏi bản mới thì báo, bấm "Tải
 lại" là chạy bản mới; đang phát bài thì chưa báo, bấm dừng thì báo; bấm ✕ thì không báo lại trong lần mở đó.
@@ -957,8 +961,9 @@ Trình duyệt trên máy tính không chụm hai ngón thật được, nên ch
 ## Tụng kinh lên trên Chủ đề, thêm phần Văn cúng
 
 Người dùng nhờ (24/12/2026): ở Trang chủ, đưa "Tụng kinh" lên trên "Chủ đề", và ngay dưới "Chủ đề" thêm phần "Văn cúng"
-với các bài của Thiền Tôn Phật Quang, có đủ chức năng như phần Tụng kinh. Thứ tự nay là: thẻ Hôm nay, Tụng kinh, Chủ đề,
-Văn cúng, Văn khấn, rồi video, gợi ý, chuyên đề, kênh. Bản Android, iOS chưa có.
+với các bài của Thiền Tôn Phật Quang, có đủ chức năng như phần Tụng kinh. Sau đó nhờ chuyển "Văn cúng" xuống dưới "Văn
+khấn". Thứ tự nay là: thẻ Hôm nay, Tụng kinh, Chủ đề, Văn khấn, Văn cúng, rồi video, gợi ý, chuyên đề, kênh. Bản Android,
+iOS chưa có.
 
 Hai bài, lời do người dùng chép từ trang của chùa rồi dán vào (nhờ ba bài, nhưng đường dẫn thứ nhất và thứ ba là cùng một
 trang):

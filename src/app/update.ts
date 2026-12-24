@@ -11,8 +11,11 @@ import { chantingNow } from '../reading/practice';
 /** Dừng nghe, dừng tụng chừng này rồi mới báo: lúc chuyển bài trình phát cũng dừng thoáng qua. */
 const IDLE_MS = 5_000;
 
-/** Trang để mở lâu (biểu tượng trên màn hình chính): mỗi lần bác quay lại trang, cứ chừng này thì hỏi bản mới một lần. */
-const CHECK_EVERY_MS = 60 * 60 * 1000;
+/**
+ * Trang để mở lâu (biểu tượng trên màn hình chính, thẻ trình duyệt chưa đóng): bác quay lại trang thì hỏi có bản mới
+ * không, cách lần hỏi trước ít nhất chừng này. Mỗi lần hỏi chỉ tải lại sw.js, vài KB.
+ */
+const CHECK_EVERY_MS = 60 * 1000;
 
 /** Bản mới đã tải xong, đang dùng cho lần mở sau. */
 const updateReady = signal(false);

@@ -24,7 +24,7 @@ import './Home.css';
  *    hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một thẻ ở đây.
  * 2. Tụng kinh: các bài tụng theo lời, đứng trên hàng chủ đề (bên Android thì ở dưới).
  * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
- * 4. Văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh), rồi văn khấn.
+ * 4. Văn khấn, rồi văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh).
  * 5. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
  * Các bài đang nghe dở khác, bài đã lưu, bài nghe gần đây nằm ở tab Của tôi, không lặp lại ở đây.
  */
@@ -81,19 +81,19 @@ export function HomeScreen() {
             />
           ))}
         </div>
-        {offerings.length > 0 && (
-          <>
-            <SectionHeader title="Văn cúng" subtitle="Nghi thức cúng và cầu siêu, bấm vào để tụng" />
-            {offerings.map((chant) => (
-              <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
-            ))}
-          </>
-        )}
         {catalog.prayers.length > 0 && (
           <>
             <SectionHeader title="Văn khấn" subtitle="Chọn bài theo nơi lễ, bấm vào để đọc" />
             {catalog.prayers.map((prayer) => (
               <PrayerCard key={prayer.id} prayer={prayer} onClick={() => openPrayer(prayer.id)} />
+            ))}
+          </>
+        )}
+        {offerings.length > 0 && (
+          <>
+            <SectionHeader title="Văn cúng" subtitle="Nghi thức cúng và cầu siêu, bấm vào để tụng" />
+            {offerings.map((chant) => (
+              <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
             ))}
           </>
         )}
