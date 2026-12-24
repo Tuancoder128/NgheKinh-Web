@@ -1062,8 +1062,9 @@ Trình duyệt trên máy tính không chụm hai ngón thật được, nên ch
 
 Người dùng nhờ (24/12/2026): ở Trang chủ, đưa "Tụng kinh" lên trên "Chủ đề", và ngay dưới "Chủ đề" thêm phần "Văn cúng"
 với các bài của Thiền Tôn Phật Quang, có đủ chức năng như phần Tụng kinh. Sau đó nhờ chuyển "Văn cúng" xuống dưới "Văn
-khấn", rồi thêm Kệ phóng sinh vào "Văn cúng". Thứ tự nay là: thẻ Hôm nay, Tụng kinh, Chủ đề, Văn khấn, Văn cúng, rồi
-video, gợi ý, chuyên đề, kênh. Bản Android, iOS chưa có.
+khấn", rồi thêm Kệ phóng sinh vào "Văn cúng", và tối cùng ngày nhờ chuyển "Gợi ý cho bác" xuống dưới cùng. Thứ tự nay là:
+thẻ Hôm nay, Tụng kinh, Chủ đề, Văn khấn, Văn cúng, rồi video, chuyên đề, kênh YouTube, cuối cùng là Gợi ý cho bác. Bản
+Android, iOS chưa có.
 
 Ba bài. Hai bài đầu, lời do người dùng chép từ trang của chùa rồi dán vào (nhờ ba bài, nhưng đường dẫn thứ nhất và thứ ba
 là cùng một trang); bài thứ ba người dùng đưa lời, chưa rõ nguồn:

@@ -25,7 +25,8 @@ import './Home.css';
  * 2. Tụng kinh: các bài tụng theo lời, đứng trên hàng chủ đề (bên Android thì ở dưới).
  * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
  * 4. Văn khấn, rồi văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh).
- * 5. Nghe và xem: video nổi bật, gợi ý, chuyên đề, kênh YouTube.
+ * 5. Nghe và xem: video nổi bật, chuyên đề, kênh YouTube.
+ * 6. Gợi ý cho bác: những bài chưa nghe, ở dưới cùng (người dùng bảo, 24/12/2026).
  * Các bài đang nghe dở khác, bài đã lưu, bài nghe gần đây nằm ở tab Của tôi, không lặp lại ở đây.
  */
 export function HomeScreen() {
@@ -100,14 +101,6 @@ export function HomeScreen() {
         {catalog.highlights.map((highlight) => (
           <HighlightCard key={highlight.id} highlight={highlight} onClick={() => openVideos(highlight.id)} />
         ))}
-        {featured.length > 0 && (
-          <>
-            <SectionHeader title="Gợi ý cho bác" />
-            {featured.map((track, i) => (
-              <TrackRow key={track.id} track={track} onClick={() => playAndOpen(featured, i)} />
-            ))}
-          </>
-        )}
         {spotlights.map((spotlight) => (
           <SpotlightBanner key={spotlight.id} spotlight={spotlight} onClick={() => openSpotlight(spotlight.id)} />
         ))}
@@ -117,6 +110,14 @@ export function HomeScreen() {
             <PlaylistRow playlists={channel.playlists} onOpen={openVideos} limit={HOME_PLAYLISTS} />
           </div>
         ))}
+        {featured.length > 0 && (
+          <>
+            <SectionHeader title="Gợi ý cho bác" />
+            {featured.map((track, i) => (
+              <TrackRow key={track.id} track={track} onClick={() => playAndOpen(featured, i)} />
+            ))}
+          </>
+        )}
       </div>
     </div>
   );
