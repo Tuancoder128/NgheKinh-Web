@@ -1,6 +1,7 @@
 import { computed, signal, type Signal } from '@preact/signals';
 import { NO_BEADS, type Beads } from '../domain/beads';
 import { MAX_TURNS } from '../domain/chantTurns';
+import type { MemorialDay } from '../domain/memorialDays';
 import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
 import { DEFAULT_REMINDER, type ReminderSettings } from '../domain/reminderCalendar';
 
@@ -598,6 +599,36 @@ export function updatePrayerProfile(transform: (profile: PrayerProfile) => Praye
   });
 }
 
+const isMemorialDays = (value: unknown): value is MemorialDay[] =>
+  Array.isArray(value) &&
+  value.every(
+    (item) =>
+      isObject(item) &&
+      typeof item.id === 'string' &&
+      typeof item.name === 'string' &&
+      item.name !== '' &&
+      Number.isInteger(item.day) &&
+      (item.day as number) >= 1 &&
+      (item.day as number) <= 30 &&
+      Number.isInteger(item.month) &&
+      (item.month as number) >= 1 &&
+      (item.month as number) <= 12,
+  );
+
+/** Ngày giỗ trong nhà (chỉ có ở bản web), theo thứ tự bác ghi. Chỉ nằm trong máy và trong bản sao của bác. */
+export const memorialDays = persisted('memorialDays', [] as MemorialDay[], isMemorialDays);
+
+/** Thêm một ngày giỗ, hay ghi lại ngày giỗ đã có cùng mã. */
+export function saveMemorialDay(memorial: MemorialDay): void {
+  const list = memorialDays.peek();
+  const known = list.some((item) => item.id === memorial.id);
+  save(memorialDays, 'memorialDays', known ? list.map((item) => (item.id === memorial.id ? memorial : item)) : [...list, memorial]);
+}
+
+export function removeMemorialDay(id: string): void {
+  save(memorialDays, 'memorialDays', memorialDays.peek().filter((item) => item.id !== id));
+}
+
 const isReminder = (value: unknown): value is ReminderSettings =>
   isObject(value) &&
   typeof value.daily === 'boolean' &&
@@ -621,8 +652,10 @@ export interface CalendarExport {
   /** Lúc tạo tệp lịch (giờ ISO). */
   readonly at: string;
   readonly settings: ReminderSettings;
-  /** Ngày cuối có nhắc rằm, mùng 1, ngày vía ("2028-12-13"); null khi không nhắc những ngày đó. */
+  /** Ngày cuối có nhắc rằm, mùng 1, ngày vía, ngày giỗ ("2028-12-13"); null khi không nhắc những ngày đó. */
   readonly until: string | null;
+  /** Các ngày giỗ có trong lịch (memorialSignature); lần thêm trước khi có phần ngày giỗ thì không ghi. */
+  readonly memorials?: string;
 }
 
 const isCalendarExport = (value: unknown): value is CalendarExport | null =>
@@ -630,7 +663,8 @@ const isCalendarExport = (value: unknown): value is CalendarExport | null =>
   (isObject(value) &&
     typeof value.at === 'string' &&
     isReminder(value.settings) &&
-    (value.until === null || typeof value.until === 'string'));
+    (value.until === null || typeof value.until === 'string') &&
+    (value.memorials === undefined || typeof value.memorials === 'string'));
 
 export const calendarExport = persisted('reminderExport', null as CalendarExport | null, isCalendarExport);
 

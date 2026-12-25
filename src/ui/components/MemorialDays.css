@@ -1,0 +1,177 @@
+/* Ngày giỗ trong nhà (MemorialDays.tsx, chỉ có ở bản web). */
+
+.memorial-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px 20px 24px;
+}
+
+.memorial-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Một ngày giỗ: cả dòng là nút, chạm để sửa. */
+.memorial-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--shape-medium);
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+}
+
+.memorial-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.memorial-row__next {
+  color: var(--on-surface-variant);
+}
+
+.memorial-row__action {
+  flex: none;
+  color: var(--primary);
+}
+
+.memorial-list__add {
+  min-height: 56px;
+  padding-block: 8px;
+}
+
+.memorial-reminder {
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.memorial-reminder p {
+  margin: 0;
+}
+
+.memorial-reminder .push-reminder {
+  margin-top: 0;
+}
+
+.memorial-reminder__button {
+  min-height: 56px;
+  padding-block: 8px;
+}
+
+/* Bảng ghi một ngày giỗ. */
+.memorial-form {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 20px 24px;
+}
+
+.memorial-form__group {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.memorial-form__group legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+/* Hai cột (màn rộng thì bốn), để ông với bà, cha với mẹ luôn cạnh nhau. */
+.memorial-form__people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 600px) {
+  .memorial-form__people {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.memorial-chip {
+  justify-content: center;
+  min-height: 52px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: var(--on-surface);
+}
+
+.memorial-chip.filter-chip--selected {
+  padding: 4px 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.memorial-form__date {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  gap: 12px;
+}
+
+/* Ô chọn ngày, tháng: mũi tên tự vẽ cho giống nhau trên mọi máy. */
+.memorial-form .memorial-select {
+  appearance: none;
+  padding-right: 40px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--primary) 50%) right 23px center / 9px 9px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--primary) 50%) right 14px center / 9px 9px no-repeat;
+  cursor: pointer;
+}
+
+.memorial-form .memorial-select:focus {
+  padding-right: 39px;
+}
+
+.memorial-select option {
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+
+.memorial-form__next {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+
+.memorial-form__next .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--primary);
+}
+
+.memorial-form__missing {
+  margin: 0;
+  color: var(--error);
+}
+
+.memorial-form__missing:not(:empty) {
+  margin-bottom: 12px;
+}
+
+.memorial-form__save {
+  min-height: 56px;
+}
+
+.memorial-form__remove {
+  min-height: 52px;
+  margin-top: 8px;
+  color: var(--error);
+}

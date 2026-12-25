@@ -227,14 +227,16 @@ export function navigate(route: Route): void {
  */
 export function replace(route: Route): void {
   if (navigating) return;
-  const top = entries.value[depth.value];
-  if (top?.kind !== 'screen') return;
-  const entry = screenEntry(route);
-  // Màn thay vào nằm đúng chỗ màn cũ: quay lại thì tiêu điểm về nút đã mở màn cũ (như ảnh một vị ở trang chuyên đề).
-  const opener = openers.get(top);
+  if (entries.value[depth.value]?.kind !== 'screen') return;
+  replaceTop(screenEntry(route));
+  history.replaceState({ nk: depth.value }, '', hashOf(route));
+}
+
+/** Đặt [entry] vào đúng chỗ mục trên cùng: quay lại thì tiêu điểm về nút đã mở mục cũ (như ảnh một vị ở chuyên đề). */
+function replaceTop(entry: Entry): void {
+  const opener = openers.get(entries.value[depth.value]);
   if (opener) openers.set(entry, opener);
   entries.value = [...entries.value.slice(0, depth.value), entry];
-  history.replaceState({ nk: depth.value }, '', hashOf(route));
   persist();
 }
 
@@ -265,6 +267,12 @@ export function selectTab(tab: Tab): void {
 export function openOverlay(id: string): void {
   if (navigating || overlays.value.includes(id)) return;
   push({ kind: 'overlay', key: nextKey++, id });
+}
+
+/** Thay lớp phủ trên cùng bằng lớp phủ [id], không thêm mục lịch sử: đóng [id] thì về thẳng màn bên dưới. */
+export function replaceOverlay(id: string): void {
+  if (navigating || entries.value[depth.value]?.kind !== 'overlay') return;
+  replaceTop({ kind: 'overlay', key: nextKey++, id });
 }
 
 /** Đóng lớp phủ [id] cùng mọi lớp mở chồng trên nó. */

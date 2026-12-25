@@ -24,8 +24,23 @@ export function lunarShortLabel(date: LocalDate = today()): string {
 
 /** Tháng âm lịch: tháng 1 là "Giêng", tháng 12 là "Chạp", còn lại ghi số; có ghi tháng nhuận. */
 function monthLabel(lunar: LunarDate): string {
-  const month = lunar.month === 1 ? 'Giêng' : lunar.month === 12 ? 'Chạp' : String(lunar.month);
+  const month = lunarMonthName(lunar.month);
   return lunar.isLeapMonth ? `${month} nhuận` : month;
+}
+
+/** Tên tháng âm lịch, đứng sau chữ "tháng": "Giêng", "2"… "11", "Chạp". */
+export function lunarMonthName(month: number): string {
+  return month === 1 ? 'Giêng' : month === 12 ? 'Chạp' : String(month);
+}
+
+/** "mùng 5 tháng 3", "ngày 23 tháng Chạp": ngày âm lịch lặp lại hằng năm, như ngày giỗ. */
+export function lunarDayLabel(day: number, month: number): string {
+  return `${day <= 10 ? 'mùng' : 'ngày'} ${day} tháng ${lunarMonthName(month)}`;
+}
+
+/** "Chủ Nhật, 11/4/2027": thứ và ngày dương lịch, ngắn gọn; ngày sắp tới thì khỏi ghi năm ([withYear] là false). */
+export function weekdayLabel(date: LocalDate, withYear = true): string {
+  return `${WEEKDAYS[dayOfWeek(date) - 1]}, ${date.day}/${date.month}${withYear ? `/${date.year}` : ''}`;
 }
 
 /** Giờ nói như người Việt: "5 giờ sáng", "7 giờ 30 tối". */

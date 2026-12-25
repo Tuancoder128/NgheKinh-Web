@@ -23,10 +23,11 @@ export function DialogFrame({ open, id, onDismiss, large = false, children }: Di
   const top = useIsTopOverlay(open);
   const panel = useRef<HTMLDivElement>(null);
   const latestDismiss = useLatest(onDismiss);
+  const latestTop = useLatest(top);
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && latestTop.current) {
         event.stopPropagation();
         latestDismiss.current();
       }

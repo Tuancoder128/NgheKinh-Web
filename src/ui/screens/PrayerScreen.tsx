@@ -7,6 +7,7 @@ import type { Prayer } from '../../data/model';
 import {
   chantMode,
   chantPace,
+  memorialDays,
   prayerProfile,
   setChantMode,
   setChantPace,
@@ -16,6 +17,7 @@ import {
 import { withDefaultBells } from '../../domain/chantText';
 import { lunarDateLabel } from '../../domain/dates';
 import { today, type LocalDate } from '../../domain/localDate';
+import { FAMILY_PRAYER_ID, memorialNames, nearestMemorials, type MemorialDay } from '../../domain/memorialDays';
 import { fillPrayerBlanks, isEditableBlank, type PrayerFill } from '../../domain/prayerFill';
 import { ReadAlongText, readingLine, spokenWords, type ReadingLine } from '../../domain/readingText';
 import { unlockBell } from '../../reading/bell';
@@ -117,8 +119,12 @@ class PrayerContent {
 export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey: number; active: boolean }) {
   const prayer = catalogIndex.value?.prayerById.get(id) ?? null;
   const profile = prayerProfile.value;
+  const memorials = memorialDays.value;
   // Điền lại bài mỗi khi người dùng ghi tên, nơi ở, chọn điều cầu nguyện.
-  const content = useMemo(() => (prayer ? new PrayerContent(prayer, toFill(profile, today())) : null), [prayer, profile]);
+  const content = useMemo(
+    () => (prayer ? new PrayerContent(prayer, toFill(prayer, profile, memorials, today())) : null),
+    [prayer, profile, memorials],
+  );
   const contentRef = useRef(content);
   contentRef.current = content;
   const session = useMemo(() => new ReadAlongSession(() => contentRef.current?.reading ?? null), []);
@@ -356,9 +362,11 @@ function toggleWish(wish: string): void {
 
 /**
  * Thông tin điền vào văn khấn ngày [date]: ngày âm lịch, tên, năm sinh, nơi ở, nơi đến lễ, và câu cầu của các điều cầu
- * nguyện đang chọn (theo thứ tự các nút; chưa chọn gì thì cầu bình an).
+ * nguyện đang chọn (theo thứ tự các nút; chưa chọn gì thì cầu bình an). Văn khấn Gia tiên đọc đúng ngày giỗ thì xưng cả
+ * giỗ của ai.
  */
-function toFill(profile: PrayerProfile, date: LocalDate): PrayerFill {
+function toFill(prayer: Prayer, profile: PrayerProfile, memorials: readonly MemorialDay[], date: LocalDate): PrayerFill {
+  const memorial = prayer.id === FAMILY_PRAYER_ID ? nearestMemorials(memorials, date, 0) : null;
   const chosen = PRAYER_WISHES.filter((wish) => profile.wishes.includes(wish.label));
   return {
     date: lunarDateLabel(date),
@@ -367,6 +375,7 @@ function toFill(profile: PrayerProfile, date: LocalDate): PrayerFill {
     wishes: (chosen.length > 0 ? chosen : PRAYER_WISHES.slice(0, 1)).map((wish) => wish.phrase).join(', '),
     shrine: profile.shrine,
     birthYear: profile.birthYear,
+    memorial: memorial ? memorialNames(memorial.memorials) : '',
   };
 }
 

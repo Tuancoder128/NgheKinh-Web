@@ -1,8 +1,8 @@
 // Nhắc tụng kinh (ChantReminders.kt bên Android): service worker của trang (sw.js, do vite-plugin-pwa tạo) nạp tệp này.
 // Tới giờ, máy chủ nhắc tụng (push-server/) gửi một tín hiệu trống tới điện thoại; tệp này tự ghi lời nhắc, từ những gì
 // trang đã để sẵn trong Cache Storage "nk-nhac-tung" (src/app/pushReminder.ts): tên bác (thẻ "Người tụng, người khấn"),
-// bài đang tụng dở, các ngày rằm, mùng 1, ngày vía sắp tới. Bấm vào thông báo thì mở đúng bài đó. Tên bác, bài bác đang
-// tụng vì thế không rời khỏi máy của bác.
+// bài đang tụng dở, các ngày rằm, mùng 1, ngày vía, ngày giỗ trong nhà sắp tới. Bấm vào thông báo thì mở đúng bài đó.
+// Tên bác, bài bác đang tụng, tên người đã khuất vì thế không rời khỏi máy của bác.
 
 const REMINDER_CACHE = 'nk-nhac-tung';
 const REMINDER_FILE = new URL('nhac-tung.json', self.registration.scope).href;
@@ -43,17 +43,29 @@ function inviteOf(chantOfDay, chant) {
   return [`Mời bác tụng tiếp ${chant.title} nhé${done}.`, `#/tung-kinh/${encodeURIComponent(chant.id)}/tiep`];
 }
 
+/** Đúng ngày giỗ, buổi sáng và trưa: mời đọc văn khấn. Chiều tối thường đã cúng xong: mời tụng kinh như mọi ngày. */
+function prayerInviteOf(prayer) {
+  if (!prayer || !['buổi sáng', 'buổi trưa'].includes(partOfDay())) return null;
+  return [`Mời bác chạm vào đây để đọc ${prayer.title} nhé.`, `#/van-khan/${encodeURIComponent(prayer.id)}`];
+}
+
 /**
  * Lời nhắc gọi tên bác nếu trong Cài đặt đã có: "Bác An ơi, đến giờ tụng kinh rồi ạ". Tên ngày rằm, ngày vía nằm ở phần
- * dưới, vì dòng trên cùng dài quá thì điện thoại cắt bớt.
+ * dưới, vì dòng trên cùng dài quá thì điện thoại cắt bớt. Gần tới ngày giỗ và đúng ngày giỗ thì dòng trên cùng báo ngày
+ * giỗ, "Mai là giỗ ông nội", lời gọi tên bác chuyển xuống phần dưới.
  */
 function noticeOf(reminder) {
-  const day = reminder.settings?.specialDays ? reminder.days?.[todayIso()] : undefined;
-  const [invite, hash] = inviteOf(day?.chant, reminder.chant);
-  const body = `${invite} Chúc bác ${partOfDay()} an lạc.`;
+  const today = todayIso();
+  const day = reminder.settings?.specialDays ? reminder.days?.[today] : undefined;
+  const memorial = reminder.memorials?.[today];
+  const hello = `${reminder.name ? `Bác ${reminder.name}` : 'Bác'} ơi,`;
+  const [invite, hash] = prayerInviteOf(memorial?.prayer) ?? inviteOf(day?.chant, reminder.chant);
+  // Đúng ngày giỗ mà cũng là rằm, mùng 1, ngày vía: tên ngày đó nói đủ rồi, khỏi ghi lại ngày âm lịch.
+  const about = [day && memorial?.prayer ? '' : memorial?.text, day && `${day.title}.`].filter(Boolean).join(' ');
+  const opening = memorial ? `${hello} ${about.charAt(0).toLowerCase()}${about.slice(1)}` : about;
   return {
-    title: `${reminder.name ? `Bác ${reminder.name}` : 'Bác'} ơi, đến giờ tụng kinh rồi ạ`,
-    body: day ? `${day.title}. ${body}` : body,
+    title: memorial ? memorial.title : `${hello} đến giờ tụng kinh rồi ạ`,
+    body: [opening, invite, `Chúc bác ${partOfDay()} an lạc.`].filter(Boolean).join(' '),
     hash,
   };
 }

@@ -19,6 +19,7 @@ import { ChantCard, HighlightCard, PlaylistRow, PrayerCard, SpotlightBanner, You
 import { BackupHint, shouldRemindBackup } from '../components/BackupHint';
 import { BeadsCard } from '../components/BeadsCard';
 import { InstallCard, InstalledWelcome, showsInstallCard, showsInstalledWelcome } from '../components/InstallCard';
+import { MemorialCard } from '../components/MemorialDays';
 import { CategoryCard, SectionHeader, TrackRow } from '../components/Rows';
 import { shouldAskTextSize, TextSizeHint } from '../components/TextSizeHint';
 import { useNow } from '../hooks';
@@ -28,8 +29,8 @@ import './Home.css';
 
 /**
  * Trang chủ (HomeScreen.kt bên Android): việc của hôm nay và kho kinh để chọn, từ trên xuống:
- * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở, công phu, và bài
- *    đang nghe dở (chỉ có ở bản web). Rồi một thẻ nhắc (chỉ có ở bản
+ * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở, công phu, và ba điều
+ *    chỉ có ở bản web: văn khấn ngày rằm, mùng 1, ngày giỗ sắp tới, bài đang nghe dở. Rồi một thẻ nhắc (chỉ có ở bản
  *    web), mỗi lúc một thẻ cho đỡ rối: đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì
  *    hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật
  *    trên điện thoại, nút thêm Nghe Kinh vào màn hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một
@@ -37,7 +38,8 @@ import './Home.css';
  * 2. Tụng kinh: các bài tụng theo lời, rồi niệm Phật đếm chuỗi hạt (chỉ có ở bản web); đứng trên hàng chủ đề (bên
  *    Android thì ở dưới).
  * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang, chạm thẻ nào là phát luôn.
- * 4. Văn khấn, rồi văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh).
+ * 4. Văn khấn, ngày giỗ trong nhà, rồi văn cúng (ngày giỗ, văn cúng chỉ có ở bản web; văn cúng mở ra tụng như một bài
+ *    tụng kinh).
  * 5. Nghe và xem: video nổi bật, chuyên đề, kênh YouTube.
  * 6. Gợi ý cho bác: những bài chưa nghe, ở dưới cùng (người dùng bảo, 24/12/2026).
  * Các bài đang nghe dở khác, bài đã lưu, bài nghe gần đây nằm ở tab Của tôi, không lặp lại ở đây.
@@ -103,6 +105,7 @@ export function HomeScreen() {
             {catalog.prayers.map((prayer) => (
               <PrayerCard key={prayer.id} prayer={prayer} onClick={() => openPrayer(prayer.id)} />
             ))}
+            <MemorialCard />
           </>
         )}
         {offerings.length > 0 && (

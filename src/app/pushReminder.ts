@@ -4,6 +4,7 @@ import { showText } from '../data/messages';
 import type { Chant } from '../data/model';
 import {
   chantProgress,
+  memorialDays,
   prayerProfile,
   progressFraction,
   pushRegistration,
@@ -12,11 +13,12 @@ import {
 } from '../data/userData';
 import { timeLabel } from '../domain/dates';
 import { isoDate, plusDays, today } from '../domain/localDate';
+import { FAMILY_PRAYER_ID, memorialNotices } from '../domain/memorialDays';
 import type { ReminderSettings } from '../domain/reminderCalendar';
 import { specialDayOf } from '../domain/specialDays';
 import { callName, percentLabel } from '../domain/text';
 import { chantingNow } from '../reading/practice';
-import { openChant } from './actions';
+import { openChant, openPrayer } from './actions';
 import { inAppBrowser, isIos, isPhone, launchedStandalone } from './install';
 import { screens } from './nav';
 import { PUSH_KEY, PUSH_SERVER } from './pushConfig';
@@ -24,7 +26,8 @@ import { PUSH_KEY, PUSH_SERVER } from './pushConfig';
 // Báo đúng giờ tụng kinh, kể cả khi đã đóng trang (ChantReminders.kt bên Android). Trình duyệt không cho trang tự hẹn
 // giờ, nên máy chủ nhắc tụng (push-server/, chạy trên Cloudflare) giữ giờ nhắc của từng máy, tới giờ thì gửi một tín
 // hiệu trống; service worker (public/push-sw.js) nhận rồi hiện lời nhắc. Máy chủ chỉ biết địa chỉ nhận thông báo do
-// trình duyệt cấp, giờ nhắc và múi giờ. Tên bác, bài đang tụng dở để sẵn trong máy cho service worker đọc (writeNotice).
+// trình duyệt cấp, giờ nhắc và múi giờ. Tên bác, bài đang tụng dở, ngày giỗ trong nhà để sẵn trong máy cho service
+// worker đọc (writeNotice).
 
 /**
  * Báo đúng giờ được không ở nơi đang mở trang:
@@ -68,7 +71,7 @@ export function reminderTimeLabel(settings: ReminderSettings): string | null {
 }
 
 const NOTICE_CACHE = 'nk-nhac-tung';
-/** Lời nhắc để sẵn những ngày rằm, mùng 1, ngày vía trong chừng này ngày tới. */
+/** Lời nhắc để sẵn những ngày rằm, mùng 1, ngày vía, ngày giỗ trong chừng này ngày tới. */
 const DAYS_AHEAD = 400;
 /** Bác đang chọn giờ hay đang tụng thì chờ ngớt chừng này rồi mới lưu, không lưu theo từng lần đổi. */
 const SETTLE_MS = 1500;
@@ -275,6 +278,17 @@ function upcomingDays(index: CatalogIndex): Record<string, { title: string; chan
   return days;
 }
 
+/** Lời nhắc trước ngày giỗ và đúng ngày giỗ, kèm bài văn khấn mời đọc hôm đó. */
+function upcomingMemorials(index: CatalogIndex) {
+  const prayer = index.prayerById.get(FAMILY_PRAYER_ID);
+  const invited = prayer ? { id: prayer.id, title: prayer.title } : null;
+  return Object.fromEntries(
+    Object.entries(memorialNotices(memorialDays.peek(), today(), DAYS_AHEAD)).map(
+      ([day, { title, text, today: onTheDay }]) => [day, { title, text, prayer: onTheDay ? invited : null }],
+    ),
+  );
+}
+
 /** Để sẵn trong máy những gì service worker cần để ghi lời nhắc (đọc ở public/push-sw.js). */
 async function writeNotice(): Promise<void> {
   const index = catalogIndex.peek();
@@ -287,6 +301,7 @@ async function writeNotice(): Promise<void> {
     name: callName(name, dharmaName),
     chant: chantInProgress(index),
     days: upcomingDays(index),
+    memorials: upcomingMemorials(index),
   };
   const cache = await caches.open(NOTICE_CACHE);
   // Không dùng Response.json(): iOS 16 báo được đúng giờ nhưng chưa có hàm đó.
@@ -296,12 +311,14 @@ async function writeNotice(): Promise<void> {
 
 /** Bác bấm thông báo lúc Nghe Kinh đang mở: mở bài trong lời nhắc. Đang tụng thì để yên, không ngắt ngang. */
 function openFromNotice(hash: string): void {
-  const [, id, resume] = /^#\/tung-kinh\/([^/]+)(\/tiep)?$/.exec(hash) ?? [];
-  if (!id || chantingNow.peek()) return;
-  const chantId = decodeURIComponent(id);
+  const [, kind, code, resume] = /^#\/(tung-kinh|van-khan)\/([^/]+)(\/tiep)?$/.exec(hash) ?? [];
+  if (!code || chantingNow.peek()) return;
+  const id = decodeURIComponent(code);
+  const screen = kind === 'van-khan' ? 'prayer' : 'chant';
   const top = screens.peek().at(-1)?.route;
-  if (top?.name === 'chant' && top.id === chantId) return;
-  openChant(chantId, resume !== undefined);
+  if (top?.name === screen && top.id === id) return;
+  if (screen === 'prayer') openPrayer(id);
+  else openChant(id, resume !== undefined);
 }
 
 /** Bác đổi giờ xong là khoá máy hay đóng trang ngay: báo máy chủ luôn, không chờ, kẻo tới giờ mới chọn lại không nhắc. */
@@ -316,7 +333,10 @@ function saveBeforeLeaving(): void {
   });
 }
 
-/** Theo dõi để lời nhắc luôn đúng: cách nhắc, tên bác, bài đang tụng dở, địa chỉ của máy. Gọi một lần lúc mở trang. */
+/**
+ * Theo dõi để lời nhắc luôn đúng: cách nhắc, tên bác, bài đang tụng dở, ngày giỗ, địa chỉ của máy. Gọi một lần lúc mở
+ * trang.
+ */
 export function startPushReminder(): void {
   if (pushWay.peek() !== 'ready' && pushWay.peek() !== 'blocked') return;
   navigator.serviceWorker.addEventListener('message', (event: MessageEvent<{ type?: string; hash?: string } | null>) => {
@@ -337,7 +357,7 @@ export function startPushReminder(): void {
     writeNotice().catch((error: unknown) => console.warn('Chưa để sẵn được lời nhắc', error));
   };
   effect(() => {
-    void [reminderSettings.value, prayerProfile.value, chantProgress.value, catalogIndex.value];
+    void [reminderSettings.value, prayerProfile.value, chantProgress.value, memorialDays.value, catalogIndex.value];
     window.clearTimeout(noticeTimer);
     noticeTimer = pushRegistration.value ? window.setTimeout(saveNotice, SETTLE_MS) : undefined;
   });

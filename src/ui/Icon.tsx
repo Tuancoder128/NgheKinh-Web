@@ -55,6 +55,7 @@ import notificationsNone from '@material-design-icons/svg/round/notifications_no
 import notificationsOff from '@material-design-icons/svg/round/notifications_off.svg?raw';
 import stop from '@material-design-icons/svg/round/stop.svg?raw';
 import undo from '@material-design-icons/svg/round/undo.svg?raw';
+import add from '@material-design-icons/svg/round/add.svg?raw';
 import addToHomeScreen from '@material-design-icons/svg/round/add_to_home_screen.svg?raw';
 import iosShare from '@material-design-icons/svg/round/ios_share.svg?raw';
 import moreHoriz from '@material-design-icons/svg/round/more_horiz.svg?raw';
@@ -84,6 +85,7 @@ import './Icon.css';
 const inner = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 
 const MATERIAL = {
+  add,
   addToHomeScreen,
   arrowBack,
   arrowDownward,

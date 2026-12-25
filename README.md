@@ -1444,6 +1444,50 @@ ngón tay đặt xuống (`pointerdown`), không chờ `click`: chạm lâu hay 
 - [ ] Điện thoại thật, Xiaomi và iPhone: niệm đủ một chuỗi, xem chạm nhanh có đếm đủ không, hạt 108 có tiếng chuông
   không, máy Android có rung không.
 
+## Rằm, mùng 1 mời đọc văn khấn; ngày giỗ trong nhà
+
+Người dùng nhờ (26/12/2026). Trước đây ngày rằm, mùng 1 thẻ Hôm nay chỉ mời tụng kinh, muốn khấn phải tự tìm bài ở dưới.
+Bản Android, iOS chưa có.
+
+- **Rằm, mùng 1:** thẻ Hôm nay có thêm hai nút "Cúng tại nhà" (Văn khấn Gia tiên) và "Lễ tại chùa" (Văn khấn Tam Bảo),
+  bấm là mở bài khấn.
+- **Ghi ngày giỗ một lần, dùng cho mọi năm:** thẻ "Ngày giỗ trong nhà" ở cuối phần Văn khấn trên Trang chủ, và ở Cài
+  đặt. Bác chọn giỗ của ai (tám nút có sẵn, hay gõ tên), ngày và tháng âm lịch. Chọn xong thấy ngay "Lần tới: Chủ Nhật,
+  11/4/2027 · còn 106 ngày".
+- **Nhắc ở Trang chủ** từ 7 ngày trước, ngay trong thẻ Hôm nay: "Còn 3 ngày nữa là ngày giỗ". Đúng ngày thì bấm vào là
+  mở Văn khấn Gia tiên, đã điền sẵn "là ngày giỗ của ông nội và bà nội".
+- **Nhắc bằng thông báo:** đang bật nhắc tụng mỗi ngày thì hôm trước 3 ngày, trước 1 ngày và đúng ngày giỗ, dòng trên
+  cùng của lời nhắc đổi thành "Mai là giỗ ông nội". Máy chủ không biết ngày giỗ nên chỉ nhắc rằm, mùng 1 thì chưa đủ:
+  bảng ngày giỗ có sẵn nút "Bật nhắc mỗi ngày".
+- **Nhắc bằng lịch của điện thoại:** tệp "Thêm vào lịch" có cả ngày giỗ trong hai năm tới, báo trước 3 ngày, trước 1
+  ngày và 6 giờ sáng ngày giỗ. Đổi ngày giỗ thì Cài đặt nhắc bác thêm lại vào lịch.
+- **Cách tính:** giỗ tính ở tháng thường, tháng nhuận không nhắc. Giỗ ngày 30 mà tháng đó chỉ có 29 ngày thì nhắc ngày
+  29.
+- **Riêng tư:** tên người đã khuất và ngày giỗ chỉ nằm trong máy (`nk.memorialDays`, có trong bản sao), không gửi lên
+  máy chủ nhắc tụng.
+
+Cách làm:
+
+- `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là thẻ và các bảng.
+- `nhac-tung.json` (tệp trang để sẵn cho `public/push-sw.js`) có thêm phần `memorials`: lời nhắc của từng ngày, viết sẵn
+  cho 400 ngày. `push-sw.js` vẫn đọc được tệp của bản trước. Máy chủ `push-server/` không đổi.
+- Bảng ghi mở chồng lên bảng danh sách. Phím Esc trước đây đóng cả hai bảng cùng lúc, nay chỉ đóng bảng trên cùng
+  (`Sheet.tsx`, `ConfirmDialog.tsx`).
+
+Đã thử:
+
+- Tính ngày, chạy riêng: Tết, giỗ Tổ, Trung thu; năm có tháng nhuận (2025, 2028); ngày 30 của tháng thiếu; 24.000 lần
+  chọn ngẫu nhiên.
+- Lời nhắc, chạy đúng tệp `push-sw.js`: trước 3 ngày, trước 1 ngày, sáng và tối ngày giỗ, giỗ trùng ngày rằm, chưa ghi
+  tên, tệp của bản trước, không có tệp. Tệp lịch: đủ ngày, đúng giờ báo, phần nhắc tụng y như cũ.
+- Trên bản build, 18 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
+  người cùng ngày giỗ; đóng giữa chừng; qua nửa đêm; dữ liệu hỏng; bấm vào thông báo.
+- 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng. axe-core không báo lỗi.
+
+- [ ] Điện thoại thật: ghi một ngày giỗ vào ngày mai, xem thẻ Hôm nay và thông báo tới giờ nhắc có báo "Mai là giỗ…"
+  không.
+- [ ] Lịch của iPhone, Android: bấm "Thêm vào lịch" khi đã ghi ngày giỗ, xem có báo trước 3 ngày và 1 ngày không.
+
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 
 Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: tới giờ, điện thoại hiện thông báo của Nghe Kinh, kể cả khi
@@ -1461,6 +1505,8 @@ Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: 
 - **Ngày rằm, mùng 1, ngày vía:** phần dưới bắt đầu bằng tên ngày, rồi bài hợp ngày: "Hôm nay vía Đức Phật A Di Đà (17 tháng
   Mười Một âm lịch). Mời bác tụng Kinh A Di Đà nhé." Chưa tụng bài nào thì "Mời bác chạm vào đây để tụng kinh, niệm Phật
   nhé."
+- **Gần ngày giỗ, đúng ngày giỗ:** dòng trên cùng báo ngày giỗ, như "Mai là giỗ ông nội" (xem "Rằm, mùng 1 mời đọc văn
+  khấn; ngày giỗ trong nhà").
 - **Dòng "from Nghe Kinh" trên iPhone** do iOS tự thêm vào thông báo của mọi trang đưa ra màn hình chính, trang không bỏ
   được: hàm `showNotification` trong
   [mã nguồn WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebKit/webpushd/WebPushDaemon.mm) lúc nào cũng ghi
@@ -1475,7 +1521,7 @@ Blaze, phải gắn tài khoản thanh toán; còn Chrome trên Android thì th�
 **Máy chủ giữ gì:** địa chỉ nhận thông báo do trình duyệt cấp, giờ nhắc, cách nhắc (mỗi ngày, ngày rằm), múi giờ. Không có
 tên, không có bài đang tụng: tín hiệu gửi đi trống không, điện thoại tự ghi lời nhắc từ dữ liệu trong máy
 (`public/push-sw.js` đọc kho `nk-nhac-tung` do `src/app/pushReminder.ts` ghi, có tên để gọi bác, bài đang tụng dở, các ngày
-rằm, ngày vía sắp tới). Nhật ký trên Cloudflare chỉ ghi mỗi lượt gửi
+rằm, ngày vía, ngày giỗ trong nhà sắp tới). Nhật ký trên Cloudflare chỉ ghi mỗi lượt gửi
 được bao nhiêu máy và lỗi gì, không ghi từng lần gọi, vì dòng đó có cả địa chỉ mạng (IP) của bác (`invocation_logs` trong
 `push-server/wrangler.jsonc`).
 

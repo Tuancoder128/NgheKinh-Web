@@ -37,6 +37,8 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; pointerId: number } | null>(null);
   const latestClose = useLatest(onClose);
+  // Hai bảng chồng nhau thì phím Esc chỉ đóng bảng trên cùng.
+  const latestTop = useLatest(top);
   const openedAt = useRef(0);
   if (!open) openedAt.current = 0;
   else if (openedAt.current === 0) openedAt.current = Date.now();
@@ -44,7 +46,7 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && latestTop.current) {
         event.stopPropagation();
         latestClose.current();
       }

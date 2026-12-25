@@ -1,30 +1,42 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { continueListening, openChant } from '../../app/actions';
+import { continueListening, openChant, openPrayer } from '../../app/actions';
 import { trackSubtitle, type CatalogIndex } from '../../data/catalog';
 import type { Chant, Track } from '../../data/model';
 import {
   chantPlan,
   chantProgress,
   dailyChantMinutes,
+  memorialDays,
   positions,
   practiceLog,
   progressFraction,
   type ChantPlan,
 } from '../../data/userData';
-import { lunarShortLabel } from '../../domain/dates';
+import { lunarShortLabel, weekdayLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
 import { isoDate, today } from '../../domain/localDate';
+import { toLunar } from '../../domain/lunar';
+import {
+  FAMILY_PRAYER_ID,
+  memorialNames,
+  nearestMemorials,
+  TEMPLE_PRAYER_ID,
+  type MemorialGroup,
+} from '../../domain/memorialDays';
 import { practiceSummary, type PracticeSummary } from '../../domain/practice';
 import { nextMoonDayLabel, specialDayOf, suggestedChantId } from '../../domain/specialDays';
 import { capitalized, percentLabel } from '../../domain/text';
 import * as player from '../../player/engine';
 import { chantMinutesOf, chantPartTitle } from '../../reading/chantLines';
+import { openMemorialDays } from '../components/MemorialDays';
 import { PracticeSheet } from '../components/PracticeCalendar';
 import { useNow, useOverlay } from '../hooks';
-import { Icon } from '../Icon';
+import { Icon, TopicIcon } from '../Icon';
 
 const PRACTICE_SHEET = 'practice-calendar';
+/** Ngày giỗ còn chừng này ngày nữa là tới thì thẻ Hôm nay báo, để nhà kịp sửa soạn. */
+const MEMORIAL_SHOWN_DAYS = 7;
 
 /**
  * Bài tụng dở: dòng tụng dở, phần đã tụng, tên phần (quyển, phẩm…) đang tụng và số phút tụng nốt ước tính.
@@ -107,6 +119,8 @@ function portionEnd(plan: ChantPlan): string | null {
  * Thẻ "Hôm nay" ở đầu Trang chủ (TodayPanel bên Android), gom việc của hôm nay vào một chỗ, từ trên xuống:
  * - ngày âm lịch; ngày rằm, mùng 1, ngày vía thì có bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy
  *   ngày nữa tới rằm hay mùng 1;
+ * - ngày rằm, mùng 1: hai nút mở thẳng văn khấn cúng tại nhà, lễ tại chùa (chỉ có ở bản web);
+ * - ngày giỗ bác đã ghi, từ bảy ngày trước (chỉ có ở bản web); đúng ngày thì chạm vào là mở Văn khấn Gia tiên;
  * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở, chữ chạy luôn theo cách bác tụng lần trước (bên
  *   Android còn phải bấm thêm "Tự chạy"). Đã chọn số phút tụng mỗi ngày thì ghi phần tụng
  *   hôm nay (tới hết phần nào, khoảng bao lâu), tụng xong thì ghi "Hôm nay bác đã tụng xong" và mai tụng tiếp phần nào
@@ -128,6 +142,8 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   const portionDone = portion?.doneOn === todayIso;
   const listening = latestListening(index);
   const practice = practiceSummary(practiceLog.value, date);
+  const moonDay = [1, 15].includes(toLunar(date).day);
+  const memorial = nearestMemorials(memorialDays.value, date, MEMORIAL_SHOWN_DAYS);
   const sheet = useOverlay(PRACTICE_SHEET);
   return (
     <section class="today-panel">
@@ -153,6 +169,8 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
           )}
         </>
       )}
+      {moonDay && <PrayersToday index={index} />}
+      {memorial && <MemorialRow group={memorial} index={index} />}
       {resume && (
         <ResumeRow
           label={portion ? (portionDone ? 'Hôm nay bác đã tụng xong' : 'Phần tụng hôm nay') : 'Tụng tiếp chỗ đang dở'}
@@ -204,6 +222,64 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
       <PracticeRow practice={practice} onClick={sheet.show} />
       <PracticeSheet open={sheet.open} onClose={sheet.hide} />
     </section>
+  );
+}
+
+/** Ngày rằm, mùng 1: mở thẳng bài văn khấn đọc hôm nay, chọn theo nơi bác khấn, khỏi phải tìm ở dưới. */
+function PrayersToday({ index }: { index: CatalogIndex }) {
+  const prayers = [FAMILY_PRAYER_ID, TEMPLE_PRAYER_ID].flatMap((id) => index.prayerById.get(id) ?? []);
+  if (prayers.length === 0) return null;
+  return (
+    <div class="today-prayers" role="group" aria-label="Văn khấn hôm nay">
+      <p class="t-title-medium today-prayers__title">Văn khấn hôm nay</p>
+      <div class="today-prayers__buttons">
+        {prayers.map((prayer) => {
+          const place = prayer.place ?? prayer.title;
+          return (
+            <button
+              key={prayer.id}
+              type="button"
+              class="today-prayers__button pressable"
+              aria-label={`${place}: ${prayer.title}`}
+              onClick={() => openPrayer(prayer.id)}
+            >
+              <TopicIcon iconKey={prayer.icon} size={28} />
+              <span class="t-title-medium">{place}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Hàng báo ngày giỗ gần nhất, xếp như hàng "Tụng tiếp". Trước ngày giỗ thì ghi còn mấy ngày, hôm nào, chạm vào xem các
+ * ngày giỗ; đúng ngày thì chạm vào là mở Văn khấn Gia tiên.
+ */
+function MemorialRow({ group, index }: { group: MemorialGroup; index: CatalogIndex }) {
+  const { memorials, date, daysLeft } = group;
+  const prayer = daysLeft === 0 ? index.prayerById.get(FAMILY_PRAYER_ID) : undefined;
+  const lunar = toLunar(date);
+  return (
+    <button
+      type="button"
+      class="resume-row pressable"
+      onClick={prayer ? () => openPrayer(prayer.id) : openMemorialDays}
+    >
+      <span class="resume-row__icon">
+        <TopicIcon iconKey="incense" size={32} />
+      </span>
+      <span class="resume-row__text">
+        <span class="t-title-medium resume-row__label">
+          {daysLeft === 0 ? 'Hôm nay là ngày giỗ' : daysLeft === 1 ? 'Mai là ngày giỗ' : `Còn ${daysLeft} ngày nữa là ngày giỗ`}
+        </span>
+        <span class="t-title-large">Giỗ {memorialNames(memorials)}</span>
+        <span class="t-body-medium resume-row__detail">
+          {prayer ? `Bấm để đọc ${prayer.title}` : `${weekdayLabel(date, false)} · ${lunar.day}/${lunar.month} âm lịch`}
+        </span>
+      </span>
+    </button>
   );
 }
 

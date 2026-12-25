@@ -55,7 +55,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 
 - Lớp phủ mới (bảng, hộp hỏi, màn phủ cả trang) phải mở bằng `useOverlay` / `openOverlay`: có lớp phủ thì `.screens`,
   `.bottom-chrome` thành `inert`, lớp bị che cũng `inert` (`useIsTopOverlay`), và đóng lớp phủ thì tiêu điểm về lại nút
-  đã mở nó (`openers` trong `src/app/nav.ts`). Đừng tự trả tiêu điểm trong lớp phủ nữa.
+  đã mở nó (`openers` trong `src/app/nav.ts`). Đừng tự trả tiêu điểm trong lớp phủ nữa. Bảng mở chồng lên bảng khác thì
+  Esc, nút quay lại chỉ đóng bảng trên cùng; muốn thay bảng đang mở bằng bảng khác thì gọi `replaceOverlay`.
 - Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn. Nút bấm
   xong thì biến mất (thẻ hỏi, nút nổi) thì gọi `focusCurrentTitle()` (`src/app/focusTitle.ts`).
 - Màn đọc (bài tụng, văn khấn) hiện kín màn hình trên điện thoại (`useFullscreenWhileReading`). Nút rời màn đọc phải có
@@ -145,7 +146,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Nhắc tụng kinh đúng giờ (README, mục cùng tên): máy chủ `push-server/` (Cloudflare Workers + D1, có `package.json` riêng,
   không nằm trong lần build của trang) mỗi phút gửi một tín hiệu trống tới máy tới giờ; `public/push-sw.js` (sw.js nạp vào)
   ghi lời nhắc từ `nhac-tung.json` trong Cache Storage `nk-nhac-tung` do `src/app/pushReminder.ts` để sẵn. Đổi dạng tệp đó
-  thì sửa cả hai bên, và `push-sw.js` vẫn phải đọc được tệp cũ. Bài đang tụng, tên của bác không bao giờ gửi lên máy chủ.
+  thì sửa cả hai bên, và `push-sw.js` vẫn phải đọc được tệp cũ. Bài đang tụng, tên của bác, tên người đã
+  khuất, ngày giỗ không bao giờ gửi lên máy chủ. Phần `memorials` của tệp đó là lời nhắc ngày giỗ viết sẵn cho từng ngày.
   Lời nhắc thân thiện, gọi tên người tụng ("Bác An ơi, đến giờ tụng kinh rồi ạ"), cố ý khác bản Android: đừng đổi về "Đến
   giờ tụng kinh". Dòng "from Nghe Kinh" trên iPhone do iOS tự thêm, trang không bỏ được.
   Lần nào nhận tín hiệu cũng phải hiện thông báo (Safari, Chrome thu quyền của trang nhận mà im lặng). Hỏi quyền thông báo
@@ -190,6 +192,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `pointerdown`, còn `click` chỉ để mở tiếng chuông và nhận bàn phím, trình đọc màn hình. Đừng đổi sang đếm bằng
   `click`: tay run chạm lâu, trượt tay là mất hạt. Đừng đặt thêm nút trong vùng đó, và đừng thêm tiếng mõ (người dùng
   không muốn).
+- Ngày giỗ trong nhà (chỉ có ở bản web, `src/domain/memorialDays.ts`): lưu ngày, tháng âm lịch (`nk.memorialDays`), ngày
+  dương tính lại mỗi năm. Tháng nhuận không tính, ngày 30 của tháng thiếu là ngày 29. Tên viết giữa câu thì qua
+  `memorialNames` ("giỗ ông nội", "giỗ cụ Lê Văn An"). Ngày rằm, mùng 1, ngày vía vẫn ở `specialDays.ts`, dùng chung với
+  máy chủ: đừng đưa ngày giỗ vào đó.
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi

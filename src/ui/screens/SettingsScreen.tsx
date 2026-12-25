@@ -12,6 +12,7 @@ import {
   calendarExport,
   dismissTextSizeHint,
   keepListenedAudio,
+  memorialDays,
   lastBackupAt,
   prayerProfile,
   pushRegistration,
@@ -30,6 +31,7 @@ import { showText } from '../../data/messages';
 import { isoDayLabel, timeLabel } from '../../domain/dates';
 import { DEVICE, pushWay } from '../../app/pushReminder';
 import { isoDate, parseIsoDate, plusDays, today } from '../../domain/localDate';
+import { memorialSignature } from '../../domain/memorialDays';
 import type { ReminderSettings } from '../../domain/reminderCalendar';
 import {
   OPTIONAL_PERSON_FIELDS,
@@ -43,6 +45,7 @@ import {
 } from '../reading/PrayerFieldSheet';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallCard } from '../components/InstallCard';
+import { MemorialList } from '../components/MemorialDays';
 import { useOverlay } from '../hooks';
 import { Icon, TrashIcon } from '../Icon';
 import { toggleSpeechDebug } from '../speech';
@@ -70,9 +73,10 @@ const REMINDER_TIMES: readonly (readonly [number, number])[] = [
 /**
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
  * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (bằng thông báo, hay lịch
- * của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền sẵn vào văn khấn); sao lưu dữ liệu; danh mục
- * kinh. Khác bản Android: không có các phần nguồn nội dung, kênh YouTube, video tuyển chọn. Nguồn, giấy phép của bài nghe
- * nằm ở bảng thông tin bài kinh (InfoSheet), nguồn của bài tụng ở đầu bài (ChantScreen), tên kênh ở chỗ xem video.
+ * của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền sẵn vào văn khấn); ngày giỗ trong nhà (chỉ có ở
+ * bản web); sao lưu dữ liệu; danh mục kinh. Khác bản Android: không có các phần nguồn nội dung, kênh YouTube, video
+ * tuyển chọn. Nguồn, giấy phép của bài nghe nằm ở bảng thông tin bài kinh (InfoSheet), nguồn của bài tụng ở đầu bài
+ * (ChantScreen), tên kênh ở chỗ xem video.
  */
 export function SettingsScreen() {
   const index = catalogIndex.value;
@@ -105,6 +109,13 @@ export function SettingsScreen() {
         <InstallCard place="settings" />
         <ReminderCard />
         <PrayerProfileCard />
+        <SettingsCard title="Ngày giỗ trong nhà">
+          <p class="t-body-medium settings__muted settings__before-list">
+            Bác ghi ngày âm lịch một lần, năm nào Nghe Kinh cũng nhắc: thẻ đầu Trang chủ báo trước 7 ngày; đang bật nhắc
+            tụng mỗi ngày thì thông báo cũng nhắc.
+          </p>
+          <MemorialList />
+        </SettingsCard>
         <OfflineAudioCard />
         <BackupCard />
         <SettingsCard title="Danh mục kinh">
@@ -230,6 +241,7 @@ function ReminderCard() {
   const wantPicker = useRef(false);
   const preset = REMINDER_TIMES.some(([hour, minute]) => hour === settings.hour && minute === settings.minute);
   const enabled = settings.daily || settings.specialDays;
+  const memorialCount = memorialDays.value.length;
   const byPush = pushWay.value !== 'none';
   const pushOn = byPush && pushRegistration.value !== null;
   const change = (next: Partial<ReminderSettings>) => setReminderSettings({ ...reminderSettings.peek(), ...next });
@@ -322,7 +334,7 @@ function ReminderCard() {
         </>
       )}
       {(enabled || pushOn) && <PushReminder />}
-      {enabled && !pushOn && (
+      {(enabled || memorialCount > 0) && !pushOn && (
         <>
           {byPush && <p class="t-title-small settings__or">Hoặc nhắc bằng lịch của {DEVICE}:</p>}
           <button
@@ -333,6 +345,11 @@ function ReminderCard() {
             <Icon name="calendarMonth" size={18} />
             <span>Thêm vào lịch</span>
           </button>
+          {memorialCount > 0 && (
+            <p class="t-body-medium settings__muted settings__gap">
+              Có cả {memorialCount} ngày giỗ bác đã ghi: lịch nhắc trước 3 ngày, trước 1 ngày và sáng ngày giỗ.
+            </p>
+          )}
         </>
       )}
       {exported && !pushOn && <CalendarStatus settings={settings} exported={exported} />}
@@ -387,22 +404,26 @@ function CalendarStatus({ settings, exported }: { settings: ReminderSettings; ex
     exported.settings.specialDays !== settings.specialDays ||
     exported.settings.hour !== settings.hour ||
     exported.settings.minute !== settings.minute;
+  const memorialsChanged = (exported.memorials ?? '') !== memorialSignature(memorialDays.value);
   const until = exported.until ? parseIsoDate(exported.until) : null;
-  // Lời nhắc ngày rằm, mùng 1 trong lịch còn chưa tới một tháng (hay đã hết): nhắc bác thêm tiếp.
+  // Lời nhắc theo ngày âm lịch còn chưa tới một tháng (hay đã hết): nhắc bác thêm tiếp.
   const endingSoon = until !== null && isoDate(until) < isoDate(plusDays(today(), 30));
   const status = changed
     ? 'Bác vừa đổi cách nhắc. Bấm "Thêm vào lịch" lần nữa, rồi xoá lời nhắc cũ trong lịch kẻo bị nhắc hai lần.'
-    : endingSoon && until
-      ? `Lời nhắc ngày rằm, mùng 1 trong lịch chỉ có tới ngày ${pad(until.day)}/${pad(until.month)}/${until.year}. Bác bấm "Thêm vào lịch" để thêm tiếp nhé.`
-      : // Trang chỉ tạo được tệp, không biết bác đã mở tệp và thêm vào lịch chưa: nói đúng việc đã làm, và nhắc việc còn
-        // lại, kẻo bác tưởng đã có nhắc mà lịch chưa có gì.
-        `Đã tạo tệp lịch ngày ${isoDayLabel(exported.at)}. Bác mở tệp đó và bấm thêm vào lịch thì điện thoại mới ` +
-        'nhắc.' +
-        (until ? ` Ngày rằm, mùng 1, ngày vía có tới tháng ${until.month}/${until.year}.` : '');
+    : memorialsChanged
+      ? 'Bác vừa đổi các ngày giỗ. Bấm "Thêm vào lịch" lần nữa để lịch nhắc đúng. Ngày giỗ nào đã bỏ thì bác xoá trong lịch.'
+      : endingSoon && until
+        ? `Lời nhắc theo ngày âm lịch chỉ có tới ngày ${pad(until.day)}/${pad(until.month)}/${until.year}. Bác bấm "Thêm vào lịch" để thêm tiếp nhé.`
+        : // Trang chỉ tạo được tệp, không biết bác đã mở tệp và thêm vào lịch chưa: nói đúng việc đã làm, và nhắc việc
+          // còn lại, kẻo bác tưởng đã có nhắc mà lịch chưa có gì.
+          `Đã tạo tệp lịch ngày ${isoDayLabel(exported.at)}. Bác mở tệp đó và bấm thêm vào lịch thì điện thoại mới ` +
+          'nhắc.' +
+          (until ? ` Các ngày âm lịch có tới tháng ${until.month}/${until.year}.` : '');
+  const attention = changed || memorialsChanged || endingSoon;
   return (
     <>
-      <p class={changed || endingSoon ? 'settings__note t-body-medium' : 't-body-medium settings__status'}>
-        {(changed || endingSoon) && <Icon name="info" size={18} />}
+      <p class={attention ? 'settings__note t-body-medium' : 't-body-medium settings__status'}>
+        {attention && <Icon name="info" size={18} />}
         <span>{status}</span>
       </p>
       <p class="t-body-medium settings__muted settings__gap">{openCalendarHint()}</p>
