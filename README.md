@@ -855,7 +855,7 @@ bản đã phát hành thì rõ hơn đợt 4:
 
 Trên iPhone thật:
 
-- [x] Bấm micro ở tab Tìm kiếm rồi nói: người dùng thử bản 25/12/2026 21:53, báo đã nhận được.
+- [x] Bấm micro ở tab Tìm kiếm rồi nói: người dùng thử tối 25/12/2026, báo đã nhận được.
 - [ ] Tìm bằng giọng nói hai lần cách nhau chừng 15 giây, rồi lần nữa sau một phút.
 - [ ] Nói ở Cài đặt rồi sang tìm; tìm rồi sang Cài đặt nói.
 - [ ] Tìm xong mở bài kinh, bật "Tự chạy" có chuông: tiếng có to như thường không. Quay lại tìm nữa có được không.
