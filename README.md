@@ -801,8 +801,62 @@ Còn lại (cần iPhone thật):
 
 - [x] Nói đủ năm điều (họ tên, năm sinh, nơi ở, pháp danh, thầy chủ lễ): người dùng thử trên iPhone, báo đã nhận được
   (24/12/2026). Sau này hỏng lại thì bật nhật ký (chạm năm lần vào dòng "Phiên bản web"), thử lại, "Chép nhật ký" gửi lại.
-- [ ] Nghe bài kinh trước rồi mới nói; nói xong mở bài kinh, bật "Tự chạy": tiếng có to như thường không.
 - [ ] iOS có bản sửa bug 326069 rồi thì thử lại: một lượt micro vẫn dùng được, chỉ phần giữ âm thanh, tự chữa là thừa.
+
+(Cách tắt micro, giữ âm thanh ở đợt 4 đã đổi ở đợt 5 ngay dưới đây.)
+
+## Nói để điền chữ trên iPhone (đợt 5): tìm bằng giọng nói
+
+Người dùng báo (25/12/2026, iPhone): bấm micro ở tab Tìm kiếm rồi nói mà không ra chữ, giống bảng người tụng, người khấn hôm
+trước.
+
+Có hai nguyên nhân. Một là lỗi của trang, máy nào cũng gặp: vừa sang tab Tìm kiếm mà bấm micro liền, thì hiệu ứng "bảng đang
+đóng thì thôi nghe" của lần vẽ đầu chạy trễ, tắt mất lượt nghe vừa mở; bảng vẫn hiện "Đang mở micro…" mãi. Hai là lỗi iOS ở
+đợt 4: ô tìm kiếm khi đó tắt micro ngay sau khi nghe xong (vì bác thường mở bài nghe liền). Đọc lại mã nguồn WebKit của các
+bản đã phát hành thì rõ hơn đợt 4:
+
+- Micro tắt rồi Safari vẫn để bộ thu chạy. Trang không còn giữ âm thanh thì iPhone dừng bộ thu đó, Safari không biết.
+- Safari dò bộ thu 20 giây một lần, đếm lại mỗi khi micro mở hay tắt; hai lần liền không thấy tiếng mới bỏ nó. Riêng micro mở
+  được hơn 20 giây rồi mới tắt thì nó dò 2 giây một lần.
+- Tìm bằng giọng nói chỉ mở micro vài giây, nên sau đó "điếc" chừng 40 giây: tìm lại, hay sang Cài đặt nói, đều mở được mà
+  không nghe thấy gì. Tải lại trang cũng không hết.
+
+Đổi (`src/ui/speechIphone.ts`, đầu tệp ghi rõ cách làm):
+
+- Bảng tìm chỉ thôi nghe khi bảng thật sự đóng (`SearchScreen.tsx`, làm ở phần dọn dẹp của hiệu ứng). Chạm micro hai lần liền
+  thì lần sau không đóng mất bảng vừa mở nữa (`Sheet.tsx`, bảng nào cũng vậy).
+- **Ô tìm kiếm dùng chung lượt micro với bảng người khấn**: tìm xong để micro mở 30 giây, tìm lại hay sang Cài đặt nói thì nghe
+  tiếp bằng chính lượt đó. Tới lúc tắt thì Safari dò 2 giây một lần, vài giây sau là có bộ thu mới, nên không phải giữ âm thanh
+  lâu như đợt 4. Chấm cam của iPhone vì thế còn sáng tới 30 giây sau khi tìm.
+- **Trang nhớ bộ thu đang tốt hay hỏng** (`CaptureUnit`, giữ cả khi tải lại trang). Bấm micro lúc nó còn hỏng (vừa mở bài kinh,
+  vừa rời trang quay lại) thì trang chờ nó khỏi rồi mới mời nói: "Micro đang mở lại, bác chờ chừng nửa phút, hay bấm nút dưới
+  đây để nói ngay."
+- **Bảng tìm có "Nói bằng micro của bàn phím"** như bảng người khấn, hiện khi phải chờ lâu, khi 10 giây chưa nghe thấy gì, hay
+  khi báo lỗi. Bấm vào là có ô chữ và bàn phím ngay trong bảng, nói xong bấm "Tìm".
+- **Tiếng kinh to như thường sau khi nói**: sắp phát bài, video hay tiếng chuông thì tắt micro, thôi giữ âm thanh và đặt
+  `navigator.audioSession.type = 'playback'` (`yieldToSound()`). Trước đây có lúc còn ở kiểu đang thu, tiếng rất nhỏ.
+- Chạm lại đúng bài đang dừng ở thanh phát nhỏ (bấm micro là bài tự dừng) thì phát tiếp. Trước đây mở màn đang phát mà không
+  ra tiếng (`playTracks.ts`, mọi máy).
+- Bảng tìm cuộn được: trước đây điện thoại xoay ngang, chữ to nhất thì mất nút "Nói lại". Nhật ký nghe hiện cả ở bảng tìm.
+
+Đã thử trên bản build bằng iPhone giả (đồng hồ ảo; bộ thu, lịch dò, kiểu âm thanh theo mã nguồn WebKit):
+
+- Bản trước: vừa sang tab Tìm kiếm bấm micro liền thì đứng ở "Đang mở micro…"; tìm lần đầu được; tìm lại sau 12 giây thì lượt đầu "điếc", hơn 30 giây mới ra chữ; sau 20 tới 38 giây thì báo lỗi;
+  Cài đặt nói xong 15 giây sang tìm cũng "điếc"; tìm xong mở bài thì tiếng ở kiểu đang thu.
+- Bản mới: 42 tình huống đều nghe được, phần lớn chờ dưới 1 giây. Vừa sang tab đã bấm micro; chạm micro hai lần liền. Tìm lại sau 5 tới 400 giây; tìm sáu lần liền; Cài đặt rồi tìm;
+  tìm rồi nói đủ năm điều; năm điều cách nhau 40 giây; "Bỏ qua", "Dừng nghe", năm sinh nghe nhầm; đóng bảng giữa chừng; lượt
+  nghe tự hết; mất mạng; chưa cho dùng micro; im lặng 12 giây rồi mới nói.
+- Chỗ còn phải chờ: vừa mở bài kinh rồi quay lại tìm (chừng 17 tới 22 giây), vừa tải lại trang hay ẩn trang (chừng 29 giây). Lúc
+  đó có lời báo và nút nói bằng bàn phím. "Điếc" mãi thì 53 giây báo lỗi.
+- Giả iPhone đã sửa lỗi, hay đoạn im lặng không giữ được bộ thu: vẫn nghe được. Kiểu Chrome trên Android: 15 tình huống đạt.
+- Bảng tìm, bảng người khấn ở mọi trạng thái, 320 tới 740 px, dọc và ngang, chữ vừa và to nhất, sáng và tối: nút nào cũng bấm
+  được, axe không báo lỗi.
+
+Còn lại (cần iPhone thật):
+
+- [ ] Tìm bằng giọng nói hai lần cách nhau chừng 15 giây, rồi lần nữa sau một phút.
+- [ ] Nói ở Cài đặt rồi sang tìm; tìm rồi sang Cài đặt nói.
+- [ ] Tìm xong mở bài kinh, bật "Tự chạy" có chuông: tiếng có to như thường không. Quay lại tìm nữa có được không.
 
 ## Video tự phát khi mở (chủ đề gồm video, playlist YouTube)
 

@@ -1,7 +1,7 @@
 // Tiếng chuông khi chữ tự chạy theo nhịp (ChantSounds.kt, ChantSoundSynthesis.kt bên Android): tự tạo bằng tính toán,
 // không dùng file ghi âm, nên không vướng bản quyền. Phát bằng Web Audio để mỗi lần thỉnh là kêu ngay, không trễ nhịp.
 
-import { closeMicrophone, setAudioType } from '../ui/speech';
+import { setAudioType, yieldToSound } from '../ui/speech';
 
 const SAMPLE_RATE = 44_100;
 
@@ -134,7 +134,7 @@ export function prepareBell(): void {
  */
 export function unlockBell(): void {
   window.clearTimeout(suspendTimer);
-  closeMicrophone('tiếng chuông');
+  yieldToSound('tiếng chuông');
   setAudioType('playback');
   if (!context) {
     const Context =

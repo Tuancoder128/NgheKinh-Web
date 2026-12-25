@@ -147,8 +147,13 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 12px 24px 28px;
+  padding: 18px 24px 28px;
   text-align: center;
+}
+
+/* Điện thoại xoay ngang, chữ to: bảng cuộn được, không ép nhỏ hình micro hay nút. */
+.voice-sheet > * {
+  flex: none;
 }
 
 .voice-sheet p {
@@ -196,4 +201,30 @@
   min-height: 56px;
   margin-top: 4px;
   padding: 0 28px 0 22px;
+}
+
+/* iPhone: ô chữ ngay trong bảng, để nói bằng micro của bàn phím. */
+.voice-sheet__search {
+  width: 100%;
+  min-height: 60px;
+}
+
+.voice-sheet__input {
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 2px solid var(--primary);
+  border-radius: var(--shape-small);
+  background: transparent;
+  color: var(--on-surface);
+  font-family: var(--sans);
+}
+
+.voice-sheet__input:focus {
+  outline: none;
+}
+
+.voice-sheet__input::placeholder {
+  color: var(--on-surface-variant);
+  opacity: 0.8;
 }

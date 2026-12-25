@@ -163,12 +163,13 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   vừa khởi động nó chậm chừng 2 giây. Thử: `npm run preview`, mở trang hai lần, build lại, mở lại trang là phải hiện hộp;
   chỉ xem hộp thì mở `?chandoan=banmoi`.
 - Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn): `src/ui/speech.ts` (Chrome: mỗi điều một lượt nghe) và
-  `src/ui/speechIphone.ts`. iOS 27 có lỗi (WebKit bug 326069, xem README, mục "đợt 4"): lượt nghe tắt mà trang không còn gì
-  giữ âm thanh thì các lượt sau "điếc", mở mà chỉ thu được im lặng. Vì vậy trên iPhone đừng bỏ: một lượt micro dùng chung cho
-  mọi điều (không mở lượt mới cho từng điều); phát lặp đoạn im lặng từ lúc bấm micro tới sau khi micro tắt (`holdAudio()`,
-  không đóng `AudioContext` đó); lượt "điếc" thì để mở hơn 20 giây rồi mới tắt, chờ 5 giây, mở lại; nút "Nói bằng micro của
-  bàn phím". Đừng đọc câu hỏi bằng `speechSynthesis` (làm lượt đang mở tắt theo). Phần mới có phát tiếng ngoài trình phát
-  chung thì gọi `closeMicrophone()` trước, như `unlockBell()`: micro còn mở thì iPhone phát tiếng rất nhỏ; lúc nghe thì
+  `src/ui/speechIphone.ts`. iOS 27 có lỗi (WebKit bug 326069; cách làm ghi ở đầu tệp đó, README mục "đợt 4", "đợt 5"): lượt
+  nghe tắt sau vài giây thì chừng 40 giây sau các lượt khác "điếc", mở mà chỉ thu được im lặng. Vì vậy trên iPhone đừng bỏ, ở
+  chỗ nào dùng micro cũng vậy: một lượt micro dùng chung, nghe xong để mở thêm 30 giây (`park()`), đừng tắt ngay; phát lặp
+  đoạn im lặng lúc micro mở (`holdAudio()`, không đóng `AudioContext` đó); nhớ bộ thu tốt hay hỏng để chờ trước khi mời nói
+  (`CaptureUnit`, `readiness()`); nút "Nói bằng micro của bàn phím". Đừng đọc câu hỏi bằng `speechSynthesis` (làm lượt đang
+  mở tắt theo). Phần mới có phát tiếng ngoài trình phát chung thì gọi `yieldToSound()` trước, như `unlockBell()`,
+  `YouTubeEmbed`: micro còn mở, hay kiểu âm thanh còn là đang thu, thì iPhone phát tiếng rất nhỏ; lúc nghe thì
   `navigator.audioSession.type` phải là `'auto'` (`prepareAudio()`). Chẩn đoán: mở trang với `?chandoan=giong`, hay chạm năm
   lần liền vào dòng "Phiên bản web" cuối tab Cài đặt (mở từ biểu tượng không có thanh địa chỉ), thì bảng nói hiện nhật ký
   nghe, có nút "Chép nhật ký".

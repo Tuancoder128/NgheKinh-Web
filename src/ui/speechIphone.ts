@@ -1,19 +1,26 @@
 // Nghe giọng nói trên iPhone, iPad (speech.ts gọi khi onIphone()).
 //
-// iOS 27 có lỗi (WebKit bug 326069): một lượt nghe tắt đi, trên trang không còn gì giữ âm thanh, thì iPhone tắt bộ thu mà
-// vẫn tưởng bộ thu đang chạy. Lượt nghe sau báo đã mở (chấm cam sáng) nhưng chỉ thu được im lặng: nói mãi không ra chữ,
-// không báo lỗi. Vì thế họ tên nghe được, còn năm sinh, nơi ở, pháp danh… thì không. WebKit đã sửa, nhưng các bản iOS đã
-// phát hành tới 24/12/2026 chưa có bản sửa đó. Trang tránh bằng mấy cách:
-// - Một lượt micro dùng chung cho mọi điều. Nghe xong điều này thì để micro mở, điều kế nghe tiếp bằng chính lượt đó và
-//   chỉ lấy chữ mới (Mark). Nghe xong, bác bấm dừng hay đóng bảng thì PARK_MS sau mới tắt, phòng khi bác nói điều khác.
-// - Từ lúc mở micro tới sau khi tắt vài giây, trang phát lặp một đoạn im lặng (holdAudio): còn nó thì iPhone không tắt bộ
-//   thu, lượt sau không "điếc".
-// - Vẫn "điếc" (như đã bị từ trước): micro mở RECYCLE_MS không ra chữ nào thì tắt, chờ RECOVER_MS rồi mở lại. Bộ thu chạy
-//   quá 20 giây thì iPhone mới tự dò lại, thấy hỏng thì dựng lại; tắt mở sớm hơn thì lại phải đếm từ đầu. Mở lại vẫn không
-//   ra chữ thì báo, kèm cách nói bằng micro của bàn phím (của iPhone, không dính lỗi này).
+// iOS 27 có lỗi (WebKit bug 326069): lượt nghe tắt rồi mà Safari vẫn để bộ thu chạy. Tới lúc trang không còn gì giữ âm
+// thanh thì iPhone dừng bộ thu, còn Safari vẫn tưởng nó đang chạy. Lượt nghe sau báo đã mở (chấm cam sáng) nhưng chỉ thu
+// được im lặng: nói mãi không ra chữ, không báo lỗi ("điếc"). WebKit đã sửa, nhưng các bản iOS đã phát hành tới 24/12/2026
+// chưa có bản sửa đó.
+//
+// Safari có tự dò: hai lần dò liền mà bộ thu không ra tiếng thì nó bỏ bộ thu đó, lượt sau có bộ thu mới, nghe được. Nó dò
+// 20 giây một lần, đếm lại từ đầu mỗi khi micro mở hay tắt; riêng khi micro tắt sau lúc đã dò được một lần thì 2 giây một
+// lần. Nên micro mở đủ lâu rồi mới tắt thì chỉ "điếc" vài giây; mở vài giây đã tắt thì "điếc" chừng 40 giây (như tìm bằng
+// giọng nói rồi tìm lại). Trang làm theo đó:
+// - Một lượt micro dùng chung cho mọi điều, mọi chỗ (bảng người khấn, ô tìm kiếm). Nghe xong thì để micro mở, lần sau nghe
+//   tiếp bằng chính lượt đó và chỉ lấy chữ mới (Mark). PARK_MS không ai nói nữa mới tắt; sang màn khác thì tắt sớm hơn,
+//   nhưng cũng để mở đủ RECYCLE_MS.
+// - Lúc micro mở, trang phát lặp một đoạn im lặng (holdAudio): còn nó thì iPhone không dừng bộ thu. Lượt nghe tự hết sớm
+//   thì giữ thêm HOLD_MS, để bác nói lại được ngay.
+// - Trang sắp phát tiếng (bài kinh, video, tiếng chuông) thì phải tắt micro và thôi giữ âm thanh ngay (yieldToSound), không
+//   thì iPhone phát tiếng rất nhỏ. Rời trang, bấm gõ chữ (nhường micro cho bàn phím) cũng vậy.
+// - Trang nhớ bộ thu đang tốt hay hỏng (CaptureUnit). Bác bấm micro lúc nó còn hỏng thì chờ nó khỏi, hay mở rồi tắt một
+//   lượt cho Safari dò nhanh, xong mới nghe. Lúc đó hiện "Đang mở micro", không để bác nói vào micro "điếc".
+// - Vẫn "điếc" (do trang khác, thẻ khác): micro mở RECYCLE_MS không ra chữ nào thì tắt rồi mở lại. Vẫn không ra chữ thì báo,
+//   kèm cách nói bằng micro của bàn phím (của iPhone, không dính lỗi này).
 // - Không đọc câu hỏi bằng giọng máy: giọng máy làm lượt nghe đang mở tắt theo.
-// - Tắt micro trước khi trang phát tiếng (mở bài kinh, tiếng chuông): micro còn mở thì iPhone phát tiếng rất nhỏ. Rời
-//   trang, sang màn khác, bấm gõ chữ (nhường micro cho bàn phím) cũng tắt.
 
 import { computed, effect, untracked } from '@preact/signals';
 import { screens } from '../app/nav';
@@ -23,6 +30,7 @@ import { isBuffering, isPlaying } from '../player/engine';
 import {
   errorMessage,
   note,
+  prepareAudio,
   QUIET_AFTER_SPEECH_MS,
   setAudioType,
   type Recognition,
@@ -34,22 +42,30 @@ import {
 
 /** Micro mở mà chừng này chưa ra chữ nào thì nhắc bác (vẫn nghe tiếp). */
 const QUIET_HINT_MS = 10_000;
-/** Micro mở mà chừng này chưa ra chữ nào thì coi như "điếc": tắt rồi mở lại. Phải quá 20 giây, xem đầu tệp. */
-const RECYCLE_MS = 21_000;
+/** Lần dò đầu của Safari: 20 giây sau khi micro mở hay tắt, thêm một chút cho chắc (xem đầu tệp). */
+const CHECK_MS = 21_500;
+/** Micro mở mà chừng này chưa ra chữ nào thì coi như "điếc": tắt rồi mở lại. Phải lâu hơn CHECK_MS. */
+const RECYCLE_MS = 23_000;
 /** Nghe tiếp bằng lượt đã mở sẵn từ trước mà lượt đó chưa ra chữ nào: chờ ít nhất chừng này rồi mới coi như "điếc". */
 const RECYCLE_AGAIN_MS = 8_000;
-/** Tắt lượt "điếc" rồi chờ chừng này mới mở lại, cho iPhone kịp dựng lại bộ thu. */
-const RECOVER_MS = 5_000;
+/** Bộ thu hỏng, Safari đang dò 2 giây một lần: chừng này sau là đã bỏ nó. Chờ dư một chút: mở sớm thì "điếc" lại từ đầu. */
+const RECOVER_MS = 6_000;
+/** Bộ thu hỏng, Safari đang dò 20 giây một lần: chừng này sau mới bỏ nó. */
+const SLOW_RECOVER_MS = 42_000;
+/** Mở một lượt chỉ để Safari dò nhanh: để mở chừng này rồi tắt. */
+const REBUILD_OPEN_MS = 600;
+/** Phải chờ lâu hơn chừng này mới mở được micro thì báo bác biết, mời nói bằng micro của bàn phím. */
+const SLOW_OPENING_MS = 8_000;
 /** Lượt nghe vừa tắt thì chờ chừng này mới mở lượt khác. */
 const REOPEN_DELAY_MS = 500;
 /** Mở micro quá chừng này chưa xong (bác còn đang đọc lời hỏi quyền của iPhone) thì thôi. */
 const OPENING_MAX_MS = 60_000;
 /** Số lượt mở micro tối đa cho một lần nghe. */
 const MAX_OPENINGS = 5;
-/** Nghe xong (hay bác bấm dừng, đóng bảng) thì để micro mở thêm chừng này, phòng khi bác nói điều khác. */
+/** Nghe xong (hay bác bấm dừng, đóng bảng) thì để micro mở thêm chừng này, phòng khi bác nói nữa. */
 const PARK_MS = 30_000;
-/** Micro tắt rồi, chừng này sau mới thôi giữ âm thanh. */
-const RELEASE_AUDIO_MS = 8_000;
+/** Lượt nghe tự hết sớm thì giữ âm thanh thêm chừng này. */
+const HOLD_MS = 60_000;
 /** Câu y hệt câu trước, đến trong chừng này: Safari báo lặp, không phải bác nói lại. */
 const ECHO_MS = 1_500;
 
@@ -235,11 +251,15 @@ function openMicrophone(Recognizer: RecognitionConstructor): boolean {
   recognition.onstart = () => {
     note(`#${current.id} micro mở`);
     current.openedAt = Date.now();
+    recount();
     // Mở micro làm iPhone đổi cách phát tiếng, có khi ngắt đoạn im lặng: phát lại.
     holdAudio();
     listener?.opened();
   };
-  recognition.onaudiostart = () => note(`#${current.id} có tiếng vào micro`);
+  recognition.onaudiostart = () => {
+    note(`#${current.id} có tiếng vào micro`);
+    recount();
+  };
   recognition.onresult = ({ results }) => {
     current.utterances = readUtterances(results, current.utterances);
     note(`#${current.id} ${current.utterances.map(({ text, final }) => `${final ? 'chốt' : 'nghe'} "${text}"`).join(' · ')}`);
@@ -256,6 +276,7 @@ function openMicrophone(Recognizer: RecognitionConstructor): boolean {
   } catch (error) {
     note(`#${current.id} start() lỗi: ${String(error)}`);
     drop(current);
+    restAudio();
     return false;
   }
 }
@@ -270,14 +291,17 @@ function drop(current: Mic): void {
   recognition.onend = null;
   if (mic === current) mic = null;
   window.clearTimeout(parkTimer);
+  if (current.openedAt != null) recount();
   notBefore = Date.now() + REOPEN_DELAY_MS;
-  releaseAudio();
 }
 
 /** Lượt micro tự hết: báo lỗi, hay trình duyệt tự tắt. */
 function lose(current: Mic, error: string): void {
   note(`#${current.id} ${error ? `lỗi: ${error}` : 'tự tắt'}`);
   drop(current);
+  // Micro đang mở mà báo không thu được: Safari vừa dò ra bộ thu hỏng và bỏ nó, lượt sau có bộ thu mới.
+  if (error === 'audio-capture') unit = null;
+  restAudio();
   listener?.ended(error);
 }
 
@@ -287,27 +311,53 @@ function shut(reason: string): void {
   if (!current) return;
   note(`#${current.id} tắt micro (${reason})`);
   drop(current);
-  const silentFor = current.openedAt != null && current.utterances.length === 0 ? Date.now() - current.openedAt : 0;
-  if (silentFor >= RECYCLE_MS) notBefore = Date.now() + RECOVER_MS;
   try {
     current.recognition.abort();
   } catch {
     // Đã tắt rồi.
   }
+  restAudio();
 }
 
-/** Để micro mở thêm một lúc rồi mới tắt; chữ nghe được lúc này bỏ đi. */
-function park(): void {
+/** Để micro mở thêm [time] rồi mới tắt; chữ nghe được lúc này bỏ đi. */
+function park(time = PARK_MS): void {
   window.clearTimeout(parkTimer);
-  if (mic) parkTimer = window.setTimeout(() => shut('không ai nói nữa'), PARK_MS);
+  if (mic) parkTimer = window.setTimeout(() => shut('không ai nói nữa'), time);
+  else restAudio();
 }
 
-/** Tắt micro ngay, vì trang sắp làm việc khác. Đang nghe dở thì lần nghe đó thôi, báo bác bấm "Nói lại". */
-export function closeMicrophone(reason: string): void {
+/** Thôi lần nghe đang dở, báo bác bấm "Nói lại". */
+function interrupt(): void {
   const interrupted = listener;
   listener = null;
-  shut(reason);
   interrupted?.ended('interrupted');
+}
+
+/** Tắt micro và nhường hẳn âm thanh ngay, vì trang sắp làm việc khác. Đang nghe dở thì lần nghe đó thôi. */
+export function closeMicrophone(reason: string): void {
+  shut(reason);
+  releaseAudio();
+  interrupt();
+}
+
+/**
+ * Trang sắp phát tiếng (bài kinh, video, tiếng chuông): tắt micro, thôi giữ âm thanh. Micro còn mở, hay trang còn giữ âm
+ * thanh kiểu đang thu, thì iPhone phát tiếng rất nhỏ như đang gọi điện.
+ */
+export function yieldToSound(reason: string): void {
+  // Trang chưa dùng micro lần nào.
+  if (!context && !mic) return;
+  closeMicrophone(reason);
+  setAudioType('playback');
+}
+
+/** Sang màn khác: thôi nghe. Micro tắt luôn, hay khi đã mở đủ RECYCLE_MS (xem đầu tệp). */
+function leaveScreen(): void {
+  interrupt();
+  if (!mic) return;
+  const rest = RECYCLE_MS - (mic.openedAt == null ? 0 : Date.now() - mic.openedAt);
+  if (rest > 0) park(rest);
+  else shut('sang màn khác');
 }
 
 let watching = false;
@@ -316,37 +366,110 @@ let watching = false;
 function watchPage(): void {
   if (watching) return;
   watching = true;
+  const leavePage = () => {
+    closeMicrophone('rời trang');
+    saveUnit();
+  };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') closeMicrophone('rời trang');
+    if (document.visibilityState === 'hidden') leavePage();
+    // Lúc trang ẩn, iPhone cho Safari ngủ, việc dò bộ thu cũng dừng: bộ thu hỏng thì tính lại từ lúc quay lại.
+    else if (unit?.brokenAt != null) unit.countedFrom = unit.brokenAt = Date.now();
   });
-  window.addEventListener('pagehide', () => closeMicrophone('rời trang'));
+  window.addEventListener('pagehide', leavePage);
   const topScreen = computed(() => screens.value.at(-1)?.key);
   let seen = topScreen.peek();
   effect(() => {
     const key = topScreen.value;
     if (key === seen) return;
     seen = key;
-    untracked(() => closeMicrophone('sang màn khác'));
+    untracked(leaveScreen);
   });
+  // Lần chạy đầu là lúc bác vừa bấm micro: bài đang phát (nếu có) đang được dừng, không phải sắp phát.
+  let ready = false;
   effect(() => {
-    if (!isPlaying.value && !isBuffering.value) return;
-    untracked(() => {
-      if (!mic && !listener) return;
-      closeMicrophone('sắp phát bài');
-      // Micro vừa tắt mà để "auto" thì iPhone có khi vẫn phát tiếng nhỏ như lúc đang thu.
-      setAudioType('playback');
-    });
+    if ((isPlaying.value || isBuffering.value) && ready) untracked(() => yieldToSound('sắp phát bài'));
   });
+  ready = true;
+}
+
+// ---- Bộ thu của iPhone ----
+
+/** Bộ thu mà Safari đang để chạy, từ lượt micro gần đây (xem đầu tệp). */
+interface CaptureUnit {
+  /** Lúc Safari đếm lại từ đầu để dò: mỗi khi micro mở hay tắt. */
+  countedFrom: number;
+  /** Safari đã dò được ít nhất một lần: micro tắt rồi thì nó dò 2 giây một lần, không phải 20 giây. */
+  checked: boolean;
+  /** Lúc trang thôi giữ âm thanh, từ đó coi như bộ thu hỏng cho tới khi Safari bỏ nó; null khi còn tốt. */
+  brokenAt: number | null;
+}
+
+/** Bộ thu hỏng không khỏi khi tải lại trang, nên nhớ cả qua lần tải lại. */
+const UNIT_KEY = 'nk.captureUnit';
+
+/** null khi chưa mở micro, hay Safari đã bỏ bộ thu cũ: lượt sau có bộ thu mới. */
+let unit: CaptureUnit | null = savedUnit();
+
+function savedUnit(): CaptureUnit | null {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(UNIT_KEY) ?? 'null');
+    if (!saved || typeof saved !== 'object') return null;
+    const { countedFrom, checked, brokenAt } = saved as Partial<CaptureUnit>;
+    if (typeof countedFrom !== 'number' || typeof brokenAt !== 'number') return null;
+    return { countedFrom, checked: checked === true, brokenAt };
+  } catch {
+    return null;
+  }
+}
+
+function saveUnit(): void {
+  try {
+    const current = currentUnit();
+    if (current) sessionStorage.setItem(UNIT_KEY, JSON.stringify(current));
+    else sessionStorage.removeItem(UNIT_KEY);
+  } catch {
+    // Không nhớ được thì thôi: vẫn còn cách tắt rồi mở lại khi "điếc".
+  }
+}
+
+/** Lúc chắc chắn Safari đã bỏ bộ thu hỏng này. */
+function healedAt({ countedFrom, checked, brokenAt }: CaptureUnit): number {
+  if (brokenAt == null) return Infinity;
+  return Math.max(countedFrom, brokenAt) + (checked ? RECOVER_MS : SLOW_RECOVER_MS);
+}
+
+function currentUnit(): CaptureUnit | null {
+  if (unit && Date.now() >= healedAt(unit)) unit = null;
+  return unit;
+}
+
+/** Micro vừa mở hay tắt: Safari đếm lại từ đầu. */
+function recount(): void {
+  const now = Date.now();
+  unit = currentUnit() ?? { countedFrom: now, checked: false, brokenAt: null };
+  if (now - unit.countedFrom >= CHECK_MS) unit.checked = true;
+  unit.countedFrom = now;
+}
+
+/** Còn chờ [wait] nữa mới mở micro được. [rebuild]: phải mở rồi tắt một lượt trước đã, cho Safari dò nhanh. */
+function readiness(): { readonly wait: number; readonly rebuild: boolean } {
+  const now = Date.now();
+  const rest = Math.max(0, notBefore - now);
+  const broken = currentUnit();
+  if (broken?.brokenAt == null) return { wait: rest, rebuild: false };
+  const heal = Math.max(rest, healedAt(broken) - now);
+  const check = Math.max(rest, broken.countedFrom + CHECK_MS - now);
+  return broken.checked || heal <= check + RECOVER_MS ? { wait: heal, rebuild: false } : { wait: check, rebuild: true };
 }
 
 // ---- Giữ âm thanh của trang ----
 
 let context: AudioContext | null = null;
-let releaseTimer = 0;
+let holdTimer = 0;
 
 /** Phát lặp một đoạn im lặng (xem đầu tệp). Lần đầu phải gọi ngay trong lúc bác bấm: iPhone chỉ cho phát tiếng khi đó. */
 function holdAudio(): void {
-  window.clearTimeout(releaseTimer);
+  window.clearTimeout(holdTimer);
   if (!context) {
     if (typeof AudioContext === 'undefined') return;
     try {
@@ -356,7 +479,13 @@ function holdAudio(): void {
       silence.loop = true;
       silence.connect(created.destination);
       silence.start();
-      created.onstatechange = () => note(`giữ âm thanh: ${created.state}`);
+      created.onstatechange = () => {
+        note(`giữ âm thanh: ${created.state}`);
+        if (created.state === 'running') return;
+        // iPhone ngắt tiếng của trang: micro còn mở thì phát lại, tắt rồi thì coi như bộ thu hỏng.
+        if (mic) window.setTimeout(() => mic && holdAudio(), 300);
+        else releaseAudio();
+      };
       context = created;
     } catch (error) {
       note(`không giữ được âm thanh: ${String(error)}`);
@@ -366,11 +495,20 @@ function holdAudio(): void {
   if (context.state !== 'running') void context.resume().catch(() => {});
 }
 
+/** Micro vừa tắt. Safari đang dò nhanh thì thôi giữ âm thanh luôn, vài giây nữa là có bộ thu mới; chưa thì giữ thêm. */
+function restAudio(): void {
+  window.clearTimeout(holdTimer);
+  if (unit?.checked || context?.state !== 'running') releaseAudio();
+  else holdTimer = window.setTimeout(releaseAudio, HOLD_MS);
+}
+
+/** Thôi giữ âm thanh: từ đây bộ thu coi như hỏng. */
 function releaseAudio(): void {
-  window.clearTimeout(releaseTimer);
-  releaseTimer = window.setTimeout(() => {
-    if (!mic) void context?.suspend().catch(() => {});
-  }, RELEASE_AUDIO_MS);
+  window.clearTimeout(holdTimer);
+  if (mic) return;
+  const current = currentUnit();
+  if (current) current.brokenAt ??= Date.now();
+  void context?.suspend().catch(() => {});
 }
 
 // ---- Nghe ----
@@ -383,7 +521,9 @@ export function listenOnIphone(
 ): () => void {
   watchPage();
   window.clearTimeout(parkTimer);
+  // Giữ âm thanh trước rồi mới dừng bài đang phát: dừng bài lúc không còn gì giữ thì iPhone dừng luôn bộ thu.
   holdAudio();
+  prepareAudio();
 
   let done = false;
   let mark: Mark = { skip: 0, tail: '', grown: false };
@@ -391,7 +531,13 @@ export function listenOnIphone(
   let settled = false;
   /** Số lượt micro lần nghe này đã mở. */
   let openings = 0;
+  /** Lượt đang mở được mở ngay lúc bác bấm. */
+  let inTap = false;
   let recycled = false;
+  /** Lượt đang mở chỉ để Safari dò nhanh, không để nghe. */
+  let rebuilding = false;
+  /** Lượt này micro đã mở xong. */
+  let opened = false;
   let openTimer = 0;
   let hintTimer = 0;
   let silenceTimer = 0;
@@ -405,13 +551,11 @@ export function listenOnIphone(
     clearTimers();
     if (listener === me) listener = null;
   };
-  /** Xong việc nghe: để micro mở cho điều kế, hay tắt luôn. */
-  const rest = () => (request.keepMic ? park() : shut('nghe xong'));
   const finish = () => {
     if (done) return;
     detach();
     note(`lấy chữ: "${heard}"`);
-    rest();
+    park();
     callbacks.onFinal(heard);
   };
   const fail = (error: string) => {
@@ -424,16 +568,20 @@ export function listenOnIphone(
 
   const open = () => {
     clearTimers();
-    callbacks.onOpening?.();
-    const wait = notBefore - Date.now();
+    const { wait, rebuild } = readiness();
+    if (wait > 0 || rebuild) note(`chờ ${(wait / 1000).toFixed(1)} giây${rebuild ? ', mở rồi tắt một lượt' : ''}`);
+    rebuilding = rebuild;
+    inTap = openings === 0 && wait === 0;
+    callbacks.onOpening?.(rebuild || wait > SLOW_OPENING_MS);
     if (wait > 0) openTimer = window.setTimeout(openNow, wait);
     else openNow();
   };
   const openNow = () => {
     openings += 1;
+    opened = false;
     mark = { skip: 0, tail: '', grown: false };
     openTimer = window.setTimeout(() => fail(''), OPENING_MAX_MS);
-    if (!openMicrophone(Recognizer)) fail(openings === 1 ? '' : 'no-speech');
+    if (!openMicrophone(Recognizer)) fail(inTap ? '' : 'no-speech');
   };
 
   /** Bắt đầu đếm lúc im lặng: một lúc thì nhắc bác, lâu nữa thì coi như micro "điếc", tắt rồi mở lại một lần. */
@@ -458,10 +606,19 @@ export function listenOnIphone(
   const me: Listener = {
     opened() {
       window.clearTimeout(openTimer);
+      opened = true;
+      if (rebuilding) {
+        openTimer = window.setTimeout(() => {
+          shut('cho Safari dò lại');
+          open();
+        }, REBUILD_OPEN_MS);
+        return;
+      }
       callbacks.onListening?.();
       watchSilence();
     },
     heard() {
+      if (rebuilding) return;
       const utterances = mic?.utterances ?? [];
       const text = wordsSince(mark, utterances);
       const nowSettled = utterances.at(-1)?.final ?? false;
@@ -494,12 +651,24 @@ export function listenOnIphone(
           else fail('no-speech');
           break;
         case 'interrupted':
-          fail('no-speech');
+          // Micro đã tắt, hay để mở thêm một lúc (leaveScreen).
+          detach();
+          note('thôi nghe: trang làm việc khác');
+          callbacks.onError(errorMessage('no-speech', request));
+          break;
+        case 'audio-capture':
+          // Lượt đang nghe mà bộ thu hỏng (xem lose): mở lại được. Bác vừa bấm mà báo ngay thì là máy không cho.
+          if (opened && !recycled) {
+            recycled = true;
+            open();
+          } else {
+            fail(error);
+          }
           break;
         case 'not-allowed':
         case 'service-not-allowed':
-          // Lượt mở lại không do bác bấm: iPhone có thể không cho; báo bấm "Nói lại", không báo chưa được phép.
-          fail(openings === 1 ? error : 'no-speech');
+          // Lượt không mở ngay lúc bác bấm: iPhone có thể không cho; báo bấm "Nói lại", không báo chưa được phép.
+          fail(inTap ? error : 'no-speech');
           break;
         default:
           fail(error);
@@ -513,9 +682,10 @@ export function listenOnIphone(
     mark = markNow(mic.utterances);
     note(`nghe tiếp bằng #${mic.id}`);
     if (mic.openedAt == null) {
-      callbacks.onOpening?.();
+      callbacks.onOpening?.(false);
       openTimer = window.setTimeout(() => fail(''), OPENING_MAX_MS);
     } else {
+      opened = true;
       callbacks.onListening?.();
       watchSilence();
     }
@@ -527,6 +697,6 @@ export function listenOnIphone(
     if (done) return;
     detach();
     note('thôi nghe (bấm dừng, sang điều khác hay đóng bảng)');
-    rest();
+    park();
   };
 }

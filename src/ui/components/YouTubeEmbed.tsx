@@ -5,6 +5,7 @@ import * as audio from '../../player/engine';
 import { loadYouTubeApi, PLAYER_STATE, YOUTUBE_HOST, type YouTubePlayer } from '../../player/youtube';
 import { useLatest } from '../hooks';
 import { Icon } from '../Icon';
+import { yieldToSound } from '../speech';
 import { Spinner } from './Spinner';
 import './YouTubeEmbed.css';
 
@@ -152,6 +153,8 @@ function hideAutoCaptions(target: YouTubePlayer): void {
 
 /** Màn video [request] hiện ra: trình phát dùng chung chuyển sang màn này (VideoHost nạp video). */
 function showRequest(request: VideoRequest): void {
+  // Bác vừa tìm bằng giọng nói rồi mở video: micro còn mở thì iPhone phát tiếng rất nhỏ.
+  yieldToSound('sắp phát video');
   shownRequest.value = request;
 }
 

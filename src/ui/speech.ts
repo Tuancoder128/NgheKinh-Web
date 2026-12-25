@@ -26,10 +26,11 @@ import {
   type SpeechRequest,
 } from './speechShared';
 
-export { closeMicrophone } from './speechIphone';
+export { closeMicrophone, yieldToSound } from './speechIphone';
 export {
   NO_VOICE_MESSAGE,
   onIphone,
+  openingText,
   setAudioType,
   speechDebug,
   speechLog,
@@ -62,8 +63,9 @@ export function listen(callbacks: SpeechCallbacks, request: SpeechRequest): () =
   note(`nghe: ${request.say}`);
   // Lượt trước (ở bảng này hay chỗ khác) còn mở thì thôi nhận chữ của nó.
   if (active) retire(active);
+  if (onIphone()) return listenOnIphone(RecognitionClass, callbacks, request);
   prepareAudio();
-  return (onIphone() ? listenOnIphone : listenOnChrome)(RecognitionClass, callbacks, request);
+  return listenOnChrome(RecognitionClass, callbacks, request);
 }
 
 /** Thôi nhận chữ của một lượt nghe và tắt micro. */

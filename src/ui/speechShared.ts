@@ -52,15 +52,18 @@ export interface SpeechCallbacks {
   onFinal: (text: string) => void;
   /** Không nghe được: lời báo cho người dùng. */
   onError: (message: string) => void;
-  /** iPhone: đang mở micro (hay tắt rồi mở lại), chưa nghe được; bác chờ một chút rồi hãy nói. */
-  onOpening?: () => void;
+  /**
+   * iPhone: đang mở micro (hay tắt rồi mở lại), chưa nghe được, bác chờ một chút rồi hãy nói. [slow]: chờ khá lâu, có khi
+   * gần nửa phút; nên mời bác nói bằng micro của bàn phím.
+   */
+  onOpening?: (slow: boolean) => void;
   /** Micro đã mở, bác nói được rồi. */
   onListening?: () => void;
   /** iPhone: micro mở một lúc rồi mà chưa nghe thấy gì. Vẫn đang nghe. */
   onQuiet?: () => void;
 }
 
-/** Một việc cần nghe: lời để báo cho bác, và (chỉ iPhone) lúc nào thì tắt micro. */
+/** Một việc cần nghe: lời để báo cho bác, và (chỉ iPhone) lúc nào thì coi như bác nói xong. */
 export interface SpeechRequest {
   /** Việc phải nói lại, như "nói tên bài". */
   readonly say: string;
@@ -68,12 +71,15 @@ export interface SpeechRequest {
   readonly instead: string;
   /** Tên việc nghe giọng nói, như "Tìm bằng giọng nói". */
   readonly feature: string;
-  /** iPhone: cách nói bằng micro của bàn phím khi micro của trang không nghe được, như "bấm vào ô tìm kiếm rồi…". */
-  readonly keyboard: string;
-  /** iPhone: nghe xong để micro mở thêm một lúc cho điều hỏi kế; false thì tắt ngay. */
-  readonly keepMic: boolean;
   /** iPhone: máy chốt câu rồi, bác ngưng thêm chừng này thì coi như nói xong. */
   readonly pauseMs: number;
+}
+
+/** Chữ hiện lúc iPhone đang mở micro, chưa nghe được ([slow] như ở SpeechCallbacks.onOpening). */
+export function openingText(slow: boolean): string {
+  return slow
+    ? 'Micro đang mở lại, bác chờ chừng nửa phút, hay bấm nút dưới đây để nói ngay.'
+    : 'Đang mở micro, bác chờ một chút…';
 }
 
 /** Bác đã nói mà chừng này không có chữ mới thì coi như nói xong (có trình duyệt không bao giờ báo xong câu). */
@@ -89,7 +95,7 @@ export function onIphone(): boolean {
 }
 
 /** Lời báo khi không nghe được, theo mã lỗi của trình duyệt (hay "iphone-silent": micro mở mà không ra chữ). */
-export function errorMessage(error: string, { say, instead, feature, keyboard }: SpeechRequest): string {
+export function errorMessage(error: string, { say, instead, feature }: SpeechRequest): string {
   switch (error) {
     case 'no-speech':
     case 'aborted':
@@ -102,7 +108,7 @@ export function errorMessage(error: string, { say, instead, feature, keyboard }:
     case 'network':
       return `${feature} cần có mạng. Bác bật Wi-Fi hoặc 4G rồi bấm “Nói lại”, hoặc ${instead} nhé.`;
     case 'iphone-silent':
-      return `Máy chưa nghe được tiếng bác. Bác bấm “Nói lại” rồi ${say}, hoặc ${keyboard} nhé.`;
+      return `Máy chưa nghe được tiếng bác. Bác bấm “Nói lại” rồi ${say}, hoặc bấm “Nói bằng micro của bàn phím” nhé.`;
     default:
       return `Chưa nghe được. Bác bấm “Nói lại”, hoặc ${instead} nhé.`;
   }

@@ -5,14 +5,14 @@ import { parseBirthYear } from '../../domain/birthYear';
 import type { PrayerBlank } from '../../domain/prayerFill';
 import { Sheet, SheetCloseButton } from '../components/Sheet';
 import { Spinner } from '../components/Spinner';
+import { KeyboardMicButton, SpeechLog } from '../components/Voice';
 import { Icon } from '../Icon';
 import {
   closeMicrophone,
   listen,
   NO_VOICE_MESSAGE,
   onIphone,
-  speechDebug,
-  speechLog,
+  openingText,
   speechSupported,
   type SpeechRequest,
 } from '../speech';
@@ -218,8 +218,8 @@ function FieldSheetContent({
   const [voiceError, setVoiceError] = useState<string | null>(null);
   // Đang nghe: chữ nghe được tới lúc này; null khi không nghe.
   const [listening, setListening] = useState<string | null>(null);
-  // iPhone: micro đang mở, bác chờ một chút hãy nói; và micro mở một lúc rồi mà chưa nghe thấy gì.
-  const [opening, setOpening] = useState(false);
+  // iPhone: chữ báo micro đang mở, bác chờ một chút hãy nói; và micro mở một lúc rồi mà chưa nghe thấy gì.
+  const [opening, setOpening] = useState<string | null>(null);
   const [quiet, setQuiet] = useState(false);
   // iPhone: micro của trang có lúc không nghe được, khi đó mời bác nói bằng micro của bàn phím ([dictating]: đang nói như
   // thế).
@@ -312,13 +312,16 @@ function FieldSheetContent({
   const listenTo = (field: ProfileBlank) => {
     stop();
     setVoiceError(null);
-    setOpening(false);
+    setOpening(null);
     setQuiet(false);
     setListening('');
     stopListening.current = listen(
       {
-        onOpening: () => setOpening(true),
-        onListening: () => setOpening(false),
+        onOpening: (slow) => {
+          setOpening(openingText(slow));
+          if (slow) setOfferKeyboardMic(true);
+        },
+        onListening: () => setOpening(null),
         onQuiet: () => {
           setQuiet(true);
           setOfferKeyboardMic(true);
@@ -486,7 +489,7 @@ function FieldSheetContent({
       <div class="field-sheet__close">
         <SheetCloseButton onClick={onClose} />
       </div>
-      {speechDebug.value && <SpeechLog />}
+      <SpeechLog />
     </div>
   );
 }
@@ -593,7 +596,8 @@ function Listening({
   onKeyboardMic,
 }: {
   text: string;
-  opening: boolean;
+  /** Chữ báo micro đang mở; null khi đã mở. */
+  opening: string | null;
   quiet: boolean;
   spokenName: string;
   /** Chữ trên nút bỏ qua điều này; null thì không có nút đó. */
@@ -608,14 +612,14 @@ function Listening({
         {opening ? <Spinner size={44} stroke={4} color="currentColor" /> : <Icon name="mic" size={44} />}
       </span>
       <p class="t-title-large field-listening__heard">
-        {text || (opening ? 'Đang mở micro, bác chờ một chút…' : `Đang nghe… bác nói ${spokenName} đi ạ`)}
+        {text || (opening ?? `Đang nghe… bác nói ${spokenName} đi ạ`)}
       </p>
       {quiet && !opening && (
         <p class="t-body-large field-sheet__muted">
           Máy chưa nghe thấy gì. Bác nói to hơn chút, hay đưa điện thoại lại gần miệng nhé.
         </p>
       )}
-      {quiet && onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
+      {onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
       <div class="field-sheet__row">
         {skipLabel && (
           <button type="button" class="outlined-button pressable" onClick={onSkip}>
@@ -627,16 +631,6 @@ function Listening({
         </button>
       </div>
     </div>
-  );
-}
-
-/** iPhone: micro của bàn phím vẫn nghe được khi micro của trang không nghe (speechIphone.ts). */
-function KeyboardMicButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" class="outlined-button pressable field-sheet__wide" onClick={onClick}>
-      <Icon name="keyboard" />
-      <span class="t-title-medium">Nói bằng micro của bàn phím</span>
-    </button>
   );
 }
 
@@ -811,28 +805,6 @@ function FieldEditor({
   );
 }
 
-/** Nhật ký nghe giọng nói (chỉ hiện khi đang chẩn đoán, xem speechDebug), để chép hay chụp gửi. */
-function SpeechLog() {
-  const text = speechLog.value.join('\n');
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      // Không chép được thì chụp màn hình.
-    }
-  };
-  return (
-    <>
-      <button type="button" class="outlined-button pressable speech-log__copy" onClick={() => void copy()}>
-        {copied ? 'Đã chép nhật ký' : 'Chép nhật ký'}
-      </button>
-      <pre class="speech-log">{text || 'Chưa nghe lần nào.'}</pre>
-    </>
-  );
-}
-
 /**
  * Chữ trên nút lưu: "Đúng rồi, sang bước 2" khi xem lại chữ máy nghe được, "Lưu, sang bước 2" khi gõ; điều cuối thì
  * "Đúng rồi, lưu" hay "Lưu".
@@ -856,14 +828,12 @@ function tidy(spoken: string, field: ProfileBlank): string {
   return capitalize(joined).slice(0, MAX_PRAYER_FIELD_LENGTH);
 }
 
-/** Lời báo khi không nghe được điều [field], và (iPhone) giữ micro cho điều kế. */
+/** Lời báo khi không nghe được điều [field]. */
 function requestFor(field: ProfileBlank): SpeechRequest {
   return {
     say: `nói ${FIELDS[field].spokenName}`,
     instead: 'gõ chữ',
     feature: 'Nghe giọng nói',
-    keyboard: 'bấm “Nói bằng micro của bàn phím”',
-    keepMic: true,
     pauseMs: field === 'ADDRESS' ? ADDRESS_PAUSE_MS : ANSWER_PAUSE_MS,
   };
 }

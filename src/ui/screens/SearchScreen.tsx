@@ -1,3 +1,4 @@
+import { flushSync } from 'preact/compat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openBiography, openChant, openPrayer, openSpotlight, openVideos, playAndOpen } from '../../app/actions';
 import { catalogIndex } from '../../data/catalog';
@@ -7,35 +8,38 @@ import { ChantCard, PrayerCard } from '../components/Cards';
 import { EmptyState, ListItemCard, SectionHeader, TrackRow } from '../components/Rows';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { Spinner } from '../components/Spinner';
+import { KeyboardMicButton, SpeechLog } from '../components/Voice';
 import { useOverlay } from '../hooks';
 import { BodhiLeaf, Icon } from '../Icon';
-import { listen, speechSupported, type SpeechRequest } from '../speech';
+import { closeMicrophone, listen, onIphone, openingText, speechSupported, type SpeechRequest } from '../speech';
 import './Search.css';
 
 const VOICE_SHEET = 'voice-search';
 
-/** Lời báo khi không nghe được tên bài. iPhone: nghe xong thì tắt micro ngay, vì bác thường mở bài nghe liền sau đó. */
+/** Lời báo khi không nghe được tên bài. */
 const SEARCH_BY_VOICE: SpeechRequest = {
   say: 'nói tên bài',
   instead: 'gõ chữ để tìm',
   feature: 'Tìm bằng giọng nói',
-  keyboard: 'đóng bảng này, chạm vào ô tìm rồi nói bằng hình micro trên bàn phím',
-  keepMic: false,
   pauseMs: 1_200,
 };
 
 interface Listening {
   readonly kind: 'listening';
   readonly text: string;
-  /** iPhone: micro đang mở, bác chờ một chút hãy nói. */
-  readonly opening: boolean;
+  /** iPhone: chữ báo micro đang mở, bác chờ một chút hãy nói; null khi đã mở. */
+  readonly opening: string | null;
   /** iPhone: micro mở một lúc rồi mà chưa nghe thấy gì. */
   readonly quiet: boolean;
 }
 
-type VoiceState = Listening | { readonly kind: 'error'; readonly message: string };
+type VoiceState =
+  | Listening
+  | { readonly kind: 'error'; readonly message: string }
+  /** iPhone: bác nói bằng micro của bàn phím vào ô chữ trong bảng. */
+  | { readonly kind: 'dictating' };
 
-const LISTENING: Listening = { kind: 'listening', text: '', opening: false, quiet: false };
+const LISTENING: Listening = { kind: 'listening', text: '', opening: null, quiet: false };
 
 /**
  * Tìm bài kinh nghe, bài tụng, văn khấn, video và chuyên đề (SearchScreen.kt bên Android); gõ không dấu cũng được, hay
@@ -51,6 +55,8 @@ export function SearchScreen() {
   const scroller = useRef<HTMLDivElement>(null);
   const voiceSheet = useOverlay(VOICE_SHEET);
   const [voice, setVoice] = useState<VoiceState>(LISTENING);
+  // iPhone: micro của trang có lúc không nghe được, khi đó mời bác nói bằng micro của bàn phím.
+  const [offerKeyboardMic, setOfferKeyboardMic] = useState(false);
   const stopVoice = useRef<(() => void) | null>(null);
 
   // Đổi từ khoá thì xem kết quả từ đầu.
@@ -58,11 +64,15 @@ export function SearchScreen() {
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [query]);
 
-  // Bảng nghe giọng nói đóng (kể cả bằng nút quay lại của điện thoại): thôi nghe.
+  // Bảng nghe giọng nói đóng (kể cả bằng nút quay lại của điện thoại): thôi nghe. Làm ở phần dọn dẹp, không làm khi thấy
+  // bảng đang đóng: hiệu ứng của lần vẽ trước (bảng chưa mở) có khi chạy trễ, sau lúc bác đã bấm micro, thì tắt mất lượt
+  // nghe vừa mở mà bảng vẫn hiện "Đang mở micro".
   useEffect(() => {
-    if (voiceSheet.open) return;
-    stopVoice.current?.();
-    stopVoice.current = null;
+    if (!voiceSheet.open) return;
+    return () => {
+      stopVoice.current?.();
+      stopVoice.current = null;
+    };
   }, [voiceSheet.open]);
 
   const hideKeyboard = () => input.current?.blur();
@@ -92,6 +102,10 @@ export function SearchScreen() {
     }
   };
 
+  const searchSpoken = (text: string) => {
+    setQuery(text.trim().replace(/[.,!?;:]+$/u, ''));
+    voiceSheet.hide();
+  };
   // Nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
   const startVoice = () => {
     hideKeyboard();
@@ -99,25 +113,39 @@ export function SearchScreen() {
     const update = (change: Partial<Listening>) =>
       setVoice((old) => ({ ...(old.kind === 'listening' ? old : LISTENING), ...change }));
     setVoice(LISTENING);
+    if (!voiceSheet.open) setOfferKeyboardMic(false);
     stopVoice.current = listen(
       {
-        onOpening: () => update({ opening: true }),
-        onListening: () => update({ opening: false }),
-        onQuiet: () => update({ quiet: true }),
+        onOpening: (slow) => {
+          update({ opening: openingText(slow) });
+          if (slow) setOfferKeyboardMic(true);
+        },
+        onListening: () => update({ opening: null }),
+        onQuiet: () => {
+          update({ quiet: true });
+          setOfferKeyboardMic(true);
+        },
         onPartial: (text) => update({ text, quiet: false }),
         onFinal: (text) => {
           stopVoice.current = null;
-          setQuery(text.trim().replace(/[.,!?;:]+$/u, ''));
-          voiceSheet.hide();
+          searchSpoken(text);
         },
         onError: (message) => {
           stopVoice.current = null;
           setVoice({ kind: 'error', message });
+          if (onIphone()) setOfferKeyboardMic(true);
         },
       },
       SEARCH_BY_VOICE,
     );
     if (!voiceSheet.open) voiceSheet.show();
+  };
+  // Micro của trang tắt trước, nhường cho bàn phím. Vẽ ô chữ ngay trong lúc bấm: iPhone chỉ cho trang mở bàn phím khi đó.
+  const speakToKeyboard = () => {
+    stopVoice.current?.();
+    stopVoice.current = null;
+    closeMicrophone('nói bằng micro của bàn phím');
+    flushSync(() => setVoice({ kind: 'dictating' }));
   };
 
   if (!results) return null;
@@ -233,7 +261,14 @@ export function SearchScreen() {
           )}
         </div>
       </div>
-      <VoiceSheet open={voiceSheet.open} state={voice} onRetry={startVoice} onClose={voiceSheet.hide} />
+      <VoiceSheet
+        open={voiceSheet.open}
+        state={voice}
+        onRetry={startVoice}
+        onKeyboardMic={offerKeyboardMic ? speakToKeyboard : null}
+        onDictated={searchSpoken}
+        onClose={voiceSheet.hide}
+      />
     </>
   );
 }
@@ -369,42 +404,90 @@ interface VoiceSheetProps {
   open: boolean;
   state: VoiceState;
   onRetry: () => void;
+  /** Nói bằng micro của bàn phím; null thì không có nút đó. */
+  onKeyboardMic: (() => void) | null;
+  /** Bác nói (hay gõ) xong vào ô chữ trong bảng. */
+  onDictated: (text: string) => void;
   onClose: () => void;
 }
 
-/** Bảng nghe giọng nói: micro nhấp nháy khi đang nghe, chữ nghe được hiện dần; không nghe được thì có nút "Nói lại". */
-function VoiceSheet({ open, state, onRetry, onClose }: VoiceSheetProps) {
-  const opening = state.kind === 'listening' && state.opening;
+/**
+ * Bảng nghe giọng nói: micro nhấp nháy khi đang nghe, chữ nghe được hiện dần; không nghe được thì có nút "Nói lại".
+ * iPhone thêm nút "Nói bằng micro của bàn phím" khi micro của trang chậm mở hay không nghe thấy gì (speechIphone.ts).
+ */
+function VoiceSheet({ open, state, onRetry, onKeyboardMic, onDictated, onClose }: VoiceSheetProps) {
+  const opening = state.kind === 'listening' ? state.opening : null;
   const listening = state.kind === 'listening' && !opening;
   return (
     <Sheet open={open} onClose={onClose} label="Tìm bằng giọng nói">
       <SheetHeader title="Tìm bằng giọng nói" onClose={onClose} />
-      <div class="voice-sheet" aria-live="polite">
-        <span class={listening ? 'voice-sheet__mic voice-sheet__mic--listening' : 'voice-sheet__mic'}>
-          {opening ? <Spinner size={48} stroke={4} color="currentColor" /> : <Icon name="mic" size={48} />}
-        </span>
-        {state.kind === 'listening' ? (
-          <>
-            <p class="t-title-large voice-sheet__prompt">Bác nói tên bài kinh hay tên thầy</p>
-            <p class="t-title-medium voice-sheet__heard">
-              {state.text || (opening ? 'Đang mở micro, bác chờ một chút…' : 'Đang nghe…')}
-            </p>
-            {state.quiet && (
-              <p class="t-body-large voice-sheet__heard">
-                Máy chưa nghe thấy gì. Bác nói to hơn chút, hay đưa điện thoại lại gần miệng nhé.
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <p class="t-title-medium voice-sheet__error">{state.message}</p>
-            <button type="button" class="filled-button pressable voice-sheet__retry" onClick={onRetry}>
-              <Icon name="mic" size={26} />
-              <span class="t-title-medium">Nói lại</span>
-            </button>
-          </>
-        )}
-      </div>
+      {state.kind === 'dictating' ? (
+        <DictationForm onSearch={onDictated} />
+      ) : (
+        <div class="sheet-body voice-sheet" aria-live="polite">
+          <span class={listening ? 'voice-sheet__mic voice-sheet__mic--listening' : 'voice-sheet__mic'}>
+            {opening ? <Spinner size={48} stroke={4} color="currentColor" /> : <Icon name="mic" size={48} />}
+          </span>
+          {state.kind === 'listening' ? (
+            <>
+              <p class="t-title-large voice-sheet__prompt">{opening ?? 'Bác nói tên bài kinh hay tên thầy'}</p>
+              <p class="t-title-medium voice-sheet__heard">{state.text || (opening ? '' : 'Đang nghe…')}</p>
+              {state.quiet && !opening && (
+                <p class="t-body-large voice-sheet__heard">
+                  Máy chưa nghe thấy gì. Bác nói to hơn chút, hay đưa điện thoại lại gần miệng nhé.
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p class="t-title-medium voice-sheet__error">{state.message}</p>
+              <button type="button" class="filled-button pressable voice-sheet__retry" onClick={onRetry}>
+                <Icon name="mic" size={26} />
+                <span class="t-title-medium">Nói lại</span>
+              </button>
+            </>
+          )}
+          {onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
+          <SpeechLog />
+        </div>
+      )}
     </Sheet>
+  );
+}
+
+/** Ô chữ trong bảng nghe, mở kèm bàn phím: bác nói bằng micro của bàn phím iPhone, hay gõ, rồi bấm "Tìm". */
+function DictationForm({ onSearch }: { onSearch: (text: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState('');
+  // iPhone tự kéo ô chữ lên trên bàn phím.
+  useLayoutEffect(() => input.current?.focus({ preventScroll: !onIphone() }), []);
+  return (
+    <form
+      class="sheet-body voice-sheet"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (text.trim()) onSearch(text);
+      }}
+    >
+      <p class="t-body-large voice-sheet__error">
+        Bác bấm hình micro ở góc dưới bàn phím rồi nói tên bài. Nói xong thì bấm “Tìm”.
+      </p>
+      <input
+        ref={input}
+        class="t-title-large voice-sheet__input"
+        type="text"
+        enterKeyHint="search"
+        autoComplete="off"
+        spellcheck={false}
+        value={text}
+        placeholder="Tên bài kinh, tên thầy"
+        aria-label="Tên bài kinh hay tên thầy"
+        onInput={(event) => setText(event.currentTarget.value)}
+      />
+      <button type="submit" class="filled-button pressable voice-sheet__search" disabled={!text.trim()}>
+        <Icon name="search" size={26} />
+        <span class="t-title-large">Tìm</span>
+      </button>
+    </form>
   );
 }

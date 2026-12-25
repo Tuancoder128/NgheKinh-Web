@@ -302,20 +302,3 @@
   color: var(--primary);
 }
 
-/* Nhật ký nghe giọng nói, chỉ hiện khi đang chẩn đoán (speechDebug). */
-.speech-log__copy {
-  margin-top: 16px;
-}
-
-.speech-log {
-  max-height: 40vh;
-  margin: 8px 0 0;
-  padding: 8px;
-  overflow: auto;
-  border: 1px solid var(--outline-variant);
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}

@@ -21,6 +21,8 @@ interface SheetProps {
 }
 
 const EXIT_MS = 260;
+/** Bảng vừa mở chừng này thì chạm nền mờ không đóng: bác chạm nút mở bảng hai lần liền, lần sau rơi vào nền mờ. */
+const DOUBLE_TAP_MS = 500;
 
 /**
  * Bảng kéo lên từ đáy (ModalBottomSheet bên Android): nền mờ phía sau, chạm nền mờ, bấm Esc, kéo thanh nắm xuống hay
@@ -35,6 +37,9 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; pointerId: number } | null>(null);
   const latestClose = useLatest(onClose);
+  const openedAt = useRef(0);
+  if (!open) openedAt.current = 0;
+  else if (openedAt.current === 0) openedAt.current = Date.now();
 
   useEffect(() => {
     if (!open) return;
@@ -54,6 +59,9 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
 
   if (!mounted) return null;
 
+  const onScrimClick = () => {
+    if (Date.now() - openedAt.current > DOUBLE_TAP_MS) onClose();
+  };
   const onPointerDown = (event: PointerEvent) => {
     drag.current = { startY: event.clientY, pointerId: event.pointerId };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -77,7 +85,7 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
 
   return createPortal(
     <div class={`sheet-layer${shown ? ' sheet-layer--shown' : ''}`} style={style} inert={!top}>
-      <div class="sheet-scrim" onClick={onClose} />
+      <div class="sheet-scrim" onClick={onScrimClick} />
       <div
         ref={panel}
         class={`sheet sheet--${variant}`}
