@@ -10,7 +10,7 @@ import {
   type Spotlight,
   type YouTubePlaylist,
 } from '../../data/model';
-import { chantProgress, progressFraction } from '../../data/userData';
+import { chantProgress, chantTurnsOf, progressFraction } from '../../data/userData';
 import { approxDurationLabel } from '../../domain/durations';
 import { percentLabel } from '../../domain/text';
 import { chantMinutesOf } from '../../reading/chantLines';
@@ -31,10 +31,11 @@ interface ChantCardProps {
  * Thẻ một bài tụng (ChantCard bên Android): tên bài chữ to, rõ cho người lớn tuổi dễ nhìn; người soạn dịch hay lời giới
  * thiệu ngắn ở dòng dưới, kèm thời gian tụng ước tính (khi đã đếm xong số chữ của bài). Bài đang tụng dở thì có thêm
  * phần đã tụng, để biết mở ra là tụng tiếp được. Bài văn cúng (chỉ có ở bản web) có hình nén hương thay hình quyển
- * kinh. Bấm vào đâu trên thẻ cũng mở bài (trừ nút thùng rác, nếu có).
+ * kinh; Chú Đại Bi thì ghi cả số biến bác chọn. Bấm vào đâu trên thẻ cũng mở bài (trừ nút thùng rác, nếu có).
  */
 export function ChantCard({ chant, onClick, onRemove }: ChantCardProps) {
   const minutes = chantMinutesOf(chant.id);
+  const turns = chantTurnsOf(chant.id);
   const saved = chantProgress.value.get(chant.id);
   const progress = saved ? progressFraction(saved) : null;
   const card = (
@@ -45,7 +46,12 @@ export function ChantCard({ chant, onClick, onRemove }: ChantCardProps) {
       <span class="reading-card__text">
         <span class="t-title-large">{chant.title}</span>
         {chant.subtitle && <span class="t-body-large reading-card__subtitle">{chant.subtitle}</span>}
-        {minutes != null && <span class="t-body-medium reading-card__subtitle">Tụng {approxDurationLabel(minutes)}</span>}
+        {minutes != null && (
+          <span class="t-body-medium reading-card__subtitle">
+            Tụng {turns > 1 ? `${turns} biến, ` : ''}
+            {approxDurationLabel(minutes)}
+          </span>
+        )}
         {progress != null && (
           <>
             <span class="t-label-large reading-card__progress-label">Đang tụng dở · {percentLabel(progress)}</span>

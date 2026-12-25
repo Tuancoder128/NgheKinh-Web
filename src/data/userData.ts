@@ -1,4 +1,5 @@
 import { computed, signal, type Signal } from '@preact/signals';
+import { MAX_TURNS } from '../domain/chantTurns';
 import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
 import { DEFAULT_REMINDER, type ReminderSettings } from '../domain/reminderCalendar';
 
@@ -457,6 +458,22 @@ export const dailyAsked = persisted('dailyAsked', false, isBoolean);
 
 export function markDailyAsked(): void {
   if (!dailyAsked.peek()) save(dailyAsked, 'dailyAsked', true);
+}
+
+/**
+ * Số biến thần chú bác chọn cho từng bài (mã bài -> số biến), như Chú Đại Bi tụng 7 biến (chỉ có ở bản web). Bài chưa có
+ * ở đây là bác chưa chọn: màn tụng hỏi một lần, còn lại thì tụng một biến.
+ */
+export const chantTurns = persisted('chantTurns', {} as Record<string, number>, isRecord);
+
+/** Số biến thần chú khi tụng bài [chantId]: số bác đã chọn, chưa chọn thì một biến. */
+export function chantTurnsOf(chantId: string, all: Readonly<Record<string, number>> = chantTurns.value): number {
+  const turns = all[chantId];
+  return Number.isInteger(turns) && turns >= 1 && turns <= MAX_TURNS ? turns : 1;
+}
+
+export function setChantTurns(chantId: string, turns: number): void {
+  if (chantTurns.peek()[chantId] !== turns) save(chantTurns, 'chantTurns', { ...chantTurns.peek(), [chantId]: turns });
 }
 
 export function setSpeed(value: number): void {

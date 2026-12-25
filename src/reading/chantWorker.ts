@@ -1,5 +1,6 @@
 import { chantReadAlong, measureReading, type MeasuredChant } from '../domain/chantLength';
 import { parseChantText } from '../domain/chantText';
+import { withTurns } from '../domain/chantTurns';
 import type { ReadingLine } from '../domain/readingText';
 
 // Chia dòng lời kinh ở luồng nền (ChantLines.kt, ChantLengths.kt bên Android): Lương Hoàng Sám gần chín mươi nghìn
@@ -12,6 +13,8 @@ export interface ChantJob {
   /** Lời viết thẳng trong danh mục; null thì đọc file lời ở [url]. */
   readonly text: string | null;
   readonly url: string | null;
+  /** Số biến thần chú bác chọn, để đếm độ dài bài. */
+  readonly turns: number;
 }
 
 /** Kết quả một việc; null khi bài không có lời hay không đọc được file lời. */
@@ -37,7 +40,7 @@ self.onmessage = async (event: MessageEvent<ChantJob>) => {
     result =
       job.kind === 'lines'
         ? { id: job.id, lines }
-        : { id: job.id, measured: lines ? measureReading(chantReadAlong(lines)) : null };
+        : { id: job.id, measured: lines ? measureReading(chantReadAlong(withTurns(lines, job.turns))) : null };
   } catch {
     result = job.kind === 'lines' ? { id: job.id, lines: null } : { id: job.id, measured: null };
   }

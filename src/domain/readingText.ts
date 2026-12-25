@@ -12,6 +12,8 @@ export type ReadingLineKind =
   | 'INVOCATION'
   /** Ghi chú trong ngoặc như "(3 lạy)": căn giữa, chữ nghiêng nhỏ hơn; không đọc thành tiếng. */
   | 'NOTE'
+  /** "Biến 3/7" ở đầu mỗi biến thần chú, do trang thêm vào (xem withTurns); không đọc thành tiếng. */
+  | 'TURN'
   /** Một ý liệt kê; dấu gạch đầu dòng do giao diện vẽ. */
   | 'LIST_ITEM'
   | 'BODY';
@@ -288,7 +290,8 @@ export class ReadAlongText {
   /**
    * Thời gian dành cho chữ thứ [index] khi chữ tự chạy theo nhịp, tính bằng số nhịp: 1 nhịp cho mỗi chữ; sau dấu phẩy
    * nghỉ thêm nửa nhịp; hết câu, hết dòng hay hết một lần tụng thì nghỉ thêm một nhịp; sang phần mới (qua dòng tiêu
-   * đề) thì nghỉ thêm hai nhịp. Phần nghỉ thêm nhân với [breath]: nhịp chậm thì nghỉ lấy hơi lâu hơn.
+   * đề) hay sang biến kế (qua dòng "Biến 3/7") thì nghỉ thêm hai nhịp. Phần nghỉ thêm nhân với [breath]: nhịp chậm thì
+   * nghỉ lấy hơi lâu hơn.
    */
   beatsAfter(index: number, breath = 1): number {
     return 1 + this.restBeatsAfter(index) * breath;
@@ -306,7 +309,8 @@ export class ReadAlongText {
     const after = text[i];
     if (nextLine > line + 1) {
       for (let between = line + 1; between < nextLine; between++) {
-        if (this.lines[between].kind === 'HEADING') return 2;
+        const kind = this.lines[between].kind;
+        if (kind === 'HEADING' || kind === 'TURN') return 2;
       }
     }
     if (nextLine !== line || this.rounds[index + 1] !== this.rounds[index]) return 1;

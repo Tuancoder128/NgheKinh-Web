@@ -1,9 +1,10 @@
 import { effect, signal } from '@preact/signals';
 import { catalogIndex, chantText } from '../data/catalog';
 import type { Chant } from '../data/model';
-import { chantPace } from '../data/userData';
+import { chantPace, chantTurns, chantTurnsOf } from '../data/userData';
 import { chantMinutes, chantReadAlong, measureReading, partTitleAt, type MeasuredChant } from '../domain/chantLength';
 import { parseChantText } from '../domain/chantText';
+import { withTurns } from '../domain/chantTurns';
 import type { ReadingLine } from '../domain/readingText';
 import { readableTitle } from '../domain/text';
 import type { ChantJob, ChantJobResult } from './chantWorker';
@@ -38,8 +39,8 @@ function chantWorker(): Worker | null {
   return worker;
 }
 
-/** Làm việc [kind] với lời bài [chant] ở luồng nền; null khi luồng nền không chạy được. */
-function runJob(chant: Chant, kind: ChantJob['kind']): Promise<ChantJobResult | null> {
+/** Làm việc [kind] với lời bài [chant] (tụng [turns] biến) ở luồng nền; null khi luồng nền không chạy được. */
+function runJob(chant: Chant, kind: ChantJob['kind'], turns = 1): Promise<ChantJobResult | null> {
   const target = chantWorker();
   if (!target) return Promise.resolve(null);
   const id = nextJobId++;
@@ -48,6 +49,7 @@ function runJob(chant: Chant, kind: ChantJob['kind']): Promise<ChantJobResult | 
     kind,
     text: chant.text,
     url: chant.textAsset ? new URL(`./data/${chant.textAsset}`, document.baseURI).href : null,
+    turns,
   };
   return new Promise((resolve) => {
     waiting.set(id, resolve);
@@ -86,7 +88,7 @@ export function chantLinesOf(chant: Chant): Promise<ReadingLine[] | null> {
   return parsing;
 }
 
-/** Mã bài tụng -> độ dài bài và tên phần từng dòng; bài chưa đếm xong thì chưa có. */
+/** Mã bài tụng -> độ dài bài (đủ số biến thần chú bác chọn) và tên phần từng dòng; bài chưa đếm xong thì chưa có. */
 export const chantLengths = signal<ReadonlyMap<string, MeasuredChant>>(new Map());
 
 /** Số phút tụng cả bài [chantId] theo nhịp đang chọn; null khi chưa đếm xong số chữ của bài. */
@@ -116,8 +118,12 @@ interface SavedLengths {
 
 interface SavedChant extends MeasuredChant {
   readonly id: string;
+  /** Lời và số biến lúc đếm (xem [lengthKey]). */
   readonly textKey: string;
 }
+
+/** Bài -> lời và số biến của độ dài đang có trong [chantLengths]. */
+const measuredKeys = new Map<string, string>();
 
 /** Lời bài, để biết số đã lưu còn đúng không: file lời (chỉ đổi khi có bản trang mới), hay độ dài và mã băm lời. */
 function textKey(chant: Chant): string | null {
@@ -127,6 +133,12 @@ function textKey(chant: Chant): string | null {
     return `text:${chant.text.length}:${hash}`;
   }
   return chant.textAsset ? `asset:${chant.textAsset}` : null;
+}
+
+/** Lời bài và số biến thần chú ([turns]): khác đi thì độ dài bài cũng khác. */
+function lengthKey(chant: Chant, turns: number): string | null {
+  const text = textKey(chant);
+  return text != null && turns > 1 ? `${text}:${turns} biến` : text;
 }
 
 function readSaved(): Map<string, SavedChant> {
@@ -144,7 +156,7 @@ function saveLengths(chants: readonly Chant[]): void {
   const entries: SavedChant[] = [];
   for (const chant of chants) {
     const measured = lengths.get(chant.id);
-    const key = textKey(chant);
+    const key = measuredKeys.get(chant.id);
     if (measured && key) entries.push({ id: chant.id, textKey: key, ...measured });
   }
   try {
@@ -162,49 +174,61 @@ function whenIdle(): Promise<void> {
   });
 }
 
-async function measureHere(chant: Chant): Promise<MeasuredChant | null> {
+async function measureHere(chant: Chant, turns: number): Promise<MeasuredChant | null> {
   await whenIdle();
   const lines = await parseHere(chant);
-  return lines ? measureReading(chantReadAlong(lines)) : null;
+  return lines ? measureReading(chantReadAlong(withTurns(lines, turns))) : null;
 }
 
 /**
  * Đếm độ dài các bài tụng [chants] để ghi thời gian tụng trên thẻ bài. Phải chia dòng cả bộ kinh mới đếm được, nên làm
  * ở luồng nền rồi lưu kết quả trong máy: các lần mở trang sau chỉ đọc lại, không chia dòng lại cả kho kinh. Có bản trang
- * mới (lời kinh hay cách chia dòng có thể đã đổi) thì đếm lại.
+ * mới (lời kinh hay cách chia dòng có thể đã đổi) thì đếm lại; bác đổi số biến thần chú của bài nào thì đếm lại bài đó.
  */
 async function measureChants(chants: readonly Chant[]): Promise<void> {
+  const wanted = chants
+    .map((chant) => {
+      const turns = chantTurnsOf(chant.id, chantTurns.peek());
+      return { chant, turns, key: lengthKey(chant, turns) };
+    })
+    .filter(({ chant, key }) => key != null && measuredKeys.get(chant.id) !== key);
+  if (wanted.length === 0) return;
   const saved = readSaved();
   const known = new Map(chantLengths.peek());
-  const missing: Chant[] = [];
-  for (const chant of chants) {
-    const entry = saved.get(chant.id);
-    if (known.has(chant.id)) continue;
-    if (entry && entry.textKey === textKey(chant)) {
-      known.set(chant.id, { length: entry.length, lineCount: entry.lineCount, parts: entry.parts });
+  const missing: typeof wanted = [];
+  for (const item of wanted) {
+    const entry = saved.get(item.chant.id);
+    if (entry && entry.textKey === item.key) {
+      known.set(item.chant.id, { length: entry.length, lineCount: entry.lineCount, parts: entry.parts });
+      measuredKeys.set(item.chant.id, item.key);
     } else {
-      missing.push(chant);
+      missing.push(item);
     }
   }
   chantLengths.value = known;
   if (missing.length === 0) return;
   // Trang vừa mở thì còn bận vẽ Trang chủ: chờ rảnh rồi mới đếm.
   await whenIdle();
-  for (const chant of missing) {
-    const result = await runJob(chant, 'measure');
-    const measured = result ? (result.measured ?? null) : await measureHere(chant);
-    if (measured) chantLengths.value = new Map(chantLengths.peek()).set(chant.id, measured);
+  for (const { chant, turns, key } of missing) {
+    const result = await runJob(chant, 'measure', turns);
+    const measured = result ? (result.measured ?? null) : await measureHere(chant, turns);
+    if (!measured || !key) continue;
+    measuredKeys.set(chant.id, key);
+    chantLengths.value = new Map(chantLengths.peek()).set(chant.id, measured);
   }
   saveLengths(chants);
 }
 
-/** Đọc xong danh mục thì đếm độ dài các bài tụng (một lần mỗi lần mở trang). */
+/**
+ * Đọc xong danh mục thì đếm độ dài các bài tụng, rồi đếm lại bài nào bác đổi số biến thần chú. Lần đếm sau chờ lần trước
+ * xong, để không đếm trùng.
+ */
 export function startChantLengths(): void {
-  let started = false;
+  let measuring: Promise<void> = Promise.resolve();
   effect(() => {
     const index = catalogIndex.value;
-    if (!index || started) return;
-    started = true;
-    void measureChants(index.standaloneChants);
+    void chantTurns.value;
+    if (!index) return;
+    measuring = measuring.then(() => measureChants(index.standaloneChants)).catch(() => undefined);
   });
 }

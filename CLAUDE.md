@@ -190,6 +190,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi
   `offering` thì là bài tụng kinh như mọi bài khác, chia theo "Mỗi ngày tụng" được. Lời dặn có hai câu thì mỗi câu một
   ngoặc, kẻo bị tụng thành lời; dấu chuông "O" để ở cuối câu có tụng, đứng một mình một dòng thì chuông không kêu.
+- Thần chú tụng nhiều biến (`src/domain/chantTurns.ts`): tệp lời chỉ viết một biến; ngay dưới có lời dặn "(… tụng 7, 21 …
+  biến)" thì màn tụng cho chọn 1, 3, 7, 21 biến (`nk.chantTurns`) và tự viết lại đủ số biến. Đừng sửa lời dặn đó, đừng
+  chép thần chú nhiều lần vào tệp. Bài như vậy không chia theo "Mỗi ngày tụng". Số dòng của bài đổi theo số biến: đổi ở
+  màn tụng thì qua `changeTurns`, kẻo lạc chỗ đang tụng, chỗ dở đã nhớ.
 - Văn cúng (chỉ có ở bản web): tên bài, nguồn, lời giới thiệu ở `src/data/vanCung.json`, lời bài ở
   `public/data/van-cung/*.txt` (cách viết như `public/data/chants/`). Đừng ghi vào `catalog.json` hay `chants/`:
   `npm run sync-android` chép đè. Chúng là bài tụng (`Chant`, `offering: true`), mở ở `#/tung-kinh/<id>`, nên chức năng

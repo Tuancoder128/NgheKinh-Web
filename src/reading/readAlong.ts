@@ -152,10 +152,10 @@ export class ReadAlongSession {
     this.update({ pacing: true, stepping: false, cursor: text.segmentStart(start) });
     const job = new Job();
     this.job = job;
-    void this.runPacing(job, text, pace).finally(() => this.endJob(job));
+    void this.runPacing(job, pace).finally(() => this.endJob(job));
   }
 
-  private async runPacing(job: Job, text: ReadAlongText, pace: () => ChantPace): Promise<void> {
+  private async runPacing(job: Job, pace: () => ChantPace): Promise<void> {
     if (pace().bell) ringBell();
     for (let count = COUNTDOWN; count >= 1; count--) {
       this.update({ countdown: count });
@@ -163,8 +163,10 @@ export class ReadAlongSession {
     }
     this.update({ countdown: null });
     for (;;) {
+      // Lời bài đọc lại ở từng chữ: đang tụng mà đổi số biến thần chú thì bài dài ra hay ngắn lại ([moveWords]).
+      const text = this.text();
       const index = this.state.peek().cursor;
-      if (index >= text.wordCount) break;
+      if (!text || index >= text.wordCount) break;
       const settings = pace();
       const speed = PACE_SPEEDS[settings.speed];
       this.update({ cursor: index + 1, pacedWord: index });
@@ -321,6 +323,20 @@ export class ReadAlongSession {
     this.stopAtCursor = null;
     const undo = this.state.peek().undoCursor;
     if (undo != null) this.update({ cursor: undo, undoCursor: null });
+  }
+
+  /**
+   * Bài vừa dài ra hay ngắn lại (đổi số biến thần chú): [moved] cho biết chữ thứ mấy của bài cũ nay là chữ thứ mấy. Chữ
+   * đang tự chạy thì chạy tiếp từ đó.
+   */
+  moveWords(moved: (word: number) => number): void {
+    const { cursor, undoCursor, pacedWord } = this.state.peek();
+    if (this.stopAtCursor != null) this.stopAtCursor = moved(this.stopAtCursor);
+    this.update({
+      cursor: moved(cursor),
+      undoCursor: undoCursor == null ? null : moved(undoCursor),
+      pacedWord: pacedWord >= 0 && pacedWord === cursor - 1 ? moved(cursor) - 1 : -1,
+    });
   }
 
   /** Rời bài: thôi mọi việc đang chạy. */

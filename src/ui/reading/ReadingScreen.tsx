@@ -20,10 +20,12 @@ import './Reading.css';
 
 /**
  * Thanh tiến độ dưới thanh tiêu đề: phần đã tụng (0 đến 1), tên phần đang tụng (quyển, phẩm…) nếu có, và số phút còn
- * lại theo nhịp đang chọn ([minutesLeft] null thì không ghi).
+ * lại theo nhịp đang chọn ([minutesLeft] null thì không ghi). [turn] là biến đang tụng của thần chú tụng nhiều biến
+ * ("Biến 3/7"), null với phần khác.
  */
 export interface ReadingProgressBar {
   readonly fraction: number;
+  readonly turn: string | null;
   readonly partTitle: string | null;
   readonly minutesLeft: number | null;
 }
@@ -227,11 +229,13 @@ function ReadingHeader({
   progress: ReadingProgressBar | null;
   onOpenContents: (() => void) | null;
 }) {
-  // Nhiều nhất hai hàng chữ; không đủ chỗ thì cắt bớt tên phần, phần đã tụng và thời gian còn lại vẫn đủ.
+  // Nhiều nhất hai hàng chữ; không đủ chỗ thì cắt bớt tên phần, phần đã tụng và thời gian còn lại vẫn đủ. Đang tụng
+  // thần chú nhiều biến thì ghi biến thứ mấy trước tiên: đó là điều bác cần xem nhất lúc đó.
   const status = progress && (
     <span class="reading-header__status t-title-small clamp-2">
       {[
-        `Đã tụng ${percentLabel(progress.fraction)}`,
+        progress.turn,
+        `${progress.turn ? 'đã' : 'Đã'} tụng ${percentLabel(progress.fraction)}`,
         // Bỏ chữ "khoảng" cho gọn: nút "Mục lục" chiếm chỗ, chữ to thì hàng này dễ bị cắt.
         progress.minutesLeft != null
           ? `còn ${approxDurationLabel(progress.minutesLeft).replace('khoảng ', '')}`

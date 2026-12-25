@@ -11,6 +11,8 @@ import {
   chantMode,
   chantPace,
   chantProgress,
+  chantTurns,
+  chantTurnsOf,
   clearLastChant,
   dailyAsked,
   dailyChantMinutes,
@@ -27,6 +29,7 @@ import {
   saveChantProgress,
   setChantMode,
   setChantPace,
+  setChantTurns,
   setDailyChantMinutes,
   toggleFavoriteChant,
   updatePrayerProfile,
@@ -36,7 +39,8 @@ import {
 import { contentsOf, minutesOf, sessionEnd, type ContentsEntry } from '../../domain/chantContents';
 import { fillChantBlanks, type ChantFill } from '../../domain/chantFill';
 import { chantReadAlong, needsDefaultBells } from '../../domain/chantLength';
-import { partTitles } from '../../domain/chantText';
+import { partTitles, splitTurn } from '../../domain/chantText';
+import { mantraOf, movedWord, TURN_CHOICES, withTurns, type Mantra } from '../../domain/chantTurns';
 import { lunarDateLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
 import { isoDate, today, type LocalDate } from '../../domain/localDate';
@@ -50,7 +54,7 @@ import { liveReadingTextSize, PracticeTimer } from '../../reading/practice';
 import { ReadAlongSession, readAlongState, type FollowState, type LineRange } from '../../reading/readAlong';
 import { InAppNotice } from '../components/InAppNotice';
 import { NotFoundScreen } from '../components/NotFoundScreen';
-import { useOverlay } from '../hooks';
+import { useLatest, useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import {
   isProfileBlank,
@@ -65,6 +69,7 @@ import { useReadingLifecycle } from '../reading/readingLifecycle';
 import { ReadingScreen, type ReadingProgressBar } from '../reading/ReadingScreen';
 import { ChantCompletionSheet, type ChantCompletion } from './ChantCompletionSheet';
 import { ChantContentsSheet } from './ChantContentsSheet';
+import { TurnChoices, TurnsCard } from './ChantTurns';
 import { AskNameCard } from './PrayerScreen';
 import './Chant.css';
 
@@ -122,7 +127,7 @@ const EXCERPT_WORDS = 10;
 
 /**
  * Bài tụng đã chia dòng, đã điền thông tin người tụng vào các chỗ trống ([fill] null khi bài không có chỗ trống nào),
- * kèm các chữ cần tụng để chữ tự chạy (xem chantReadAlong).
+ * thần chú viết đủ số biến bác chọn (withTurns), kèm các chữ cần tụng để chữ tự chạy (xem chantReadAlong).
  */
 class ChantContent {
   readonly chant: Chant;
@@ -136,14 +141,18 @@ class ChantContent {
   readonly partTitles: readonly (string | null)[];
   /** Mục lục: các quyển, phẩm (hay các phần) của bài. */
   readonly contents: readonly ContentsEntry[];
+  /** Thần chú tụng được nhiều biến, như Chú Đại Bi; null khi bài không có. */
+  readonly mantra: Mantra | null;
 
-  constructor(parsed: ParsedChant, fill: ChantFill | null) {
+  constructor(parsed: ParsedChant, fill: ChantFill | null, turns: number) {
     this.chant = parsed.chant;
     this.source = parsed.source;
     const lines = fill ? parsed.lines.map((line) => fillChantBlanks(line, fill)) : parsed.lines;
     this.inferredBells = needsDefaultBells(lines);
     this.hasNameBlank = lines.some((line) => line.marks.some((mark) => mark.key === 'NAME'));
-    this.reading = chantReadAlong(lines);
+    this.reading = chantReadAlong(withTurns(lines, turns));
+    const mantra = mantraOf(this.reading);
+    this.mantra = mantra;
     const readable = new Map<string, string>();
     this.partTitles = partTitles(this.reading.lines).map((title) => {
       if (title == null) return null;
@@ -154,21 +163,28 @@ class ChantContent {
       }
       return text;
     });
-    this.contents = contentsOf(this.reading).map((entry) => ({ ...entry, title: readableTitle(entry.title) }));
+    this.contents = contentsOf(this.reading).map((entry) => {
+      const title = readableTitle(entry.title);
+      const repeated = mantra != null && mantra.turns > 1 && entry.line === mantra.headingLine;
+      return { ...entry, title: repeated ? `${title} · ${mantra.turns} biến` : title };
+    });
   }
 
   /**
    * Tiến độ khi đang tụng dòng [line], từ chữ [from]: phần đã tụng (theo số chữ, để câu "(3 lần)" ở cuối bài chưa tụng
-   * xong thì chưa tới 100%), tên phần, và số phút còn lại theo nhịp [pace]; tụng hết bài thì không ghi số phút.
+   * xong thì chưa tới 100%), biến đang tụng, tên phần, và số phút còn lại theo nhịp [pace]; tụng hết bài thì không ghi
+   * số phút.
    */
   progressAt(line: number, from: number, pace: ChantPace): ReadingProgressBar {
     const total = this.reading.wordCount;
+    const [turn, partTitle] = splitTurn(this.partTitles[line] ?? null);
     return {
       fraction:
         total === 0
           ? progressFraction({ line, lineCount: this.reading.lines.length })
           : Math.min(Math.max(from, 0), total) / total,
-      partTitle: this.partTitles[line] ?? null,
+      turn,
+      partTitle,
       minutesLeft: from < total ? this.reading.pacedSeconds(from, total, pace) / 60 : null,
     };
   }
@@ -180,6 +196,15 @@ class ChantContent {
 
   totalMinutes(pace: ChantPace): number {
     return this.reading.pacedSeconds(0, this.reading.wordCount, pace) / 60;
+  }
+
+  /** Số phút tụng cả bài với từng số biến để chọn (TURN_CHOICES); rỗng khi bài không có thần chú tụng nhiều biến. */
+  turnMinutes(pace: ChantPace): number[] {
+    const mantra = this.mantra;
+    if (!mantra) return [];
+    const one = this.reading.pacedSeconds(mantra.firstWord, mantra.firstWord + mantra.words, pace) / 60;
+    const rest = this.totalMinutes(pace) - one * mantra.turns;
+    return TURN_CHOICES.map((choice) => rest + one * choice);
   }
 
   /** Buổi tụng khoảng [minutes] phút theo nhịp [pace] từ dòng [fromLine]; null khi không giới hạn số phút hay bài chưa có lời. */
@@ -205,7 +230,8 @@ class ChantContent {
     const savedLine =
       saved.lineCount === lines.length ? saved.line : Math.round(progressFraction(saved) * (lines.length - 1));
     const line = Math.min(Math.max(savedLine, 0), lines.length - 1);
-    const words = lines[line].text.split(' ');
+    // Dừng ở dòng "Biến 3/7" thì ghi câu đầu của biến đó.
+    const words = lines[lines[line].kind === 'TURN' ? line + 1 : line].text.split(' ');
     // Thẻ hỏi đã đặt câu trong ngoặc kép, nên bỏ ngoặc kép có sẵn ở đầu, cuối câu kinh.
     const excerpt = (words.slice(0, EXCERPT_WORDS).join(' ') + (words.length > EXCERPT_WORDS ? '…' : '')).replace(
       /^["“”]+|["“”]+$/g,
@@ -248,6 +274,9 @@ const REGRET_MS = 10_000;
 /** Bài dài từ chừng này phút trở lên thì lần đầu mở hỏi mỗi ngày tụng bao lâu (DailyPortionCard). */
 const LONG_CHANT_MINUTES = 90;
 
+/** Bớt số biến rồi chọn lại khi mới tụng thêm chưa tới chừng này chữ (chừng nửa phút) thì về đúng biến đang tụng. */
+const SAME_PLACE_WORDS = 60;
+
 /**
  * Tụng một bài kinh với chữ to (ChantScreen.kt bên Android). Bấm "Tự chạy": đếm ngược 3-2-1 rồi chữ tự chạy theo nhịp,
  * không cần audio hay mạng, tới dấu chuông thì thỉnh chuông. Bấm "Câu tiếp" (hay phím mũi tên, phím cách): tự sang
@@ -266,6 +295,10 @@ const LONG_CHANT_MINUTES = 90;
  *
  * Văn cúng (chỉ có ở bản web) cũng tụng ở màn này, đủ các chức năng trên, trừ chia theo số phút mỗi ngày: một buổi lễ
  * thì cúng cho trọn, không để chữ dừng giữa chừng. Lời giới thiệu của người soạn gấp sẵn ở đầu bài.
+ *
+ * Bài có thần chú tụng nhiều biến (Chú Đại Bi, chỉ có ở bản web): bác chọn 1, 3, 7 hay 21 biến ở thẻ hỏi lúc mở bài lần
+ * đầu, ở Mục lục, hay ngay trước phần thần chú. Lời thần chú viết đủ số biến, mỗi biến có dòng "Biến 3/7". Buổi tụng dài
+ * ngắn là theo số biến, nên cũng không chia theo số phút mỗi ngày.
  *
  * @param resume tới ngay chỗ dở lần trước, không hỏi lại (bấm "Tụng tiếp" ở Trang chủ, thông báo nhắc tụng)
  */
@@ -298,7 +331,9 @@ export function ChantScreen({
   // Bài không có chỗ trống nào thì thông tin người tụng đổi cũng không phải dựng lại.
   const fill = parsed?.hasBlanks ? toChantFill(profile, today()) : null;
   const fillKey = fill ? JSON.stringify(fill) : '';
-  const content = useMemo(() => (parsed ? new ChantContent(parsed, fill) : null), [parsed, fillKey]);
+  // Số biến thần chú của lần mở bài này: chỉ đổi qua [changeTurns], để chỗ đang tụng đổi theo cùng lúc.
+  const [turns, setTurns] = useState(() => chantTurnsOf(id, chantTurns.peek()));
+  const content = useMemo(() => (parsed ? new ChantContent(parsed, fill, turns) : null), [parsed, fillKey, turns]);
   const contentRef = useRef(content);
   contentRef.current = content;
 
@@ -328,8 +363,8 @@ export function ChantScreen({
   const follow = readAlong.state.value;
   const reading = content?.reading ?? null;
   const pace = chantPace.value;
-  // Văn cúng là một buổi lễ, không chia theo số phút mỗi ngày.
-  const byDays = chant != null && !chant.offering;
+  // Văn cúng là một buổi lễ, Chú Đại Bi dài ngắn theo số biến: không chia theo số phút mỗi ngày.
+  const byDays = chant != null && !chant.offering && content?.mantra == null;
   const dailyMinutes = byDays ? dailyChantMinutes.value : 0;
   const running = follow.pacing || follow.stepping;
   const line = reading ? currentLine(reading, follow, visibleLines) : 0;
@@ -390,6 +425,50 @@ export function ChantScreen({
       rememberSession(screen);
       readAlong.rememberPlace(from);
     }
+  };
+
+  /** Chỗ đang tụng ở bài cũ ([word], [mantra]) khi bớt số biến làm mất biến đó, và chỗ đó ở bài mới ([now]). */
+  const droppedTurn = useRef<{ mantra: Mantra; word: number; now: number } | null>(null);
+  /**
+   * Đổi số biến thần chú sang [count]: bài dài ra hay ngắn lại ở giữa, còn câu đang tụng, chỗ dở đã nhớ vẫn là câu đó.
+   * Đang ở biến 15/21 mà bấm nhầm "3 biến" rồi bấm lại "21 biến" thì vẫn về biến 15, không mất công đếm.
+   */
+  const changeTurns = (count: number) => {
+    setChantTurns(id, count);
+    const mantra = content?.mantra;
+    if (!parsed || !content || !mantra || count === mantra.turns) return;
+    const next = new ChantContent(parsed, fill, count);
+    // Chỗ dở lần trước khi thẻ hỏi tụng tiếp còn hiện, không thì chỗ đang tụng (hay đang xem).
+    const here = resumeOffer ? content.reading.firstWordOf(resumeOffer.line) : from;
+    const dropped = droppedTurn.current;
+    const since = dropped ? here - dropped.now : -1;
+    const start =
+      dropped && since >= 0 && since <= SAME_PLACE_WORDS
+        ? { mantra: dropped.mantra, word: dropped.word + since }
+        : { mantra, word: here };
+    const now = movedWord(start.word, start.mantra, count);
+    const kept = next.mantra != null && movedWord(now, next.mantra, start.mantra.turns) === start.word;
+    droppedTurn.current = kept ? null : { ...start, now };
+    const moved = (word: number) => (word === here ? now : movedWord(word, mantra, count));
+    const lineOf = (target: number) => {
+      const word = content.reading.firstWordOf(target);
+      return word < mantra.firstWord ? target : next.reading.lineOfWord(moved(word));
+    };
+
+    const saved = chantProgress.peek().get(id);
+    const progressNow = saved && { line: lineOf(saved.line), lineCount: next.reading.lines.length };
+    if (progressNow) saveChantProgress(id, progressNow.line, progressNow.lineCount);
+    setTurns(count);
+    readAlong.moveWords(moved);
+    setScreen((state) => ({ ...state, saved: state.saved && progressNow ? progressNow : state.saved }));
+    if (from < mantra.firstWord) return;
+    // Đang xem phần thần chú hay phần sau: các dòng phía trên đã khác, đặt lại câu đang xem (thấy cả dòng "Biến 3/7").
+    const target = next.reading.lineOfWord(moved(from));
+    const top = next.reading.lines[target - 1]?.kind === 'TURN' ? target - 1 : target;
+    const range = { first: top, last: target };
+    visibleRef.current = range;
+    setVisibleLines(range);
+    setScreen((state) => ({ ...state, jumpToLine: top }));
   };
 
   // Mở từ "Tụng tiếp" ở Trang chủ, "Đang tụng dở" ở Của tôi, hay thông báo nhắc tụng thì tới ngay chỗ dở, không hỏi lại.
@@ -542,6 +621,14 @@ export function ChantScreen({
   const contentsSheet = useOverlay(`chant-contents-${screenKey}`);
   const contentsMinutes = useMemo(() => content?.contentsMinutes(pace) ?? [], [content, pace]);
 
+  // Lần đầu mở bài có thần chú tụng nhiều biến (chưa tụng dở): hỏi tụng mấy biến.
+  const askTurns = content?.mantra != null && openedWith.current == null && chantTurns.value[id] === undefined;
+  const turnMinutes = useMemo(() => content?.turnMinutes(pace) ?? [], [content, pace]);
+  const chooseTurns = (count: number) => {
+    changeTurns(count);
+    showText(`Bác tụng ${count} biến ${chant?.title ?? ''}. Đổi được ở nút Mục lục ở trên cùng.`, true);
+    focusCurrentTitle();
+  };
   const askName = content != null && content.hasNameBlank && profile.name === '' && !profile.askDismissed;
   const totalMinutes = useMemo(() => content?.totalMinutes(pace) ?? 0, [content, pace]);
   // Lần đầu mở một bài dài (chưa tụng dở, chưa chọn số phút mỗi ngày): hỏi mỗi ngày tụng bao lâu, trước khi hỏi tên.
@@ -565,9 +652,9 @@ export function ChantScreen({
     }
     focusCurrentTitle();
   };
-  // Thẻ hỏi trước khi tụng, ở đáy màn hình, mỗi lúc một câu hỏi: có tụng tiếp chỗ dở không; bài dài thì mỗi ngày tụng
-  // bao lâu; bài có chỗ xưng tên thì họ tên. Hai câu sau chỉ hỏi ở đầu bài, lúc chưa tụng: cuộn xuống là nhường chỗ cho
-  // các nút "Tự chạy", "Câu tiếp".
+  // Thẻ hỏi trước khi tụng, ở đáy màn hình, mỗi lúc một câu hỏi: có tụng tiếp chỗ dở không; Chú Đại Bi thì tụng mấy
+  // biến; bài dài thì mỗi ngày tụng bao lâu; bài có chỗ xưng tên thì họ tên. Các câu sau chỉ hỏi ở đầu bài, lúc chưa
+  // tụng: cuộn xuống là nhường chỗ cho các nút "Tự chạy", "Câu tiếp".
   const notStarted = atTop && !running && follow.cursor === 0;
   const question = resumeOffer ? (
     <ResumeCard
@@ -586,6 +673,8 @@ export function ChantScreen({
         focusCurrentTitle();
       }}
     />
+  ) : notStarted && askTurns ? (
+    <TurnsCard title={chant?.title ?? ''} minutes={turnMinutes} onChoose={chooseTurns} />
   ) : notStarted && askDaily ? (
     <DailyPortionCard minutes={totalMinutes} onChoose={chooseDaily} />
   ) : notStarted && askName ? (
@@ -598,14 +687,22 @@ export function ChantScreen({
       }}
     />
   ) : null;
-  // Dòng đánh dấu hết buổi tụng hôm nay (buổi tụng tới hết bài thì không cần). Giữ nguyên hàm khi dòng và số phút ghi
-  // trên đó không đổi, để chữ chạy thì các khối dòng khác không phải vẽ lại.
+  // Dòng đánh dấu hết buổi tụng hôm nay (buổi tụng tới hết bài thì không cần), hay các nút chọn số biến dưới tiêu đề
+  // phần thần chú. Giữ nguyên hàm khi dòng và chữ ghi trên đó không đổi, để chữ chạy thì các khối dòng khác không phải
+  // vẽ lại.
   const endLine = daySession && daySession.endLine < lastLine ? daySession.endLine : null;
   const endLabel = daySession ? approxDurationLabel(daySession.minutes) : '';
-  const belowLine = useMemo(
-    () => (endLine == null ? null : (index: number) => (index === endLine ? <SessionEndMarker label={endLabel} /> : null)),
-    [endLine, endLabel],
-  );
+  const turnsLine = content?.mantra?.headingLine ?? null;
+  const latestChangeTurns = useLatest(changeTurns);
+  const belowLine = useMemo(() => {
+    if (turnsLine != null) {
+      const choose = (count: number) => latestChangeTurns.current(count);
+      return (index: number) =>
+        index === turnsLine ? <TurnChoices turns={turns} minutes={turnMinutes} onChoose={choose} /> : null;
+    }
+    if (endLine == null) return null;
+    return (index: number) => (index === endLine ? <SessionEndMarker label={endLabel} /> : null);
+  }, [endLine, endLabel, turnsLine, turns, turnMinutes]);
 
   if (!chant && catalogIndex.value) return <NotFoundScreen />;
   return (
@@ -700,6 +797,7 @@ export function ChantScreen({
           // Chưa chọn ở thẻ hỏi tụng tiếp thì mục đang tụng là mục có chỗ dở lần trước.
           currentLine={resumeOffer ? resumeOffer.line : line}
           totalMinutes={totalMinutes}
+          turns={content.mantra ? { turns, minutes: turnMinutes, onChoose: changeTurns } : null}
           dailyMinutes={dailyMinutes}
           session={daySession}
           onJump={(target) => {

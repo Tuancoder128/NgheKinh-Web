@@ -5,6 +5,7 @@ import { capitalized } from '../../domain/text';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { Icon } from '../Icon';
 import type { ChantSession } from './ChantScreen';
+import { TIME_NOTE, TurnButtons, type TurnButtonsProps } from './ChantTurns';
 
 /** Các mức số phút tụng mỗi ngày; 0 là không giới hạn. */
 const DAILY_MINUTES = [0, 15, 30, 45, 60] as const;
@@ -22,6 +23,8 @@ interface ContentsProps {
   /** Dòng đang tụng (hay đang xem), để đánh dấu mục đang tụng. */
   readonly currentLine: number;
   readonly totalMinutes: number;
+  /** Các nút chọn số biến thần chú (Chú Đại Bi); null với bài không có thần chú tụng nhiều biến. */
+  readonly turns: TurnButtonsProps | null;
   /** Số phút tụng mỗi ngày; 0 là không giới hạn. */
   readonly dailyMinutes: number;
   /** Buổi tụng hôm nay; null khi không giới hạn số phút. */
@@ -30,13 +33,13 @@ interface ContentsProps {
   readonly onJump: (line: number) => void;
   /** Bấm "Tụng tiếp" ở mục đang tụng: đóng mục lục, tụng tiếp đúng chỗ đang dở. */
   readonly onContinue: () => void;
-  /** Chọn số phút tụng mỗi ngày; null với bài không chia theo ngày (văn cúng): không hiện phần "Mỗi ngày tụng". */
+  /** Chọn số phút tụng mỗi ngày; null với bài không chia theo ngày (văn cúng, Chú Đại Bi): không hiện phần đó. */
   readonly onDailyMinutesChange: ((minutes: number) => void) | null;
 }
 
 /**
  * Mục lục của bài (ContentsSheet bên Android): chọn số phút tụng mỗi ngày (buổi tụng hôm nay dừng ở cuối phẩm gần đủ
- * số phút đó), và các quyển, phẩm (hay các phần) kèm thời gian tụng ước tính theo nhịp đang chọn; mục đang tụng được tô
+ * số phút đó), hay số biến thần chú với Chú Đại Bi, và các quyển, phẩm (hay các phần) kèm thời gian tụng ước tính theo nhịp đang chọn; mục đang tụng được tô
  * nền. Mỗi mục có nút "Tụng" để tụng từ đó (chữ chạy luôn nếu lần trước bác cho chữ chạy). Tên bảng và nút "Đóng" nằm
  * ngoài phần cuộn: bảng mở ở mục đang tụng (đã cuộn xuống) vẫn thấy nút đóng.
  */
@@ -57,6 +60,7 @@ function ContentsList({
   contents,
   contentsMinutes,
   currentLine,
+  turns,
   dailyMinutes,
   session,
   onJump,
@@ -68,16 +72,28 @@ function ContentsList({
   contents.forEach((entry, index) => {
     if (entry.line <= currentLine) current = index;
   });
-  // Mở ra là thấy mục đang tụng, phía trên còn vài mục.
+  // Mở ra là thấy mục đang tụng, phía trên còn vài mục. Mục đó đã thấy sẵn thì để yên ở đầu bảng, cho bác thấy cả phần
+  // chọn số phút mỗi ngày, số biến.
   useLayoutEffect(() => {
     const element = list.current;
     if (!element || current <= 2) return;
+    const row = element.querySelector<HTMLElement>(`[data-entry="${current}"]`);
     const target = element.querySelector<HTMLElement>(`[data-entry="${current - 2}"]`);
-    if (target) element.scrollTop += target.getBoundingClientRect().top - element.getBoundingClientRect().top;
+    const view = element.getBoundingClientRect();
+    if (!row || !target || row.getBoundingClientRect().bottom <= view.bottom) return;
+    element.scrollTop += target.getBoundingClientRect().top - view.top;
   }, []);
 
   return (
     <div ref={list} class="sheet-body contents-list">
+      {turns && (
+        <div class="contents-daily">
+          <h3 class="t-title-medium">Tụng mấy biến</h3>
+          <p class="t-body-large">{TIME_NOTE}</p>
+          <TurnButtons {...turns} />
+          <hr class="contents-daily__divider" />
+        </div>
+      )}
       {onDailyMinutesChange && (
         <div class="contents-daily">
           <h3 class="t-title-medium">Mỗi ngày tụng</h3>

@@ -327,7 +327,8 @@
   margin: 0;
 }
 
-.rl-line--heading {
+.rl-line--heading,
+.rl-line--turn {
   margin-top: calc(var(--rt-px) * 1.1);
   color: var(--secondary);
   font-size: calc(var(--rt) * 0.9);
@@ -339,8 +340,24 @@
   margin-top: calc(var(--rt-px) * 0.2);
 }
 
-.reading--bold .rl-line--heading {
+.reading--bold .rl-line--heading,
+.reading--bold .rl-line--turn {
   font-weight: 700;
+}
+
+/* "Biến 3/7" ở đầu mỗi biến thần chú: chữ giữa hai vạch, để mắt thấy ngay đã sang biến mới. */
+.rl-line--turn .rl-text {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+
+.rl-line--turn .rl-text::before,
+.rl-line--turn .rl-text::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid color-mix(in srgb, currentColor 45%, transparent);
 }
 
 .rl-line--invocation {

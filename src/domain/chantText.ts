@@ -75,7 +75,7 @@ export function parseChantText(text: string): ReadingLine[] {
 }
 
 function isChanted(line: ReadingLine): boolean {
-  return line.kind !== 'HEADING' && line.kind !== 'NOTE';
+  return line.kind !== 'HEADING' && line.kind !== 'NOTE' && line.kind !== 'TURN';
 }
 
 /**
@@ -98,10 +98,16 @@ export function withDefaultBells(lines: readonly ReadingLine[]): ReadingLine[] {
   return lines.map((line, index) => (bells[index] === line.bells ? line : { ...line, bells: bells[index] }));
 }
 
+/** Tách tên phần của [partTitles] thành biến đang tụng ("Biến 3/7", null khi không có) và tên phần. */
+export function splitTurn(title: string | null): readonly [turn: string | null, part: string | null] {
+  const turn = title?.match(/^Biến\u00a0\d+\/\d+(?= · )/)?.[0];
+  return title && turn ? [turn, title.slice(turn.length + ' · '.length)] : [null, title];
+}
+
 /**
  * Tên phần chứa từng dòng, để ghi trên thanh tiến độ khi tụng: quyển và phẩm (chương, phần) gần nhất phía trên, như
- * "QUYỂN THỨ BA · CHƯƠNG THỨ BẢY"; bài không chia quyển, phẩm thì là tiêu đề gần nhất. null khi phía trên chưa có tiêu
- * đề nào.
+ * "QUYỂN THỨ BA · CHƯƠNG THỨ BẢY"; bài không chia quyển, phẩm thì là tiêu đề gần nhất. Trong thần chú tụng nhiều biến
+ * thì ghi biến trước: "Biến 3/7 · 6. THẦN CHÚ ĐẠI BI". null khi phía trên chưa có tiêu đề nào.
  */
 export function partTitles(lines: readonly ReadingLine[]): (string | null)[] {
   const levels = lines.map((line) => (line.kind === 'HEADING' ? partLevel(line.text) : null));
@@ -109,7 +115,11 @@ export function partTitles(lines: readonly ReadingLine[]): (string | null)[] {
   let volume: string | null = null;
   let chapter: string | null = null;
   let nearest: string | null = null;
+  let turn: string | null = null;
   return lines.map((line, index) => {
+    // Hết biến cuối là ghi chú số biến của sách, rồi tới tiêu đề phần sau.
+    if (line.kind === 'TURN') turn = line.text;
+    else if (line.kind === 'HEADING' || line.kind === 'NOTE') turn = null;
     if (line.kind === 'HEADING') {
       const level = levels[index];
       if (level === 'VOLUME') {
@@ -121,8 +131,9 @@ export function partTitles(lines: readonly ReadingLine[]): (string | null)[] {
         nearest = line.text;
       }
     }
-    if (!hasParts) return nearest;
-    const joined = [volume, chapter].filter((part): part is string => part != null).join(' · ');
+    const joined = [turn, ...(hasParts ? [volume, chapter] : [nearest])]
+      .filter((part): part is string => part != null)
+      .join(' · ');
     return joined.length > 0 ? joined : null;
   });
 }
@@ -138,9 +149,9 @@ export function partLevel(heading: string): PartLevel | null {
   return null;
 }
 
-/** Các chữ cần tụng thành tiếng của một dòng: tiêu đề, ghi chú và phần trong ngoặc thì không tụng. */
+/** Các chữ cần tụng thành tiếng của một dòng: tiêu đề, "Biến 3/7", ghi chú và phần trong ngoặc thì không tụng. */
 export function chantedWords(line: ReadingLine): SpokenWord[] {
-  if (line.kind === 'HEADING' || line.kind === 'NOTE') return [];
+  if (!isChanted(line)) return [];
   const words = spokenWords(line.text);
   if (line.notes.length === 0) return words;
   return words.filter((word) => !line.notes.some((note) => word.end - 1 >= note.start && word.end - 1 < note.end));

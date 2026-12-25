@@ -848,7 +848,8 @@ bản đã phát hành thì rõ hơn đợt 4:
   nghe tự hết; mất mạng; chưa cho dùng micro; im lặng 12 giây rồi mới nói.
 - Chỗ còn phải chờ: vừa mở bài kinh rồi quay lại tìm (chừng 17 tới 22 giây), vừa tải lại trang hay ẩn trang (chừng 29 giây). Lúc
   đó có lời báo và nút nói bằng bàn phím. "Điếc" mãi thì 53 giây báo lỗi.
-- Giả iPhone đã sửa lỗi, hay đoạn im lặng không giữ được bộ thu: vẫn nghe được. Kiểu Chrome trên Android: 15 tình huống đạt.
+- Giả iPhone đã sửa lỗi: vẫn nghe được. Giả đoạn im lặng không giữ được bộ thu: vẫn nghe được, trừ khi lượt nghe tự hết
+  giữa chừng. Kiểu Chrome trên Android: 15 tình huống đạt.
 - Bảng tìm, bảng người khấn ở mọi trạng thái, 320 tới 740 px, dọc và ngang, chữ vừa và to nhất, sáng và tối: nút nào cũng bấm
   được, axe không báo lỗi.
 
@@ -1228,7 +1229,7 @@ Dược Sư và niệm Phật A Di Đà", TT. Thích Nhật Từ biên soạn, N
 Dược Sư, niệm Phật A Di Đà) chưa đưa vào. Bản Android, iOS chưa có.
 
 Thẻ "Chú Đại Bi" nằm cuối phần Tụng kinh ở Trang chủ: 15 mục, tụng cả bài khoảng 40 phút ở nhịp Chậm. Chỉ muốn tụng thần
-chú thì bấm Mục lục, chọn "6. Thần Chú Đại Bi" (khoảng 7 phút).
+chú thì bấm Mục lục, chọn "6. Thần Chú Đại Bi" (một biến khoảng 7 phút). Tụng nhiều biến: xem mục ngay dưới.
 
 Cách làm:
 
@@ -1263,6 +1264,46 @@ Thấy thêm khi thử, có từ trước ở mọi bài tụng (đã sửa tron
 
 - [ ] Xin phép Chùa Giác Ngộ (chung với Kinh A Di Đà): sách có bản quyền, chưa xin phép.
 - [ ] Điện thoại thật: tụng thử Chú Đại Bi.
+
+## Chọn tụng 1, 3, 7 hay 21 biến Chú Đại Bi
+
+Người dùng nhờ (25/12/2026). Dưới bài chú, sách dặn "Tùy theo thời gian cho phép, tụng 7, 21, 49 hoặc 108 biến", nhưng
+trang chỉ viết thần chú một lần: tụng nhiều biến thì bác phải tự đếm, tự cuộn lại đầu bài chú. Bản Android, iOS chưa có.
+
+- **Chọn số biến ở ba chỗ:** thẻ hỏi lúc mở bài lần đầu ("Bác tụng mấy biến Chú Đại Bi?"), đầu Mục lục, và ngay dưới tiêu
+  đề "6. Thần Chú Đại Bi" trong bài. Nút nào cũng ghi thời gian tụng cả bài theo nhịp đang chọn. Trang nhớ số biến cho lần
+  sau (`nk.chantTurns`, có trong bản sao).
+- **Lời thần chú viết đủ số biến**, đầu mỗi biến có dòng "Biến 3/7"; hàng chữ ở trên cùng cũng ghi biến đang tụng. Tự
+  chạy, từng câu hay tự cuộn mà tụng đều được. Câu "Nam-Mô Đại Bi hội thượng Phật, Bồ tát (3 lần)" chỉ niệm trước biến
+  đầu. Hết mỗi biến có một tiếng chuông như trong sách.
+- **Đổi giữa chừng được:** chữ đang chạy thì chạy tiếp đúng câu đang tụng. Vừa tụng xong biến cuối mà chọn thêm thì tụng
+  tiếp biến kế. Đang ở biến 15/21 mà bấm nhầm "3 biến" rồi bấm lại "21 biến" thì vẫn về biến 15.
+- **Nhớ đang tụng dở ở biến nào:** thẻ Hôm nay ở Trang chủ, thẻ hỏi tụng tiếp ghi "Biến 5/7 · 6. Thần Chú Đại Bi".
+- Thẻ bài ghi "Tụng 7 biến, khoảng 1 giờ 10 phút". Cả bài ở nhịp Chậm: 1 biến khoảng 35 tới 40 phút (tắt hay bật chuông),
+  3 biến 50 phút, 7 biến 1 giờ 10 phút, 21 biến 2 giờ 40 phút.
+- Bài này không còn chia theo "Mỗi ngày tụng": buổi tụng dài ngắn là theo số biến, không để chữ dừng giữa chừng.
+
+Cách làm:
+
+- `src/domain/chantTurns.ts` tìm đoạn thần chú nhờ lời dặn "tụng … biến" của sách ngay dưới đoạn đó, rồi viết lại đủ số
+  biến (`withTurns`). Bài khác có lời dặn như vậy thì tự có phần chọn số biến; hiện chỉ có Chú Đại Bi. Tệp lời bài vẫn chỉ
+  viết một biến như sách. Muốn thêm 49, 108 biến thì thêm vào `TURN_CHOICES`.
+- Đổi số biến thì số dòng, số chữ của bài đổi theo: `changeTurns` (`ChantScreen.tsx`) tính lại chỗ đang tụng, chỗ dở đã
+  nhớ, chỗ "Quay lại chỗ cũ"; `moveWords` (`readAlong.ts`) để chữ đang chạy chạy tiếp. Độ dài ghi trên thẻ bài đếm lại ở
+  luồng nền (`chantLines.ts`).
+
+Đã thử:
+
+- Tính riêng phần chia lời: 1, 3, 7, 21, 49, 108 biến đều giống nhau từng chữ; đổi qua lại giữa 1, 3, 7, 21 biến ở mọi chữ
+  của bài đều về đúng chữ đang tụng.
+- Trên bản build, cho chữ tự chạy từ đầu tới hết với 1, 3, 21 biến (đồng hồ chạy nhanh): đủ mọi câu, đúng thứ tự, chuông
+  59, 61, 79 tiếng, rồi hiện bảng tụng xong.
+- 27 tình huống: thẻ hỏi, từng câu, đổi số biến lúc đang chạy và lúc đếm 3-2-1, chạm vào câu, Mục lục, "Quay lại chỗ cũ",
+  rời bài rồi tụng tiếp, chỗ dở lưu từ bản trước, thẻ bài ở Trang chủ và Của tôi.
+- 320 tới 1440 px và điện thoại xoay ngang, chữ "Vừa" và "To nhất": nút không tràn, không chật, axe không báo lỗi. Bốn nền
+  đọc đều rõ. Chín bài tụng, văn cúng khác và ba bài văn khấn so từng dòng với bản trước: y như cũ.
+
+- [ ] Điện thoại thật: chọn 3 biến, bấm "Tự chạy", xem có sang "Biến 2/3" và có tiếng chuông cuối mỗi biến không.
 
 ## Bỏ mục 10-D "Sám Phát Nguyện" khỏi Kinh A Di Đà
 
@@ -1363,8 +1404,8 @@ Trang chủ, tìm kiếm, nghe:
 tụng, ba bài văn cúng, văn khấn, đủ các thẻ hỏi ở cả hai cách xem, tụng tiếp từ bốn chỗ, tụng hết bài, hết buổi hôm nay,
 quay lại chỗ cũ. axe-core không báo lỗi ở bốn tab, màn tụng, văn khấn, Mục lục, bảng tụng xong.
 
-Còn để đó, cần người dùng quyết: đếm 3, 7 hay 21 biến khi tụng Chú Đại Bi; mời bật nhắc tụng ngay ở bảng tụng xong; lưu
-bài văn khấn vào Của tôi; thêm Kinh Phổ Môn, Bát Nhã Tâm Kinh (cần người dùng đưa lời).
+Còn để đó, cần người dùng quyết: mời bật nhắc tụng ngay ở bảng tụng xong; lưu bài văn khấn vào Của tôi; thêm Kinh Phổ Môn,
+Bát Nhã Tâm Kinh (cần người dùng đưa lời). Chọn số biến khi tụng Chú Đại Bi đã làm, xem mục riêng ở trên.
 
 - [ ] Điện thoại thật, Xiaomi và iPhone: bấm "Tụng tiếp" ở Trang chủ thì chữ tự chạy, có tiếng chuông; ba nút tới nhanh.
 
