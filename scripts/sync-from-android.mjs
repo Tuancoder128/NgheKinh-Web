@@ -25,20 +25,43 @@ async function main() {
   console.log('Đã chép xong từ', android);
 }
 
-/** Danh mục và lời kinh. Danh mục không được có nội dung Làng Mai (xem CLAUDE.md). */
+/** Dấu hiệu nội dung Làng Mai (xem CLAUDE.md): tên gọi, và chữ "Bụt" thay cho "Phật". */
+const LANG_MAI = /làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh|\bbụt\b/i;
+
+/**
+ * Mục bỏ khỏi lời kinh ở bản web, từ tiêu đề [from] tới ngay trước tiêu đề [to]. Tệp bên Android vẫn còn, nên lần chép
+ * nào cũng phải bỏ lại. Mục 10-D của Kinh A Di Đà trùng cả bài "Phát nguyện" ghi tên Thiền sư Thích Nhất Hạnh.
+ */
+const REMOVED_PARTS = {
+  'kinh-a-di-da.txt': { from: '10-D. SÁM PHÁT NGUYỆN', to: '10-E. SÁM TỐNG TÁNG' },
+};
+
+function withoutRemovedPart(name, text) {
+  const part = REMOVED_PARTS[name];
+  const start = part ? text.indexOf(part.from) : -1;
+  if (start < 0) return text;
+  const end = text.indexOf(part.to, start);
+  if (end < 0) throw new Error(`${name}: sau "${part.from}" không thấy "${part.to}", xem lại REMOVED_PARTS.`);
+  return text.slice(0, start) + text.slice(end);
+}
+
+/** Danh mục và lời kinh. Có nội dung Làng Mai thì báo lỗi, không chép gì (xem CLAUDE.md). */
 async function syncCatalog() {
   const raw = await readFile(path.join(assets, 'catalog.json'), 'utf8');
   JSON.parse(raw); // báo lỗi ngay nếu JSON hỏng
-  if (/làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh/i.test(raw)) {
-    throw new Error('catalog.json có nội dung Làng Mai: không chép.');
+  if (LANG_MAI.test(raw)) throw new Error('catalog.json có nội dung Làng Mai: không chép.');
+  const chants = [];
+  for (const name of await readdir(path.join(assets, 'chants'))) {
+    if (!name.endsWith('.txt')) continue;
+    const text = withoutRemovedPart(name, await readFile(path.join(assets, 'chants', name), 'utf8'));
+    if (LANG_MAI.test(text)) throw new Error(`${name} có nội dung Làng Mai: không chép.`);
+    chants.push({ name, text });
   }
   await mkdir(out('public/data/chants'), { recursive: true });
   await writeFile(out('public/data/catalog.json'), raw);
   await rm(out('public/data/chants'), { recursive: true, force: true });
   await mkdir(out('public/data/chants'), { recursive: true });
-  for (const name of await readdir(path.join(assets, 'chants'))) {
-    if (name.endsWith('.txt')) await copyFile(path.join(assets, 'chants', name), out('public/data/chants', name));
-  }
+  for (const { name, text } of chants) await writeFile(out('public/data/chants', name), text);
 }
 
 async function syncImages() {

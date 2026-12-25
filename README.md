@@ -1160,6 +1160,27 @@ Thấy thêm khi thử, có từ trước ở mọi bài tụng, chưa sửa:
 - [ ] Xin phép Chùa Giác Ngộ (chung với Kinh A Di Đà): sách có bản quyền, chưa xin phép.
 - [ ] Điện thoại thật: tụng thử Chú Đại Bi.
 
+## Bỏ mục 10-D "Sám Phát Nguyện" khỏi Kinh A Di Đà
+
+Người dùng nhờ (25/12/2026). Mục này có 42 câu, trùng cả bài "Phát nguyện" ghi tên Thiền sư Thích Nhất Hạnh trên
+thivien.net, chỉ có 11 câu khác một chữ (như "Bụt" thành "Phật"), nên trái quy tắc không có nội dung Làng Mai. Lệnh kiểm
+tra cũ chỉ dò tên nên không thấy.
+
+- Lời bài chỉ bớt đúng mục này (tiêu đề và 42 câu); phần chánh kinh và bốn bài sám còn lại giữ nguyên. Tên các mục để
+  theo sách, nên Mục lục đi từ 10-C sang 10-E.
+- Tệp bên Android vẫn còn mục này, nên `scripts/sync-from-android.mjs` bỏ lại ở mỗi lần chép (`REMOVED_PARTS`). Lời kinh
+  có tên Làng Mai hay chữ "Bụt" thì lệnh chép báo lỗi, không ghi tệp nào.
+- Lệnh kiểm tra trong CLAUDE.md nay dò cả thư mục `public/data` và thêm chữ "Bụt".
+- Bác nào đang tụng dở bài này thì trang tìm lại chỗ dở theo phần đã tụng (cách có sẵn khi lời kinh đổi số dòng), nên
+  lần mở tới có thể lệch: lùi nhiều nhất 30 câu, khoảng 3 phút ở nhịp Chậm; đã qua mục này thì vượt nhiều nhất 9 câu.
+
+Đã thử trên bản build: lời bài, mục lục không còn mục này; chữ tự chạy đi thẳng từ 10-C sang 10-E tới hết bài; tìm kiếm
+vẫn ra bài; máy đang dùng bản cũ, đã lưu sẵn lời cũ thì nhận lời mới, mất mạng cũng vậy; chỗ dở và "Phần tụng hôm nay"
+ghi từ bản cũ ở năm chỗ trong bài vẫn mở được; các bài khác không đổi. Lệnh chép: chạy thật thì chỉ tệp lời kinh này
+đổi; trên bản chép thử mà đổi tên mục, bỏ mất mục sau, hay thêm tên Làng Mai thì đều báo lỗi và không ghi gì.
+
+- [ ] Điện thoại thật: mở Kinh A Di Đà đang tụng dở từ bản cũ.
+
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 
 Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: tới giờ, điện thoại hiện thông báo của Nghe Kinh, kể cả khi

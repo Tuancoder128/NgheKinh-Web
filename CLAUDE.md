@@ -16,12 +16,16 @@ Trang **không bao giờ** được chứa nội dung của Làng Mai / Plum Vil
 - Không có link tới langmai.org, plumvillage.org, kênh YouTube hay ứng dụng của Làng Mai.
 - Không đề xuất thêm Làng Mai, kể cả theo cách xin phép hay chỉ để link. Khi tìm nguồn kinh mới, bỏ qua mọi kết quả
   liên quan đến Làng Mai.
-- `scripts/sync-from-android.mjs` từ chối chép danh mục có nội dung Làng Mai.
+- `scripts/sync-from-android.mjs` từ chối chép danh mục, lời kinh có nội dung Làng Mai. Lần chép nào lệnh này cũng bỏ
+  mục 10-D "Sám Phát Nguyện" khỏi Kinh A Di Đà (`REMOVED_PARTS`; người dùng bảo bỏ, 25/12/2026), vì tệp bên Android
+  vẫn còn: mục này trùng cả bài "Phát nguyện" ghi tên Thiền sư Thích Nhất Hạnh. Đừng đưa trở lại.
+- Sách của chùa khác vẫn có thể in bài của Làng Mai mà không ghi tên (cuốn K23 của Chùa Giác Ngộ cũng có bài trên). Thêm
+  lời kinh mới thì xem nguồn từng bài sám, bài nguyện, đừng chỉ chạy lệnh dưới đây.
 
 Kiểm tra (kết quả phải rỗng):
 
 ```bash
-rg -i "làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh" public/data/catalog.json public/data/van-cung public/data/tung-kinh src
+rg -i "làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh|\bbụt\b" public/data src
 ```
 
 ## Không viết test
