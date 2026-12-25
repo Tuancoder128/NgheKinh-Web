@@ -1,4 +1,4 @@
-import { openCategory, openChant, openPrayer, openSpotlight, openVideos, playAndOpen } from '../../app/actions';
+import { openChant, openPrayer, openSpotlight, openVideos, playAndOpen, playCategory } from '../../app/actions';
 import { FEATURES } from '../../app/features';
 import { installWay } from '../../app/install';
 import { catalogIndex, categoryCount, type CatalogIndex } from '../../data/catalog';
@@ -23,7 +23,7 @@ import './Home.css';
  *    chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật trên điện thoại, nút thêm Nghe Kinh vào màn
  *    hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một thẻ ở đây.
  * 2. Tụng kinh: các bài tụng theo lời, đứng trên hàng chủ đề (bên Android thì ở dưới).
- * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang.
+ * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang, chạm thẻ nào là phát luôn.
  * 4. Văn khấn, rồi văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh).
  * 5. Nghe và xem: video nổi bật, chuyên đề, kênh YouTube.
  * 6. Gợi ý cho bác: những bài chưa nghe, ở dưới cùng (người dùng bảo, 24/12/2026).
@@ -78,7 +78,7 @@ export function HomeScreen() {
               key={category.id}
               category={category}
               trackCount={categoryCount(index, category)}
-              onClick={() => openCategory(category)}
+              onClick={() => playCategory(category, index)}
             />
           ))}
         </div>
@@ -156,10 +156,13 @@ function homeChannels(index: CatalogIndex) {
   return index.catalog.youtubeChannels.filter((channel) => !hidden.has(channel.id));
 }
 
+const RESPECT_REMINDER = 'Xin hoan hỷ giữ sự tôn kính, tuyệt đối không chạm tay vào hình tượng Đức Phật.';
+
 /**
- * Ảnh bìa đầu Trang chủ: Đức Phật thiền định dưới cội Bồ-đề, kèm ngày hôm nay, lời chào và câu nhắc giữ sự tôn kính.
- * Chữ nằm trên phần tán cây tối (có thêm lớp tối mờ cho dễ đọc), không bao giờ che hay đè lên hình Đức Phật: chữ xuống
- * dòng tới đâu thì ảnh dời xuống tới đó (Home.css). Phần cuối ảnh mờ dần tới trong suốt, để ảnh hoà vào nền phía sau.
+ * Ảnh bìa đầu Trang chủ: Đức Phật thiền định dưới cội Bồ-đề, kèm ngày hôm nay, lời chào và câu nhắc giữ sự tôn kính
+ * (một dòng chạy ngang). Chữ nằm trên phần tán cây tối (có thêm lớp tối mờ cho dễ đọc), không bao giờ che hay đè lên
+ * hình Đức Phật: chữ nhiều dòng tới đâu thì ảnh dời xuống tới đó (Home.css). Phần cuối ảnh mờ dần tới trong suốt, để
+ * ảnh hoà vào nền phía sau.
  */
 function HomeHero() {
   const now = new Date(useNow(60_000, true));
@@ -176,8 +179,10 @@ function HomeHero() {
       <div class="home-hero__text">
         <p class="t-title-medium home-hero__date">{todayLabel(today(now))}</p>
         <h1 class="t-display-small home-hero__greeting">{greeting(now)}</h1>
+        {/* Hai câu giống nhau nối đuôi để dòng chữ chạy liền mạch (Home.css); trình đọc màn hình chỉ đọc một câu. */}
         <p class="t-body-large home-hero__tagline">
-          Xin hoan hỷ giữ sự tôn kính, tuyệt đối không chạm tay vào hình tượng Đức Phật.
+          <span>{RESPECT_REMINDER}</span>
+          <span aria-hidden="true">{RESPECT_REMINDER}</span>
         </p>
       </div>
       <div class="home-hero__room" />

@@ -117,6 +117,11 @@ function stopSaving(): void {
   saveCurrentPosition();
 }
 
+/** Đã nghe hết danh sách, không còn bài kế (kể cả dừng ở cuối bài cuối vì hẹn giờ "khi hết bài này"). */
+export function isQueueFinished(): boolean {
+  return ended || (pausedAtEnd && !hasNext.value);
+}
+
 /** Nạp bài thứ [index] của hàng đợi, tua tới [startMs]; [autoplay] thì phát luôn. */
 function loadItem(index: number, startMs: number, autoplay: boolean): void {
   const track = queue.value[index];

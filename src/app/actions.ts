@@ -5,6 +5,7 @@ import {
   chantProgress,
   favoriteSet,
   lastChant,
+  positions,
   restoreChantProgress,
   toggleFavorite,
   unhideInstallFab,
@@ -72,6 +73,25 @@ export function openPrayer(id: string): void {
 export function openCategory(category: Category): void {
   if (category.videos.length === 0) navigate({ name: 'category', id: category.id });
   else openVideos(category.id);
+}
+
+/**
+ * Chạm một thẻ ở hàng "Chủ đề" của Trang chủ: mở chủ đề và phát luôn, không phải bấm thêm lần nữa (người dùng nhờ; bên
+ * Android thì chỉ mở). Chủ đề gồm video: màn video tự phát. Chủ đề gồm bài nghe: mở danh sách bài và phát ngay trong
+ * lúc bác chạm (trình duyệt chỉ cho phát tiếng khi đó): bài của chủ đề đang ở thanh phát nhỏ, không có thì bài nghe dở
+ * gần nhất, chưa nghe dở bài nào thì bài đầu.
+ */
+export function playCategory(category: Category, index: CatalogIndex): void {
+  openCategory(category);
+  if (category.videos.length > 0) return;
+  const tracks = index.tracksIn(category.id);
+  const current = player.currentTrack.value?.id;
+  // positions: bài nghe gần nhất trước, không có bài đã nghe hết.
+  const wanted = [player.isQueueFinished() ? undefined : current, ...positions.value.keys()];
+  const at = wanted.map((id) => tracks.findIndex((track) => track.id === id)).find((i) => i >= 0) ?? 0;
+  // Bài đang ở thanh phát nhỏ: phát tiếp (đang phát thì vẫn phát, không ngắt quãng).
+  if (tracks[at]?.id === current) player.play();
+  else playTracks(tracks, at);
 }
 
 /** Mở chuyên đề [id] (như "Các đời Đức Pháp chủ"). */

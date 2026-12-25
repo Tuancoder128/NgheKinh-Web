@@ -85,6 +85,18 @@ const PLAYLIST_CACHE_MS = 6 * 60 * 60_000;
 
 /** Chừng này lâu không mở màn video nào thì bỏ trình phát cho nhẹ máy; lần sau mở video thì tạo lại. */
 const IDLE_DESTROY_MS = 30 * 60_000;
+/** Dựng trình phát quá chừng này chưa xong (mạng rớt giữa chừng) thì lần cần tới sau đó dựng lại từ đầu. */
+const CREATE_STALE_MS = 20_000;
+
+/**
+ * Safari (mọi trình duyệt trên iPhone, iPad bên trong đều là Safari) chỉ cho khung YouTube tự phát có tiếng khi lệnh
+ * phát tới khung trong vòng 1 giây từ lúc bác chạm (LocalDOMWindow::processPostMessage của WebKit). Chạm rồi mới dựng
+ * trình phát thì không kịp, bác phải bấm thêm ▶; nên ở Trang chủ thì dựng sẵn. Trình duyệt khác cho phát khi trang đã
+ * được chạm: không dựng sẵn cho khỏi tốn 4G.
+ */
+const PREPARE_AT_HOME = navigator.vendor.startsWith('Apple');
+/** Mở Trang chủ chừng này rồi mới dựng sẵn trình phát, để trang tải xong phần của mình trước. */
+const PREPARE_DELAY_MS = 1_000;
 
 /** Chạm (hay Enter, Space) để thử phát khi trình duyệt chặn tự phát có tiếng. */
 const TAP_EVENTS = ['touchend', 'click', 'keydown'] as const;
@@ -109,6 +121,8 @@ let player: YouTubePlayer | null = null;
 /** Đếm số lần tạo trình phát: trình phát cũ (đã bỏ) báo về thì không nghe. */
 let generation = 0;
 let creating = false;
+/** Lúc bắt đầu dựng trình phát (Date.now()). */
+let creatingSince = 0;
 /** Màn video có video đang nạp trong trình phát. */
 let loaded: VideoRequest | null = null;
 /** Lần lấy danh sách video đang chạy; mỗi lúc chỉ một. */
@@ -360,13 +374,19 @@ function armTapToPlay(): void {
   for (const type of TAP_EVENTS) document.addEventListener(type, onTap, true);
 }
 
+/** Không nạp được trình phát: chỉ báo khi bác đang chờ xem. Đang dựng sẵn thì thôi, lúc bác mở video sẽ thử lại. */
+function onLoadFailed(): void {
+  if (shownRequest.peek()) loadFailed.value = true;
+}
+
 function createPlayer(): void {
   if (player || creating || !hostElement) return;
   if (!isOnline.peek()) {
-    loadFailed.value = true;
+    onLoadFailed();
     return;
   }
   creating = true;
+  creatingSince = Date.now();
   const mine = ++generation;
   // Trình phát của YouTube thay thẻ này bằng khung xem; Preact không quản thẻ này.
   const target = document.createElement('div');
@@ -385,6 +405,8 @@ function createPlayer(): void {
             if (mine !== generation) return;
             creating = false;
             playerReady.value = true;
+            // Lần mở trước không nạp được, nay dựng sẵn được rồi: thôi báo lỗi.
+            loadFailed.value = false;
             const request = shownRequest.peek();
             if (request) present(event.target, request);
           },
@@ -397,7 +419,7 @@ function createPlayer(): void {
       if (mine !== generation) return;
       creating = false;
       target.remove();
-      loadFailed.value = true;
+      onLoadFailed();
     });
 }
 
@@ -427,8 +449,9 @@ function retryVideo(): void {
  * định của YouTube, video không phát nền: trang bị ẩn (tắt màn hình, sang việc khác) hay mở màn khác thì tạm dừng.
  *
  * Đây chỉ là khung giữ chỗ: cả trang dùng chung một trình phát (VideoHost) đặt đè lên khung này. Mở ra là video tự phát
- * có tiếng. Safari trên iPhone chặn tự phát có tiếng với khung xem chưa được chạm lần nào: lần đầu bác chạm nút ▶ trong
- * khung video; từ đó cùng khung xem ấy phát các video sau (chủ đề khác, playlist khác) tự có tiếng.
+ * có tiếng. Safari trên iPhone chặn tự phát có tiếng với khung xem chưa được chạm lần nào, trừ khi trình phát đã dựng
+ * sẵn trước lúc bác chạm mở màn video (PREPARE_AT_HOME). Bị chặn thì bác chạm nút ▶ trong khung video một lần; từ đó
+ * cùng khung xem ấy phát các video sau (chủ đề khác, playlist khác) tự có tiếng.
  */
 export function YouTubeEmbed({ playlistId, videoId, active, control, ...callbacks }: YouTubeEmbedProps) {
   const slot = useRef<HTMLDivElement>(null);
@@ -514,9 +537,9 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, ...callback
  * Trình phát YouTube dùng chung cho cả trang, đặt đè lên khung giữ chỗ (YouTubeEmbed) của màn video đang mở; không có màn
  * video nào thì ẩn và tạm dừng. Mọi video phát trong cùng một khung xem: Safari trên iPhone cho khung xem đã được chạm
  * một lần tự phát có tiếng các video sau, còn tạo khung mới cho mỗi màn thì lần nào cũng bị chặn. Đặt trong `.screens`
- * (ScreenStack): có lớp phủ thì cũng bị `inert` như các màn.
+ * (ScreenStack): có lớp phủ thì cũng bị `inert` như các màn. [atHome]: đang ở Trang chủ, nơi có hàng thẻ chủ đề.
  */
-export function VideoHost() {
+export function VideoHost({ atHome }: { atHome: boolean }) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const fetchBox = useRef<HTMLDivElement>(null);
@@ -525,6 +548,7 @@ export function VideoHost() {
   const failed = loadFailed.value;
   const tries = attempt.value;
   const online = isOnline.value;
+  const prepare = PREPARE_AT_HOME && atHome && online;
 
   useLayoutEffect(() => {
     hostElement = host.current;
@@ -565,9 +589,12 @@ export function VideoHost() {
   }, [request]);
 
   useLayoutEffect(() => {
+    if (creating && Date.now() - creatingSince > CREATE_STALE_MS) destroyPlayer();
     if (!request) {
       readyPlayer()?.pauseVideo();
-      const timer = window.setTimeout(destroyPlayer, IDLE_DESTROY_MS);
+      const timer = prepare
+        ? window.setTimeout(createPlayer, PREPARE_DELAY_MS)
+        : window.setTimeout(destroyPlayer, IDLE_DESTROY_MS);
       return () => window.clearTimeout(timer);
     }
     // Playlist của kênh chưa biết các video: lấy danh sách ngay, cùng lúc với dựng trình phát chung.
@@ -579,7 +606,7 @@ export function VideoHost() {
       createPlayer();
     }
     return undefined;
-  }, [request, tries]);
+  }, [request, tries, prepare]);
 
   useEffect(() => {
     const onVisibility = () => {

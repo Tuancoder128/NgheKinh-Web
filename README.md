@@ -820,9 +820,10 @@ không muốn vậy: "không chặn nút bật tiếng, auto có tiếng luôn".
   (video kế, chủ đề khác, playlist khác); trước đây mỗi màn tạo khung xem mới nên lần nào cũng bị chặn.
 - Mở màn video, bấm một video trong danh sách: trình phát nhận lệnh ngay trong lúc bác chạm (layout effect,
   `control.load`, `control.playAt`), không đợi vẽ xong, để trình duyệt thấy video phát do bác chạm.
-- Vẫn bị chặn (iPhone với video đầu tiên; Chrome khi mở thẳng đường dẫn, chưa bấm gì): video đứng ở nút ▶ của YouTube,
-  dưới khung hiện lời nhắc "Bác chạm vào nút ▶ ở giữa khung video để xem có tiếng nhé." Chạm chỗ trống nào trong màn
-  video (cả lời nhắc) cũng thử phát có tiếng; chạm dòng video, nút thì để nút đó làm việc của nó.
+- Vẫn bị chặn (iPhone khi trình phát chưa kịp dựng sẵn, xem mục sau; Chrome khi mở thẳng đường dẫn, chưa bấm gì): video
+  đứng ở nút ▶ của YouTube, dưới khung hiện lời nhắc "Bác chạm vào nút ▶ ở giữa khung video để xem có tiếng nhé." Chạm
+  chỗ trống nào trong màn video (cả lời nhắc) cũng thử phát có tiếng; chạm dòng video, nút thì để nút đó làm việc của
+  nó.
 - Quay lại một màn video đã xem (màn video khác từng che) thì để sẵn đúng video, đúng giây đang xem, không tự phát lại.
 - Bàn phím, trình đọc màn hình: khung xem đứng trước các màn trong `<main>`, nên phím Tab tới video ngay trước nút quay
   lại, trước danh sách video.
@@ -841,10 +842,41 @@ không muốn vậy: "không chặn nút bật tiếng, auto có tiếng luôn".
 
 Còn lại (cần điện thoại thật):
 
-- [ ] iPhone (Safari): mở chủ đề gồm video lần đầu thì chạm ▶ (xem chạm lời nhắc có phát luôn không); rồi quay lại, mở
-  chủ đề khác: video tự phát có tiếng, không phải chạm nữa. Hết video thì video kế tự phát có tiếng.
+- [ ] iPhone (Safari): quay lại, mở chủ đề khác: video tự phát có tiếng, không phải chạm nữa. Hết video thì video kế tự
+  phát có tiếng.
 - [ ] Chrome trên Android: chạm chủ đề để mở thì tự phát có tiếng; mở thẳng đường dẫn `#/video/<mã>` thì hiện lời nhắc,
   chạm vào màn video thì phát có tiếng.
+
+## Chạm thẻ "Chủ đề" là phát luôn
+
+Người dùng nhờ (25/12/2026): bấm vào các phần trong "Chủ đề" ở Trang chủ thì tự chạy, không phải bấm thêm lần nữa. Trước
+đó có hai chỗ phải bấm thêm: Kinh Địa Tạng chỉ mở danh sách bài, còn phải bấm "Phát tất cả"; và trên iPhone, video đầu
+tiên phải chạm ▶.
+
+- **Kinh Địa Tạng** (`playCategory` trong `src/app/actions.ts`): mở danh sách bài và phát ngay ở thanh phát nhỏ. Bài của
+  chủ đề đang ở thanh phát nhỏ thì phát tiếp bài đó; không có thì phát bài nghe dở gần nhất, đúng chỗ dở; chưa nghe dở
+  bài nào, hay đã nghe hết cả sáu phần, thì phát từ bài đầu.
+- **Video trên iPhone** (`PREPARE_AT_HOME` trong `src/ui/components/YouTubeEmbed.tsx`): Trang chủ hiện ra 1 giây thì
+  dựng sẵn trình phát của YouTube, chưa nạp video nào. Safari chỉ cho khung YouTube tự phát có tiếng khi lệnh phát tới
+  khung trong vòng 1 giây từ lúc bác chạm (`processPostMessage` trong
+  [mã nguồn WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/page/LocalDOMWindow.cpp)). Trước đây chạm
+  rồi mới dựng trình phát, lệnh phát tới sau 1,1 tới 1,4 giây nên bị chặn.
+- Đổi lại, trên iPhone trang tải sẵn chừng 1,2 MB của YouTube ở lần đầu mở Trang chủ (các lần sau phần lớn đã có trong
+  máy). Không đợi cuộn tới gần hàng thẻ mới dựng: lần đầu dựng mất chừng 4 giây, mà vuốt một hai cái đã tới nơi. Trình
+  duyệt khác không cần nên không dựng sẵn.
+- Chạm quá sớm, hay mạng quá chậm, trình phát chưa dựng xong: vẫn hiện lời nhắc chạm ▶ như trước.
+- Các thẻ "Nghe audio" ở trang chuyên đề, tiểu sử vẫn chỉ mở danh sách bài.
+
+Đã thử trên bản build:
+
+- Chrome, để nguyên cách chặn tự phát của trình duyệt: cả năm chủ đề chạm một lần là phát có tiếng. Kinh Địa Tạng: nghe
+  lần đầu, đang nghe dở, tạm dừng sau vài giây, mở lại trang, đã nghe hết, đang nghe bài khác, đang nghe mà chạm lại
+  (không ngắt quãng), mất mạng rồi có mạng lại, bàn phím.
+- WebKit (bộ máy của Safari) giả iPhone: lệnh phát tới khung YouTube sau chừng 10 tới 40 mili giây; mọi lệnh nạp, phát
+  video đều còn trong cú chạm, kể cả khi YouTube trả lời chậm 3 giây. Bản WebKit này không chặn tiếng như iPhone thật,
+  nên còn phải thử trên máy thật.
+
+- [ ] iPhone: mở Trang chủ, kéo xuống "Chủ đề", chạm một chủ đề video: tự phát có tiếng, không phải chạm ▶.
 
 ## Danh sách video của playlist kênh lúc hiện lúc không
 
@@ -964,6 +996,23 @@ Người dùng nhờ (21/12): đổi câu "Nghe kinh mỗi ngày, tâm thêm an 
 hạn chế chạm tay vào hình tượng Đức Phật.", màu nổi bật, và câu này không được che, cắt ngang hay đè lên hình Đức Phật.
 Sau đó người dùng nhờ đổi màu chữ cho cùng màu lời chào, rồi đổi câu thành "Xin hoan hỷ giữ sự tôn kính, tuyệt đối không
 chạm tay vào hình tượng Đức Phật.". Bản Android, iOS vẫn là câu cũ.
+
+**Từ 25/12/2026 câu nằm trên một dòng, chạy liên tục từ phải qua trái** (người dùng nhờ):
+
+- Dưới 1000 px dòng chữ chạy từ mép này tới mép kia màn hình; từ 1000 px thì chạy trong phần bên trái vầng hào quang.
+  Chữ mờ dần ở hai mép.
+- Hai câu giống nhau nối đuôi, cùng dời sang trái đúng bề ngang một câu rồi lặp lại, nên không thấy chỗ nối; trình đọc
+  màn hình chỉ đọc một câu. Mỗi vòng 15 giây ở mọi cỡ chữ (chừng 50 px mỗi giây trên điện thoại).
+- Máy đặt "Giảm chuyển động" (iPhone), "Xoá ảnh động" (Android) hay tắt hiệu ứng hoạt hình (Windows): câu đứng yên,
+  xuống dòng cho đủ chữ, ảnh bìa y như trước 25/12. Các ý và số đo về xuống dòng ở dưới nay chỉ còn đúng cho trường hợp
+  này.
+- Chữ còn một dòng nên trên điện thoại khung ảnh thấp lại, chừng 405 px ở cỡ chữ "Vừa".
+
+Đã đo ở 16 khổ từ 320 tới 1920 px, cả năm cỡ chữ: luôn một dòng, chữ cách vầng hào quang ít nhất 13 px (dưới 1000 px, ở
+trên) hay 20 px (từ 1000 px, bên trái); hình đầu vòng và cuối vòng giống hệt nhau; trang không cuộn ngang. Chạy đúng cả
+trong WebKit (iPhone, iPad). axe không báo lỗi.
+
+Bản xuống dòng (trước 25/12/2026):
 
 - Cùng màu với lời chào "Chào buổi …" (trắng); bản đầu màu vàng như vầng hào quang (`#ffd36b`), người dùng nhờ đổi.
   Chữ đậm, viền tối cho rõ trên ảnh (`HomeScreen.tsx`, `Home.css`).

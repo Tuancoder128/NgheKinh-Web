@@ -87,7 +87,7 @@
  * Chữ to cho dễ đọc trên ảnh (người dùng thấy chữ bé quá): ở cỡ chữ "Vừa", ngày và câu nhắc 18 px, lời chào 36 px. Bác
  * chọn chữ to hơn thì to theo, nhưng chỉ tới mức ngày, lời chào vẫn vừa một dòng (lời chào dài nhất là "Chào buổi
  * chiều", chữ Georgia trên iPhone rộng hơn Noto Serif): ngày, câu nhắc tối đa 20 px, lời chào tối đa 42 px; màn hình
- * hẹp thì nhỏ lại cho vừa. Câu nhắc dài nên xuống dòng; ảnh dời xuống theo (xem .home-hero).
+ * hẹp thì nhỏ lại cho vừa. Câu nhắc dài hơn màn hình nên chạy ngang (xem dưới).
  */
 .home-hero__text .home-hero__date,
 .home-hero__text .home-hero__tagline {
@@ -108,7 +108,7 @@
 
 /*
  * Câu nhắc giữ sự tôn kính: cùng màu với lời chào (người dùng nhờ; cả hai lấy màu của .home-hero__text), chữ đậm, viền
- * tối cho rõ trên ảnh. Dài hơn câu cũ nên xuống hai dòng, chia đều (text-wrap: balance).
+ * tối cho rõ trên ảnh.
  */
 .home-hero__text .home-hero__tagline {
   margin-top: 4px;
@@ -119,8 +119,47 @@
 }
 
 /*
- * Màn hình rộng (từ 1000 px): bên trái tượng còn rộng, chữ nằm ở đó như cũ, câu nhắc xuống dòng trong phần bên trái vầng
- * hào quang (vầng hào quang bắt đầu ở 37% bề ngang ảnh); khung, ảnh giữ như cũ.
+ * Câu nhắc nằm trên một dòng, chạy liên tục từ phải qua trái (người dùng nhờ), từ mép này tới mép kia màn hình. Hai câu
+ * giống nhau nối đuôi, cùng dời sang trái đúng bề ngang một câu rồi lặp lại, nên không thấy chỗ nối; mỗi câu rộng ít
+ * nhất bằng dòng, để màn hình rộng cũng không có lúc trống. Mỗi vòng 15 giây ở mọi cỡ chữ: chữ to hơn vẫn đọc kịp như
+ * nhau. Chừa 8 px trên dưới để viền tối của chữ không bị cắt.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero__text .home-hero__tagline {
+    display: flex;
+    box-sizing: content-box;
+    margin: -4px -20px -8px;
+    padding: 8px 0 8px 20px;
+    overflow: hidden;
+    white-space: nowrap;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  }
+
+  .home-hero__tagline span {
+    flex: none;
+    min-width: 100%;
+    padding-right: 3em;
+    animation: home-tagline-run 15s linear infinite;
+  }
+}
+
+@keyframes home-tagline-run {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* Máy đặt giảm chuyển động: câu đứng yên, xuống dòng cho đủ chữ; ảnh dời xuống theo (xem .home-hero). */
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__tagline span + span {
+    display: none;
+  }
+}
+
+/*
+ * Màn hình rộng (từ 1000 px): bên trái tượng còn rộng, chữ nằm ở đó như cũ, câu nhắc chạy trong phần bên trái vầng hào
+ * quang (vầng hào quang bắt đầu ở 37% bề ngang ảnh); khung, ảnh giữ như cũ.
  */
 @media (min-width: 1000px) {
   .home-hero__shade {

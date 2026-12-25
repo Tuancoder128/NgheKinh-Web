@@ -42,8 +42,9 @@ Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện te
 - Ảnh bìa Trang chủ (`HomeHero`, `Home.css`): chữ trên ảnh (ngày, lời chào, câu nhắc giữ sự tôn kính) không bao giờ được
   che, cắt ngang hay đè lên hình Đức Phật, kể cả vầng hào quang. Dưới 1000 px khung cao thêm theo chữ, ảnh bám đáy khung
   và luôn rộng bằng khung, cao đúng tỉ lệ (đừng dùng `object-fit: cover` ở đó: khung cao hơn ảnh thì cover phóng ảnh theo
-  bề cao, vầng hào quang lấn lên chữ); từ 1000 px chữ nằm bên trái tượng. Đổi chữ hay ảnh thì đo lại ở 320–1440 px, mọi
-  cỡ chữ.
+  bề cao, vầng hào quang lấn lên chữ); từ 1000 px chữ nằm bên trái tượng. Câu nhắc nằm trên một dòng, chạy liên tục từ
+  phải qua trái (người dùng nhờ); máy đặt giảm chuyển động (`prefers-reduced-motion`) thì đứng yên, xuống dòng cho đủ
+  chữ. Đổi chữ hay ảnh thì đo lại ở 320–1440 px, mọi cỡ chữ, cả hai cách hiện.
 
 ## Bảng kéo lên
 
@@ -100,11 +101,15 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `src/ui/components/YouTubeEmbed.tsx`. Mở ra là tự phát có tiếng; không bao giờ phát không tiếng hay hiện nút bật tiếng
   (người dùng không muốn). Cả trang dùng chung một trình phát (`VideoHost`, đầu `<main class="screens">`), đặt đè lên
   khung giữ chỗ `.video-player` của màn video: đừng tạo trình phát riêng cho từng màn (Safari trên iPhone chỉ cho khung
-  xem đã được chạm ▶ tự phát có tiếng). Trình duyệt chặn (sự kiện `onAutoplayBlocked`) thì nhắc chạm ▶. Trình duyệt
+  xem đã được chạm ▶ tự phát có tiếng). Trên Safari, trình phát được dựng sẵn từ Trang chủ (`PREPARE_AT_HOME`), để lệnh
+  phát tới khung xem trong vòng 1 giây từ lúc bác chạm thẻ thì mới được phát có tiếng: đừng bỏ, đừng chèn việc phải chờ
+  vào giữa cú chạm và lệnh phát. Trình duyệt chặn (sự kiện `onAutoplayBlocked`) thì nhắc chạm ▶. Trình duyệt
   trong app (Electron) không chặn tự phát: thử bằng cách dừng video rồi gửi sự kiện `onAutoplayBlocked` giả (`MessageEvent`
   có `source` là khung xem của YouTube). Playlist của kênh: đừng nạp theo mã playlist vào trình phát chung (YouTube phát
   và báo nhầm danh sách của lần nạp trước); lấy mã các video bằng trình phát ẩn dựng mới (`fetchPlaylist`) rồi nạp danh
   sách mã video.
+- Chạm thẻ ở hàng "Chủ đề" của Trang chủ là phát luôn, không phải bấm thêm (người dùng nhờ): `playCategory` trong
+  `src/app/actions.ts`. Chủ đề gồm bài nghe thì mở danh sách bài và phát tiếp chỗ nghe dở.
 - Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng gửi
   (`ShareSheet.tsx`): Facebook (`sharer.php`), bảng chia sẻ của điện thoại, tin nhắn (`sms:`), chép đường dẫn. Đường
   dẫn gửi đi là trang xem trước của bài (`s/nghe/<mã>.html`, `s/tung-kinh/<mã>.html`, `s/van-khan/<mã>.html`), tạo

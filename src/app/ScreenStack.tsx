@@ -41,7 +41,7 @@ export function ScreenStack() {
        * Trình phát YouTube dùng chung, đặt đè lên khung video của màn video đang mở (xem YouTubeEmbed.tsx). Đứng trước các
        * màn: phím Tab, trình đọc màn hình tới video trước danh sách video, như thứ tự trên màn hình.
        */}
-      <VideoHost />
+      <VideoHost atHome={top?.route.name === 'home'} />
       {list.map((entry) => (
         <ScreenFrame key={entry.key} entry={entry} active={entry === top} />
       ))}
