@@ -92,6 +92,11 @@ export function openPrayer(id: string): void {
   else showComingSoon();
 }
 
+/** Mở màn niệm Phật, đếm theo chuỗi hạt. */
+export function openBeads(): void {
+  navigate({ name: 'beads' });
+}
+
 /** Mở một chủ đề: chủ đề gồm bài nghe thì mở danh sách bài; chủ đề gồm video thì xem video. */
 export function openCategory(category: Category): void {
   if (category.videos.length === 0) navigate({ name: 'category', id: category.id });

@@ -139,7 +139,7 @@ function busy(): boolean {
   if (overlays.value.length > 0) return true;
   // Màn đọc thì để bác đọc cho xong; màn video mở lại là video phát từ đầu.
   const screen = screens.value.at(-1)?.route.name;
-  if (screen === 'chant' || screen === 'prayer' || screen === 'videos') return true;
+  if (screen === 'chant' || screen === 'prayer' || screen === 'beads' || screen === 'videos') return true;
   return document.activeElement?.matches('input, textarea') ?? false;
 }
 

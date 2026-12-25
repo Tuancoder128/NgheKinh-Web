@@ -20,12 +20,7 @@ const DEDICATION_VERSE = [
 /** Người hay được hồi hướng: chạm là thêm vào (hay bỏ khỏi) ô "Hồi hướng cho". */
 const DEDICATION_SUGGESTIONS = ['Ông bà, cha mẹ', 'Người thân đã khuất', 'Người đang đau bệnh', 'Tất cả chúng sinh'];
 
-/**
- * Bảng hiện khi tụng xong (hết buổi hôm nay hay hết bài; CompletionSheet bên Android): bài kệ hồi hướng, ô ghi người
- * được hồi hướng (lưu lại cho lần sau), và lịch công phu tháng này. Người tụng đọc bài hồi hướng rồi bấm "Xong".
- *
- * @param textSize cỡ chữ đọc người dùng chọn, để bài hồi hướng to như lời kinh
- */
+/** Bảng hiện khi tụng xong một bài: hết buổi hôm nay, hay hết bài. */
 export function ChantCompletionSheet({
   open,
   onClose,
@@ -39,14 +34,39 @@ export function ChantCompletionSheet({
   chantTitle: string;
   textSize: number;
 }) {
-  const title = completion === 'SESSION' ? 'Xong buổi tụng hôm nay' : `Tụng xong ${chantTitle}`;
+  return (
+    <CompletionSheet
+      open={open}
+      onClose={onClose}
+      title={completion === 'SESSION' ? 'Xong buổi tụng hôm nay' : `Tụng xong ${chantTitle}`}
+      subtitle={completion === 'SESSION' ? 'Mai mở bài này, bấm “Tụng tiếp” là tụng từ chỗ này.' : null}
+      textSize={textSize}
+    />
+  );
+}
+
+/**
+ * Bảng khi tụng xong, niệm Phật xong (CompletionSheet bên Android): bài kệ hồi hướng, ô ghi người được hồi hướng (lưu lại
+ * cho lần sau), và lịch công phu tháng này. Người tụng đọc bài hồi hướng rồi bấm "Xong".
+ *
+ * @param textSize cỡ chữ đọc người dùng chọn, để bài hồi hướng to như lời kinh
+ */
+export function CompletionSheet({
+  open,
+  onClose,
+  title,
+  subtitle,
+  textSize,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle: string | null;
+  textSize: number;
+}) {
   return (
     <Sheet open={open} onClose={onClose} label={title}>
-      <SheetHeader
-        title={title}
-        subtitle={completion === 'SESSION' ? 'Mai mở bài này, bấm “Tụng tiếp” là tụng từ chỗ này.' : null}
-        onClose={onClose}
-      />
+      <SheetHeader title={title} subtitle={subtitle} onClose={onClose} />
       <div class="sheet-body completion-body">
         <DedicationCard textSize={textSize} />
         <PracticeCalendar summary={practiceSummary(practiceLog.value, today())} />

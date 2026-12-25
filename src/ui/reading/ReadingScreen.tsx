@@ -886,7 +886,7 @@ function usePinchToResize(ref: RefObject<HTMLElement>, textSize: number): void {
  * trên các nút), không che "Tự chạy", "Câu tiếp": đo từ đầu khối nút tới đáy màn hình, ghi vào biến --reading-controls
  * (Snackbar.css). Rời màn đọc thì xoá.
  */
-function useControlsClearance(controls: RefObject<HTMLDivElement>, enabled: boolean): void {
+export function useControlsClearance(controls: RefObject<HTMLDivElement>, enabled: boolean): void {
   useLayoutEffect(() => {
     const element = controls.current;
     if (!enabled || !element) return;

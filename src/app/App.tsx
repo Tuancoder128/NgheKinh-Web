@@ -57,9 +57,9 @@ export function App() {
 /**
  * Các thanh ở đáy: nút nổi thêm Nghe Kinh vào màn hình chính (điện thoại, khi chưa thêm), thẻ báo mạng, thanh phát
  * nhỏ, thanh điều hướng. Chiều cao cả khối đo lúc chạy (biến
- * --bottom-chrome), để màn hình dừng ngay trên khối này và thông báo nổi lên trên nó. Màn đọc văn khấn, bài tụng
- * chiếm cả màn hình như bên Android: không có thanh điều hướng, thẻ báo mạng; đang tụng thì thanh phát nhỏ cũng ẩn,
- * cho người lớn tuổi khỏi bấm nhầm.
+ * --bottom-chrome), để màn hình dừng ngay trên khối này và thông báo nổi lên trên nó. Màn đọc văn khấn, bài tụng, màn
+ * niệm Phật chiếm cả màn hình như bên Android: không có thanh điều hướng, thẻ báo mạng; đang tụng, đang niệm thì thanh
+ * phát nhỏ cũng ẩn, cho người lớn tuổi khỏi bấm nhầm.
  */
 function BottomChrome() {
   const ref = useRef<HTMLDivElement>(null);
@@ -75,7 +75,7 @@ function BottomChrome() {
   }, []);
   const list = screens.value;
   const top = list[list.length - 1]?.route.name;
-  const reading = top === 'prayer' || top === 'chant';
+  const reading = top === 'prayer' || top === 'chant' || top === 'beads';
   // Lớp phủ che lên (màn đang phát, bảng kéo lên, hộp hỏi): các thanh ở đáy không bấm, không Tab tới được.
   const covered = overlays.value.length > 0;
   return (

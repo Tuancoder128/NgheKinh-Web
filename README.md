@@ -1391,7 +1391,8 @@ Màn tụng, văn khấn:
 Trang chủ, tìm kiếm, nghe:
 
 - **Ba nút tới nhanh** "Nghe kinh", "Văn khấn", "Văn cúng" ngay trên phần Tụng kinh. Trang chủ dài hơn năm màn hình điện
-  thoại (chữ to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục đó. Thứ tự các mục giữ nguyên.
+  thoại (chữ to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục đó. Thứ tự các mục giữ nguyên. Từ
+  26/12/2026 có thêm nút "Niệm Phật", thành bốn nút.
 - Thẻ Hôm nay: bài nên tụng hôm nay mà bác đang tụng dở thì hiện hàng "Tụng tiếp" kèm chỗ đang dở. Trước đây chỉ có nút
   "Tụng ngay", không biết là đã tụng tới đâu.
 - Thanh phát nhỏ: tên bài dài hiện hai hàng (lấy chỗ của tên người tụng), trước đây chỉ thấy mấy chữ đầu.
@@ -1409,6 +1410,39 @@ Còn để đó, cần người dùng quyết: mời bật nhắc tụng ngay �
 Bát Nhã Tâm Kinh (cần người dùng đưa lời). Chọn số biến khi tụng Chú Đại Bi đã làm, xem mục riêng ở trên.
 
 - [ ] Điện thoại thật, Xiaomi và iPhone: bấm "Tụng tiếp" ở Trang chủ thì chữ tự chạy, có tiếng chuông; ba nút tới nhanh.
+
+## Niệm Phật, đếm theo chuỗi 108 hạt
+
+Người dùng nhờ (26/12/2026), cho cả bác mắt kém không đọc được bài dài. Bản Android, iOS chưa có.
+
+- **Chạm đâu cũng đếm:** cả phần giữa màn hình là một nút. Niệm một câu thì chạm một cái: số hạt hiện thật to, vòng 108
+  hạt sáng dần. Đủ 108 hạt thì có một tiếng chuông và chữ "Đủ một chuỗi"; câu sau là hạt đầu của chuỗi mới.
+- **Mở ở đâu:** nút "Niệm Phật" trong bốn nút tới nhanh ở Trang chủ, thẻ "Niệm Phật" cuối phần Tụng kinh, hay tìm "niệm
+  phật", "chuỗi hạt", "tràng hạt". Địa chỉ là `#/niem-phat`.
+- **Nhớ trong ngày:** hôm nay được mấy chuỗi, mấy câu (`nk.beads`, có trong bản sao). Sang ngày mới thì đếm lại từ đầu;
+  đang niệm mà qua nửa đêm thì chuỗi dở vẫn đếm tiếp.
+- **Tay run, chạm lỡ:** hai lần chạm cách nhau chưa tới 0,15 giây chỉ tính một; chạm lâu hay trượt tay vẫn tính; vuốt
+  mép màn hình để quay lại thì không tính. Đếm nhầm thì bấm "Bớt 1 hạt".
+- **"Đổi câu":** sáu câu niệm để chọn, đếm chuỗi này lại từ đầu, và bật tắt "Rung nhẹ mỗi hạt" (chỉ có trên điện thoại
+  Android, vì iPhone không cho trang web rung).
+- **"Hồi hướng"** mở bảng như khi tụng xong một bài, ghi số chuỗi, số câu hôm nay. Thời gian niệm tính vào lịch công
+  phu.
+- Như màn đọc: kín màn hình trên điện thoại, giữ màn hình sáng. Vừa nghe bài vừa niệm được: thanh phát nhỏ nằm dưới hàng
+  nút, dừng rồi phát tiếp ngay tại đó. Bàn phím, bút lật trang cũng đếm được (mũi tên xuống, phím cách, Enter).
+
+Cách làm: `src/domain/beads.ts` giữ cách đếm và các câu niệm, `src/ui/screens/BeadsScreen.tsx` là màn niệm. Đếm ngay lúc
+ngón tay đặt xuống (`pointerdown`), không chờ `click`: chạm lâu hay trượt tay thì trình duyệt không báo click.
+
+Đã thử trên bản build, bằng trình duyệt trên máy tính giả lần chạm của điện thoại:
+
+- 19 tình huống: chạm một cái, chạm đúp, hai ngón, chạm lâu, vuốt mép, bàn phím, trình đọc màn hình, đủ chuỗi, tắt
+  chuông, bớt hạt, đổi câu, đếm lại, hồi hướng, hôm sau mở lại, dữ liệu hỏng, lịch công phu, tìm kiếm.
+- Rung đúng lúc, tắt rung thì thôi; niệm lúc đang phát bài; niệm lúc qua nửa đêm.
+- 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng: không tràn, không chật. axe-core không báo
+  lỗi.
+
+- [ ] Điện thoại thật, Xiaomi và iPhone: niệm đủ một chuỗi, xem chạm nhanh có đếm đủ không, hạt 108 có tiếng chuông
+  không, máy Android có rung không.
 
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 

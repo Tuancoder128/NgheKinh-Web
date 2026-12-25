@@ -70,6 +70,7 @@ import lotus from '../assets/vectors/lotus.svg?raw';
 import lovingHeart from '../assets/vectors/loving-heart.svg?raw';
 import monkStaff from '../assets/vectors/monk-staff.svg?raw';
 import pagoda from '../assets/vectors/pagoda.svg?raw';
+import prayerBeads from '../assets/vectors/prayer-beads.svg?raw';
 import prayingHands from '../assets/vectors/praying-hands.svg?raw';
 import rose from '../assets/vectors/rose.svg?raw';
 import sutra from '../assets/vectors/sutra.svg?raw';
@@ -205,8 +206,12 @@ export function TrashIcon({ size }: { size: number }) {
   );
 }
 
-/** Icon chủ đề, cùng bộ key với "icon" trong danh mục (xem categoryIconRes bên Android). */
+/**
+ * Icon chủ đề, cùng bộ key với "icon" trong danh mục (xem categoryIconRes bên Android); chuỗi hạt chỉ có ở bản web (màn
+ * niệm Phật).
+ */
 const TOPIC_PATHS: Record<string, string> = {
+  'prayer-beads': inner(prayerBeads),
   'praying-hands': inner(prayingHands),
   incense: inner(incense),
   'loving-heart': inner(lovingHeart),

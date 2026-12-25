@@ -1,5 +1,13 @@
 import type { ComponentChildren } from 'preact';
-import { openChant, openPrayer, openSpotlight, openVideos, playAndOpen, playCategory } from '../../app/actions';
+import {
+  openBeads,
+  openChant,
+  openPrayer,
+  openSpotlight,
+  openVideos,
+  playAndOpen,
+  playCategory,
+} from '../../app/actions';
 import { FEATURES } from '../../app/features';
 import { installWay } from '../../app/install';
 import { catalogIndex, categoryCount, type CatalogIndex } from '../../data/catalog';
@@ -9,6 +17,7 @@ import { greeting, todayLabel } from '../../domain/dates';
 import { today } from '../../domain/localDate';
 import { ChantCard, HighlightCard, PlaylistRow, PrayerCard, SpotlightBanner, YouTubeChannelHeader } from '../components/Cards';
 import { BackupHint, shouldRemindBackup } from '../components/BackupHint';
+import { BeadsCard } from '../components/BeadsCard';
 import { InstallCard, InstalledWelcome, showsInstallCard, showsInstalledWelcome } from '../components/InstallCard';
 import { CategoryCard, SectionHeader, TrackRow } from '../components/Rows';
 import { shouldAskTextSize, TextSizeHint } from '../components/TextSizeHint';
@@ -19,13 +28,14 @@ import './Home.css';
 
 /**
  * Trang chủ (HomeScreen.kt bên Android): việc của hôm nay và kho kinh để chọn, từ trên xuống:
- * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở, bài đang nghe dở
- *    (chỉ có ở bản web) và công phu; rồi một thẻ nhắc (chỉ có ở bản web), mỗi lúc một thẻ cho đỡ rối: đang mở trong
- *    Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ
- *    chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật trên điện thoại, nút thêm Nghe Kinh vào màn
- *    hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một thẻ ở đây. Cuối phần này là ba nút tới
- *    nhanh các mục bên dưới (HomeJump).
- * 2. Tụng kinh: các bài tụng theo lời, đứng trên hàng chủ đề (bên Android thì ở dưới).
+ * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở, công phu, và bài
+ *    đang nghe dở (chỉ có ở bản web). Rồi một thẻ nhắc (chỉ có ở bản
+ *    web), mỗi lúc một thẻ cho đỡ rối: đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì
+ *    hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật
+ *    trên điện thoại, nút thêm Nghe Kinh vào màn hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một
+ *    thẻ ở đây. Cuối phần này là các nút tới nhanh: niệm Phật, và các mục bên dưới (HomeJump).
+ * 2. Tụng kinh: các bài tụng theo lời, rồi niệm Phật đếm chuỗi hạt (chỉ có ở bản web); đứng trên hàng chủ đề (bên
+ *    Android thì ở dưới).
  * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang, chạm thẻ nào là phát luôn.
  * 4. Văn khấn, rồi văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh).
  * 5. Nghe và xem: video nổi bật, chuyên đề, kênh YouTube.
@@ -73,6 +83,7 @@ export function HomeScreen() {
             {sutras.map((chant) => (
               <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
             ))}
+            <BeadsCard />
           </>
         )}
         <SectionHeader id={SECTION_LISTEN} title="Chủ đề" />
@@ -136,14 +147,18 @@ const SECTION_PRAYERS = 'home-van-khan';
 const SECTION_OFFERINGS = 'home-van-cung';
 
 /**
- * Ba nút tới nhanh "Nghe kinh", "Văn khấn", "Văn cúng" (chỉ có ở bản web): Trang chủ dài hơn năm màn hình điện thoại (chữ
- * to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục này. "Tụng kinh" ở ngay dưới nên không cần
- * nút. Về lại đầu trang thì bấm tab Trang chủ.
+ * Các nút tới nhanh (chỉ có ở bản web). "Nghe kinh", "Văn khấn", "Văn cúng" cuộn tới mục đó: Trang chủ dài hơn năm màn
+ * hình điện thoại (chữ to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục này. "Niệm Phật" thì mở
+ * luôn màn đếm chuỗi hạt. "Tụng kinh" ở ngay dưới nên không cần nút. Về lại đầu trang thì bấm tab Trang chủ.
  */
 function HomeJump({ hasPrayers, hasOfferings }: { hasPrayers: boolean; hasOfferings: boolean }) {
   return (
     <nav class="home-jump" aria-label="Tới nhanh">
       <JumpButton section={SECTION_LISTEN} icon={<Icon name="headphones" size={28} />} label="Nghe kinh" />
+      <button type="button" class="home-jump__button pressable" onClick={openBeads}>
+        <TopicIcon iconKey="prayer-beads" size={28} />
+        <span class="t-title-medium">Niệm Phật</span>
+      </button>
       {hasPrayers && (
         <JumpButton section={SECTION_PRAYERS} icon={<TopicIcon iconKey="praying-hands" size={28} />} label="Văn khấn" />
       )}

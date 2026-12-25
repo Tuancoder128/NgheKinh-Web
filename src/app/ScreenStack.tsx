@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { catalogIndex } from '../data/catalog';
+import { BeadsScreen } from '../ui/screens/BeadsScreen';
 import { BiographyScreen } from '../ui/screens/BiographyScreen';
 import { CategoryScreen, SharedTrackScreen } from '../ui/screens/CategoryScreen';
 import { ChantScreen } from '../ui/screens/ChantScreen';
@@ -112,6 +113,8 @@ function RouteView({ route, screenKey, active }: { route: Route; screenKey: numb
       return <PrayerScreen id={route.id} screenKey={screenKey} active={active} />;
     case 'chant':
       return <ChantScreen id={route.id} resume={route.resume ?? false} screenKey={screenKey} active={active} />;
+    case 'beads':
+      return <BeadsScreen screenKey={screenKey} active={active} />;
     case 'spotlight':
       return <SpotlightScreen id={route.id} active={active} />;
     case 'biography':
@@ -147,6 +150,8 @@ function titleOf(route: Route): string {
       const title = catalogIndex.value?.chantById.get(route.id)?.title;
       return title ? `${title} · Nghe Kinh` : 'Tụng kinh · Nghe Kinh';
     }
+    case 'beads':
+      return 'Niệm Phật · Nghe Kinh';
     case 'spotlight': {
       const title = catalogIndex.value?.spotlightById.get(route.id)?.title;
       return title ? `${title} · Nghe Kinh` : 'Chuyên đề · Nghe Kinh';

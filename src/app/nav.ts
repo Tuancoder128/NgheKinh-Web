@@ -17,6 +17,8 @@ export type Route =
   | { readonly name: 'prayer'; readonly id: string }
   /** Tụng một bài theo lời; [resume] thì tụng tiếp ngay chỗ dở, không hỏi (bấm "Tụng tiếp" ở Trang chủ). */
   | { readonly name: 'chant'; readonly id: string; readonly resume?: boolean }
+  /** Niệm Phật, đếm theo chuỗi hạt (chỉ có ở bản web). */
+  | { readonly name: 'beads' }
   /** Chuyên đề, như "Các đời Đức Pháp chủ". */
   | { readonly name: 'spotlight'; readonly id: string }
   /** Tiểu sử một vị trong chuyên đề. */
@@ -89,6 +91,8 @@ export function hashOf(route: Route): string {
       return `#/van-khan/${encodeURIComponent(route.id)}`;
     case 'chant':
       return `#/tung-kinh/${encodeURIComponent(route.id)}`;
+    case 'beads':
+      return '#/niem-phat';
     case 'spotlight':
       return `#/chuyen-de/${encodeURIComponent(route.id)}`;
     case 'biography':
@@ -114,6 +118,7 @@ function routeOf(hash: string): Route {
   if (first === 'van-khan' && second) return prayerRoute(decodeURIComponent(second));
   // #/tung-kinh/<mã bài>/tiep: bấm thông báo nhắc tụng (public/push-sw.js), tụng tiếp ngay chỗ dở.
   if (first === 'tung-kinh' && second) return { name: 'chant', id: decodeURIComponent(second), resume: third === 'tiep' };
+  if (first === 'niem-phat') return { name: 'beads' };
   if (first === 'chuyen-de' && second) return { name: 'spotlight', id: decodeURIComponent(second) };
   if (first === 'tieu-su' && second) return { name: 'biography', id: decodeURIComponent(second) };
   if (first === 'video' && second) return { name: 'videos', id: decodeURIComponent(second) };

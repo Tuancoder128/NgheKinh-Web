@@ -42,6 +42,8 @@ export interface SearchResults {
   readonly prayersFirst: boolean;
   readonly videos: readonly SearchLink[];
   readonly spotlights: readonly SearchLink[];
+  /** Từ khoá là tìm màn niệm Phật đếm chuỗi hạt: hiện thẻ "Niệm Phật" trên cùng. */
+  readonly beads: boolean;
   /** true khi ô tìm kiếm trống: hiện toàn bộ bài kinh. */
   readonly isShowingAll: boolean;
 }
@@ -49,12 +51,22 @@ export interface SearchResults {
 export function isNotFound(results: SearchResults): boolean {
   return (
     !results.isShowingAll &&
+    !results.beads &&
     results.tracks.length === 0 &&
     results.chants.length === 0 &&
     results.prayers.length === 0 &&
     results.videos.length === 0 &&
     results.spotlights.length === 0
   );
+}
+
+/** Những tên bác hay gọi việc niệm Phật đếm chuỗi hạt, bỏ dấu. */
+const BEADS_NAMES = ['niem phat', 'dem niem phat', 'chuoi hat', 'trang hat', 'lan hat', 'lan chuoi', 'dem hat', 'dem chuoi', 'hat chuoi'];
+
+/** [text] gọi một trong các tên của màn niệm Phật, kể cả khi mới gõ dở ("niem p") hay gõ thêm chữ sau tên. */
+function asksForBeads(text: string): boolean {
+  const query = foldVietnamese(text).split(NON_WORD_CHARS).filter(Boolean).join(' ');
+  return query.length >= 3 && BEADS_NAMES.some((name) => name.startsWith(query) || query.startsWith(`${name} `));
 }
 
 /**
@@ -283,6 +295,7 @@ export class SearchIndex {
         prayersFirst: false,
         videos: [],
         spotlights: [],
+        beads: false,
         isShowingAll: true,
       };
     }
@@ -295,6 +308,7 @@ export class SearchIndex {
       prayersFirst: titled(this.prayerEntries, query, mode) && !titled(this.chantEntries, query, mode),
       videos: searchIn(this.videoEntries, query, mode),
       spotlights: searchIn(this.spotlightEntries, query, mode),
+      beads: asksForBeads(text),
       isShowingAll: false,
     };
   }

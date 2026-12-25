@@ -1,4 +1,5 @@
 import { computed, signal, type Signal } from '@preact/signals';
+import { NO_BEADS, type Beads } from '../domain/beads';
 import { MAX_TURNS } from '../domain/chantTurns';
 import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
 import { DEFAULT_REMINDER, type ReminderSettings } from '../domain/reminderCalendar';
@@ -474,6 +475,21 @@ export function chantTurnsOf(chantId: string, all: Readonly<Record<string, numbe
 
 export function setChantTurns(chantId: string, turns: number): void {
   if (chantTurns.peek()[chantId] !== turns) save(chantTurns, 'chantTurns', { ...chantTurns.peek(), [chantId]: turns });
+}
+
+const isBeads = (value: unknown): value is Beads =>
+  isObject(value) &&
+  typeof value.phrase === 'string' &&
+  [value.bead, value.rounds, value.count].every((item) => Number.isInteger(item) && (item as number) >= 0) &&
+  isNumber(value.at) &&
+  typeof value.bell === 'boolean' &&
+  typeof value.vibrate === 'boolean';
+
+/** Niệm Phật đếm chuỗi hạt (chỉ có ở bản web): câu đang niệm, hạt đang dừng, số chuỗi hôm nay. Đọc qua beadsNow. */
+export const savedBeads = persisted('beads', NO_BEADS, isBeads);
+
+export function saveBeads(beads: Beads): void {
+  save(savedBeads, 'beads', beads);
 }
 
 export function setSpeed(value: number): void {

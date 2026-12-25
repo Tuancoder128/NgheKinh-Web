@@ -134,7 +134,8 @@ export function ReadingAppearanceSheet({
   );
 }
 
-function SwitchRow({
+/** Một dòng bật / tắt trong bảng: tên, lời giải thích, công tắc ở cuối dòng. */
+export function SwitchRow({
   title,
   description,
   checked,

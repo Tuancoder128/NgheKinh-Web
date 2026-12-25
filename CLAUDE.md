@@ -78,8 +78,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 
 - Vite + TypeScript + Preact + `@preact/signals`; PWA bằng `vite-plugin-pwa` (generateSW, tự đăng ký `sw.js` khi build).
 - Điều hướng bằng hash (`#/`, `#/tim-kiem`, `#/cua-toi`, `#/cai-dat`, `#/chu-de/<id>`, `#/van-khan/<id>`,
-  `#/tung-kinh/<id>`, `#/chuyen-de/<id>`, `#/tieu-su/<id>`, `#/video/<id>`; video đã xem là `#/video/yt:<mã video>`;
-  bài nghe người thân gửi là `#/nghe/<mã bài>`; thông báo nhắc tụng mở `#/tung-kinh/<id>/tiep`, tụng tiếp ngay chỗ dở).
+  `#/tung-kinh/<id>`, `#/chuyen-de/<id>`, `#/tieu-su/<id>`, `#/video/<id>`, `#/niem-phat`; video đã xem là
+  `#/video/yt:<mã video>`; bài nghe người thân gửi là `#/nghe/<mã bài>`; thông báo nhắc tụng mở
+  `#/tung-kinh/<id>/tiep`, tụng tiếp ngay chỗ dở).
   Đường dẫn bản sao `#/lay-lai/<dữ liệu>` không phải một màn:
   `src/app/restoreLink.ts` lấy dữ liệu ra khỏi địa chỉ trước `startNavigation()` rồi hỏi lấy lại.
   Mỗi màn và mỗi lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) là một mục lịch sử, nên nút quay lại của điện thoại
@@ -183,8 +184,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
 - Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
-  khấn", rồi "Văn cúng" (có Kệ phóng sinh); "Gợi ý cho bác" ở dưới cùng. Trên "Tụng kinh" có ba nút tới nhanh các mục ở
-  xa (`HomeJump`).
+  khấn", rồi "Văn cúng" (có Kệ phóng sinh); "Gợi ý cho bác" ở dưới cùng. Trên "Tụng kinh" có bốn nút tới nhanh
+  (`HomeJump`): ba nút tới các mục ở xa, một nút mở màn niệm Phật.
+- Niệm Phật (chỉ có ở bản web, `src/domain/beads.ts`, `BeadsScreen.tsx`): cả phần giữa màn là một nút, đếm lúc
+  `pointerdown`, còn `click` chỉ để mở tiếng chuông và nhận bàn phím, trình đọc màn hình. Đừng đổi sang đếm bằng
+  `click`: tay run chạm lâu, trượt tay là mất hạt. Đừng đặt thêm nút trong vùng đó, và đừng thêm tiếng mõ (người dùng
+  không muốn).
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi

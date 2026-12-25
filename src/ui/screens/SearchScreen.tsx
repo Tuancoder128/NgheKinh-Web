@@ -1,9 +1,18 @@
 import { flushSync } from 'preact/compat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { openBiography, openChant, openPrayer, openSpotlight, openVideos, playAndOpen } from '../../app/actions';
+import {
+  openBeads,
+  openBiography,
+  openChant,
+  openPrayer,
+  openSpotlight,
+  openVideos,
+  playAndOpen,
+} from '../../app/actions';
 import { catalogIndex } from '../../data/catalog';
 import type { Track } from '../../data/model';
 import { isNotFound, SearchIndex, type SearchLink, type TrackGroup } from '../../domain/search';
+import { BeadsCard } from '../components/BeadsCard';
 import { ChantCard, PrayerCard } from '../components/Cards';
 import { EmptyState, ListItemCard, SectionHeader, TrackRow } from '../components/Rows';
 import { Sheet, SheetHeader } from '../components/Sheet';
@@ -232,6 +241,17 @@ export function SearchScreen() {
             </>
           ) : (
             <>
+              {results.beads && (
+                <>
+                  <SectionHeader title="Đếm chuỗi hạt" />
+                  <BeadsCard
+                    onClick={() => {
+                      hideKeyboard();
+                      openBeads();
+                    }}
+                  />
+                </>
+              )}
               {results.prayersFirst ? [prayers, chants] : [chants, prayers]}
               {results.videos.length > 0 && (
                 <>

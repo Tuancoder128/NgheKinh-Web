@@ -378,23 +378,23 @@
   color: #3a2208;
 }
 
-/* Ba nút tới nhanh các mục bên dưới, chia đều bề ngang; màn hình rộng thì hình nằm cạnh chữ. */
+/* Các nút tới nhanh: hai nút một hàng, màn hình rộng thì cả bốn nút một hàng. Hình nằm cạnh chữ; chữ to không vừa thì
+   hình lên trên chữ. */
 .home-jump {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 12px 16px 0;
 }
 
 .home-jump__button {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 76px;
-  padding: 8px 4px;
+  gap: 4px 10px;
+  min-height: 60px;
+  padding: 8px 6px;
   border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
   border-radius: var(--shape-medium);
   background: var(--surface-low);
@@ -407,10 +407,8 @@
 }
 
 @media (min-width: 600px) {
-  .home-jump__button {
-    flex-direction: row;
-    gap: 10px;
-    min-height: 60px;
+  .home-jump {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
 }
 

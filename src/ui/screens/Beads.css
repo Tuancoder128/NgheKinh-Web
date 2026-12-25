@@ -1,0 +1,287 @@
+/* Màn niệm Phật đếm chuỗi hạt (BeadsScreen.tsx, chỉ có ở bản web). Nền, màu theo nền đọc bác chọn (.reading--…). */
+
+.beads .reading-header {
+  container: beads-head / inline-size;
+}
+
+.beads__change {
+  min-height: 48px;
+}
+
+/* Màn hẹp mà chữ to nhất: tên màn nhỏ lại, bỏ hình ở nút "Đổi câu", cho tên màn đủ chỗ. */
+@container beads-head (max-width: 14.5rem) {
+  .beads .reading-header__title {
+    font-size: 1.05rem;
+  }
+
+  .beads__change .icon {
+    display: none;
+  }
+
+  .beads__change {
+    padding-left: 14px;
+  }
+}
+
+/* Cả khoảng giữa màn hình là một nút: chạm đâu cũng đếm. Không cuộn, không phóng to, giữ ngón tay không bôi chữ. */
+.beads__count {
+  container: beads / size;
+  display: block;
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px;
+  border-radius: var(--shape-xl);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 150ms;
+}
+
+.beads__count:active {
+  background: var(--surface-container);
+}
+
+.beads__count:focus-visible {
+  outline-offset: -5px;
+}
+
+.beads__layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 3.5cqh, 28px);
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  text-align: center;
+}
+
+/* Câu niệm: to theo bề ngang và cỡ chữ của trang, nhưng màn hình thấp thì nhường chỗ cho vòng hạt. */
+.beads__phrase {
+  flex: none;
+  color: var(--primary);
+  font: 700 1.75rem/1.35 var(--serif);
+  font-size: min(clamp(1.5rem, 8cqw, 2.5rem), 2px + 7cqh);
+  text-wrap: balance;
+}
+
+/* Vòng hạt rộng hết khung, khung thấp thì thu nhỏ lại cho vừa. */
+.beads__ring {
+  container: ring / size;
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 620px;
+  aspect-ratio: 1;
+}
+
+.beads__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.beads__head {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+
+.beads__bead {
+  fill: color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.beads__bead--done,
+.beads__bead--current {
+  fill: var(--primary);
+}
+
+.beads__bead--current {
+  stroke: var(--surface-low);
+  stroke-width: 2.5;
+}
+
+.beads__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.beads__number {
+  font: 700 5rem/1.1 var(--serif);
+  font-size: 34cqmin;
+  font-variant-numeric: lining-nums tabular-nums;
+  animation: beads-pop 180ms ease-out;
+}
+
+@keyframes beads-pop {
+  from {
+    transform: scale(1.1);
+  }
+}
+
+.beads__label {
+  color: var(--on-surface-variant);
+}
+
+/* Vòng quá nhỏ (điện thoại thấp, chữ to nhất): chỉ còn chỗ cho số hạt. */
+@container ring (max-height: 150px) {
+  .beads__number {
+    font-size: 42cqmin;
+  }
+
+  .beads__label {
+    display: none;
+  }
+}
+
+.beads__today {
+  flex: none;
+  font-size: min(1rem, 10px + 3cqh);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* Đủ một chuỗi: cả vòng hạt sáng lên mấy nhịp. */
+.beads__count--full .beads__label {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.beads__count--full .beads__svg {
+  animation: beads-glow 900ms ease-in-out 3;
+}
+
+@keyframes beads-glow {
+  50% {
+    filter: brightness(1.35) drop-shadow(0 0 8px var(--primary));
+  }
+}
+
+/* Khung rộng mà thấp (xoay ngang điện thoại, máy tính): vòng hạt bên trái, câu niệm và số chuỗi bên phải. */
+@container beads (min-aspect-ratio: 8 / 5) {
+  .beads__layout {
+    display: grid;
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 24px;
+  }
+
+  .beads__ring {
+    grid-area: 1 / 1 / 3 / 2;
+    place-self: center;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .beads__phrase {
+    grid-area: 1 / 2;
+    align-self: end;
+    font-size: min(clamp(1.5rem, 4.5cqw, 4.5rem), 4px + 13cqh);
+  }
+
+  .beads__today {
+    grid-area: 2 / 2;
+    align-self: start;
+    font-size: min(1.125rem, 10px + 4cqh);
+  }
+}
+
+/* Ba nút dưới cùng, chia đều bề ngang: hình trên, chữ dưới; màn hình rộng thì hình cạnh chữ. */
+.beads__actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px calc(10px + var(--reading-safe));
+}
+
+.beads__action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 68px;
+  padding: 8px 4px;
+  border-radius: 20px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  text-align: center;
+}
+
+.beads__action:disabled {
+  opacity: 0.5;
+}
+
+.beads__action--main {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+@media (min-width: 560px) {
+  .beads__action {
+    flex-direction: row;
+    gap: 10px;
+    min-height: 56px;
+  }
+}
+
+/* Bảng "Đổi câu". */
+.beads-sheet {
+  padding: 4px 20px 24px;
+}
+
+.beads-sheet__phrases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+}
+
+.beads-phrase {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 16px;
+  border-radius: var(--shape-medium);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+
+.beads-phrase .icon {
+  flex: none;
+  color: var(--on-surface-variant);
+}
+
+.beads-phrase--selected {
+  padding: 8px 14px;
+  border: 3px solid var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.beads-phrase--selected .icon {
+  color: inherit;
+}
+
+.beads-sheet__restart {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 16px;
+}
+
+.beads-sheet .switch-row {
+  margin-top: 12px;
+}
