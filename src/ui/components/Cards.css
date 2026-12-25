@@ -48,9 +48,10 @@
   color: var(--on-surface-variant);
 }
 
+/* Nền sáng thì pha đậm hơn màu nhấn một chút cho đủ rõ. */
 .reading-card__progress-label {
   margin-top: 6px;
-  color: var(--primary);
+  color: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
 }
 
 /* Thanh phần đã tụng của bài đang tụng dở. */
@@ -263,11 +264,13 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
+/* Màn hẹp mà để cỡ chữ to nhất thì "Xem chuyên đề" xuống hàng dưới (trước đây bị cắt mất nửa chữ sau). */
 .spotlight-banner__foot {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   margin-top: 16px;
 }
 

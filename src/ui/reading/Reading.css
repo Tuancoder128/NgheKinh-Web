@@ -102,7 +102,7 @@
   --outline-variant: #4b4030;
 }
 
-/* Phần đầu: nút quay lại, tên bài, A−, A+, Aa, Mục lục; dưới là dòng tiến độ. */
+/* Phần đầu: nút quay lại, tên bài, A−, A+, Aa; dưới là phần đã tụng cùng nút "Mục lục", rồi vạch tiến độ. */
 .reading-header {
   flex: none;
   width: 100%;
@@ -156,12 +156,31 @@
 }
 
 .reading-header__progress {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   margin: 0;
-  padding: 0 16px 4px 56px;
+  padding: 0 12px 4px 16px;
   color: var(--primary);
   text-align: left;
+}
+
+.reading-header__status {
+  flex: 1;
+  min-width: 0;
+}
+
+.reading-header__contents {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
 }
 
 .reading-progress {
@@ -422,8 +441,12 @@
   background: none;
 }
 
+/* Chữ cuối câu đi liền "(3 lần)", "Lần 1/3" và dấu chuông, không để dấu chuông lẻ loi ở hàng dưới; chữ rất to, cả cụm
+   dài hơn một hàng thì mới ngắt trong cụm. */
 .rl-tail {
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
 }
 
 /* "Lần 2/3": câu phải tụng nhiều lần đang tụng lần thứ mấy, như lần chuỗi hạt. */
@@ -481,6 +504,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  max-height: 100%;
   padding: 16px 16px calc(16px + var(--reading-safe));
   pointer-events: none;
 }
@@ -491,6 +515,64 @@
 
 .reading-body:has(+ .pacing-slot) .reading-controls {
   padding-bottom: 16px;
+}
+
+/* Thẻ hỏi trước khi cho chữ chạy, ngay trên các nút đó hay thay chỗ chúng: có tụng tiếp chỗ dở lần trước không, mỗi
+   ngày tụng bao lâu, họ tên người tụng, người khấn. */
+.ask-card {
+  align-self: stretch;
+  container: ask / inline-size;
+  min-height: 0;
+  margin-bottom: 10px;
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  border-radius: var(--shape-large);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 4px 8px 3px rgba(0, 0, 0, 0.15);
+}
+
+.ask-card:last-child {
+  margin-bottom: 0;
+}
+
+/* Thẻ hỏi che gần hết bề ngang: nền mờ dần phía sau, kẻo nửa hàng chữ lộ ra quanh thẻ. */
+.reading-controls:has(> .ask-card) {
+  background: linear-gradient(transparent, var(--background) 32px);
+}
+
+.ask-card p {
+  margin: 0;
+}
+
+.ask-card .ask-card__excerpt,
+.ask-card .ask-card__text {
+  margin-top: 2px;
+}
+
+.ask-card__excerpt {
+  font-style: italic;
+}
+
+/* Hai nút to, cùng cỡ; chữ phóng to thì tên nút xuống hàng, hai nút vẫn cao bằng nhau. */
+.ask-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ask-card__actions > button {
+  min-height: 56px;
+  padding: 6px 12px;
+  text-align: center;
+}
+
+.ask-card .outlined-button {
+  border: 1.5px solid color-mix(in srgb, var(--on-secondary-container) 60%, transparent);
+  color: var(--on-secondary-container);
 }
 
 .follow-controls {
@@ -678,6 +760,45 @@
 
 .bell-toggle__state {
   font: 700 1rem/1.5rem var(--sans);
+}
+
+/* Điện thoại xoay ngang: bề cao còn ít, nên hai hàng của phần đầu gom làm một, nhịp tụng nằm cùng hàng với nút "Dừng",
+   dành chỗ cho chữ kinh. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .reading-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+    align-items: center;
+  }
+
+  .reading-header__row:only-child,
+  .reading-progress {
+    grid-column: 1 / -1;
+  }
+
+  .reading-header__progress {
+    padding: 0 12px 0 0;
+  }
+
+  .reading-progress {
+    margin: 0 16px 4px;
+  }
+
+  .pacing-bar {
+    flex-direction: row;
+    align-items: stretch;
+    padding-top: 6px;
+  }
+
+  .pacing-bar__speeds {
+    flex: 1.3;
+    min-width: 0;
+  }
+
+  .pacing-bar__actions {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 /* Bảng "Cách hiện chữ". */

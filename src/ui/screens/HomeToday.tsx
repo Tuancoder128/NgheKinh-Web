@@ -107,20 +107,22 @@ function portionEnd(plan: ChantPlan): string | null {
  * Thẻ "Hôm nay" ở đầu Trang chủ (TodayPanel bên Android), gom việc của hôm nay vào một chỗ, từ trên xuống:
  * - ngày âm lịch; ngày rằm, mùng 1, ngày vía thì có bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy
  *   ngày nữa tới rằm hay mùng 1;
- * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở. Đã chọn số phút tụng mỗi ngày thì ghi phần tụng
+ * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở, chữ chạy luôn theo cách bác tụng lần trước (bên
+ *   Android còn phải bấm thêm "Tự chạy"). Đã chọn số phút tụng mỗi ngày thì ghi phần tụng
  *   hôm nay (tới hết phần nào, khoảng bao lâu), tụng xong thì ghi "Hôm nay bác đã tụng xong" và mai tụng tiếp phần nào
  *   (chỉ có ở bản web). Các bài dở khác nằm ở tab Của tôi;
  * - bài đang nghe dở gần nhất (chỉ có ở bản web), khi bác không đang nghe: chạm một lần là nghe tiếp ngay chỗ dở;
  * - công phu: số ngày tụng liên tiếp, hôm nay đã tụng chưa; chạm vào thì xem lịch công phu tháng này.
  *
- * Bài đang tụng dở cũng là bài nên tụng hôm nay thì chỉ còn nút "Tụng ngay": màn tụng tự hỏi tụng tiếp hay tụng từ đầu.
+ * Bài đang tụng dở cũng là bài nên tụng hôm nay thì chỉ có hàng "Tụng tiếp", không có thêm nút "Tụng ngay" của cùng bài
+ * đó (bên Android thì ngược lại: chỉ còn nút "Tụng ngay", bấm vào còn phải chọn tụng tiếp hay tụng từ đầu, và ngày đó
+ * không thấy bác đang tụng dở tới đâu).
  */
 export function TodayPanel({ index }: { index: CatalogIndex }) {
   const date = today(new Date(useNow(60_000, true)));
   const special = specialDayOf(date);
   const chant = special ? index.standaloneChants.find((item) => item.id === suggestedChantId(special)) : undefined;
-  const latest = latestResume(index);
-  const resume = latest && latest.chant.id !== chant?.id ? latest : null;
+  const resume = latestResume(index);
   const todayIso = isoDate(date);
   const portion = resume ? todayPortion(resume, todayIso) : null;
   const portionDone = portion?.doneOn === todayIso;
@@ -139,10 +141,16 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
           <p class="t-body-large today-panel__suggestion">
             Nên tụng {chant.title}, {special.reason}.
           </p>
-          <button type="button" class="filled-button pressable today-panel__chant" onClick={() => openChant(chant.id)}>
-            <Icon name="playArrow" size={18} />
-            <span class="t-title-medium">Tụng ngay</span>
-          </button>
+          {resume?.chant.id !== chant.id && (
+            <button
+              type="button"
+              class="filled-button pressable today-panel__chant"
+              onClick={() => openChant(chant.id, false, true)}
+            >
+              <Icon name="playArrow" size={18} />
+              <span class="t-title-medium">Tụng ngay</span>
+            </button>
+          )}
         </>
       )}
       {resume && (
@@ -172,7 +180,8 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
               />
             )
           }
-          onClick={() => openChant(resume.chant.id, true)}
+          // Hôm nay đã tụng xong phần mình rồi thì chỉ mở tới chỗ tụng tiếp, chữ không tự chạy.
+          onClick={() => openChant(resume.chant.id, true, !portionDone)}
         />
       )}
       {listening && (

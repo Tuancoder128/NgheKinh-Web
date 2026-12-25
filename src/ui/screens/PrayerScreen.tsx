@@ -1,11 +1,14 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useId, useMemo, useRef, useState } from 'preact/hooks';
+import { focusCurrentTitle } from '../../app/focusTitle';
 import { back } from '../../app/nav';
 import { sharePrayer } from '../../app/share';
 import { catalogIndex } from '../../data/catalog';
 import type { Prayer } from '../../data/model';
 import {
+  chantMode,
   chantPace,
   prayerProfile,
+  setChantMode,
   setChantPace,
   updatePrayerProfile,
   type PrayerProfile,
@@ -19,6 +22,7 @@ import { unlockBell } from '../../reading/bell';
 import { PracticeTimer } from '../../reading/practice';
 import { ReadAlongSession, readAlongState, type LineRange } from '../../reading/readAlong';
 import { InAppNotice } from '../components/InAppNotice';
+import { NotFoundScreen } from '../components/NotFoundScreen';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import {
@@ -107,8 +111,8 @@ class PrayerContent {
  *
  * Người khấn không phải điền gì: trang điền sẵn ngày âm lịch hôm nay; họ tên, nơi ở đã ghi thì điền vào, chưa ghi thì
  * là ô vàng nhắc tự nói ("tự xưng họ tên mình"); có năm sinh thì đọc ngay sau tên. Chạm vào ô đó (hay bấm "Bắt đầu
- * nói" ở thẻ đầu bài) để nói cho trang nhớ: bảng nói hỏi lần lượt họ tên, năm sinh, nơi ở. Điều cầu nguyện chọn bằng
- * nút ngay dưới câu "nguyện được …", mặc định là bình an.
+ * nói" ở thẻ hỏi lúc mới mở bài) để nói cho trang nhớ: bảng nói hỏi lần lượt họ tên, năm sinh, nơi ở. Điều cầu nguyện
+ * chọn bằng nút ngay dưới câu "nguyện được …", mặc định là bình an.
  */
 export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey: number; active: boolean }) {
   const prayer = catalogIndex.value?.prayerById.get(id) ?? null;
@@ -128,6 +132,8 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
   );
   // Các dòng đang thấy trên màn hình, để bấm tự chạy là chạy từ chỗ người đọc đang xem.
   const visibleLines = useRef<LineRange | null>(null);
+  // Đang ở đầu bài: chưa cuộn qua dòng đầu.
+  const [atTop, setAtTop] = useState(true);
   const pace = chantPace.value;
   useReadingLifecycle({ screenKey, active, session, practice, pace: () => chantPace.peek() });
 
@@ -140,6 +146,8 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
   };
 
   const askName = content != null && content.blanks.has('NAME') && profile.name === '' && !profile.askDismissed;
+  const { pacing, stepping, cursor } = session.state.value;
+  const notStarted = !pacing && !stepping && cursor === 0;
   const wishLine = content?.wishLine ?? null;
   // Các nút chọn điều cầu nguyện ngay dưới câu "nguyện được …". Giữ nguyên hàm, để chữ chạy thì các khối dòng khác
   // không phải vẽ lại.
@@ -148,6 +156,7 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
     [wishLine],
   );
 
+  if (!prayer && catalogIndex.value) return <NotFoundScreen />;
   return (
     <>
       <ReadingScreen
@@ -161,8 +170,12 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
         onBack={back}
         onTogglePace={() => {
           unlockBell();
-          if (session.state.peek().pacing) session.stop();
-          else session.startPacing(visibleLines.current, () => chantPace.peek());
+          if (session.state.peek().pacing) {
+            session.stop();
+          } else {
+            setChantMode('PACE');
+            session.startPacing(visibleLines.current, () => chantPace.peek());
+          }
         }}
         onPaceChange={(changed) => {
           unlockBell();
@@ -170,6 +183,7 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
         }}
         onStep={() => {
           unlockBell();
+          setChantMode('STEP');
           session.step(visibleLines.current, chantPace.peek());
           practice.onActivity();
         }}
@@ -182,21 +196,29 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
         onVisibleLinesChange={(range) => {
           practice.onActivity();
           visibleLines.current = range;
+          setAtTop(range.first === 0);
         }}
         header={
           content && (
             <>
               <PrayerHeader prayer={content.prayer} showPromptHint={content.hasPrompts && !askName} />
               <InAppNotice why="những gì bác lưu chỉ nằm ở đây, và không thêm được Nghe Kinh ra màn hình chính." />
-              {askName && (
-                <AskNameCard
-                  onSpeak={() => openFields(PERSON_FIELDS[0], true)}
-                  onLater={() => updatePrayerProfile((old) => ({ ...old, askDismissed: true }))}
-                />
-              )}
             </>
           )
         }
+        // Hỏi họ tên lúc mới mở bài, chưa khấn; cuộn xuống là nhường chỗ cho các nút "Tự chạy", "Câu tiếp".
+        question={
+          askName && atTop && notStarted ? (
+            <AskNameCard
+              onSpeak={() => openFields(PERSON_FIELDS[0], true)}
+              onLater={() => {
+                updatePrayerProfile((old) => ({ ...old, askDismissed: true }));
+                focusCurrentTitle();
+              }}
+            />
+          ) : null
+        }
+        questionOnly
         belowLine={belowLine}
         onMarkClick={(key) => {
           if (isEditableBlank(key) && isProfileBlank(key)) openFields(key, false);
@@ -213,9 +235,14 @@ export function PrayerScreen({ id, screenKey, active }: { id: string; screenKey:
   );
 }
 
-/** Tên bài, nơi khấn, ý nghĩa bài, và cách dùng ngắn gọn; [showPromptHint] thì nhắc chạm vào ô vàng để trang nhớ. */
+/**
+ * Tên bài, nơi khấn, ý nghĩa bài, và chỗ thỉnh chuông; cách dùng hai nút "Tự chạy", "Câu tiếp" chỉ ghi tới khi bác đã
+ * dùng. [showPromptHint] thì nhắc chạm vào ô vàng để trang nhớ.
+ */
 function PrayerHeader({ prayer, showPromptHint }: { prayer: Prayer; showPromptHint: boolean }) {
   const place = prayer.place ?? prayer.occasion;
+  // Giữ nguyên trong lần mở này: vừa bấm "Tự chạy" mà lời dặn biến mất thì chữ nhảy lên.
+  const [showHowTo] = useState(() => chantMode.peek() == null);
   return (
     <div class="prayer-header">
       <h2 class="prayer-header__heading">{prayer.heading ?? prayer.title}</h2>
@@ -223,11 +250,15 @@ function PrayerHeader({ prayer, showPromptHint }: { prayer: Prayer; showPromptHi
       {prayer.meaning && <p class="t-body-large">{prayer.meaning}</p>}
       <button type="button" class="tonal-button prayer-header__share pressable" onClick={() => sharePrayer(prayer)}>
         <Icon name="share" size={18} />
-        <span class="t-label-large">Gửi cho người thân</span>
+        <span class="t-label-large">Gửi người thân</span>
       </button>
-      <p class="t-body-large prayer-header__hint">
-        Bấm “Tự chạy” để chữ tự chạy theo nhịp, hoặc “Câu tiếp” để tự sang từng câu. Thỉnh chuông sau mỗi câu “Nam
-        mô…” và ba tiếng cuối bài.
+      {showHowTo && (
+        <p class="t-body-large prayer-header__hint">
+          Bấm “Tự chạy” để chữ tự chạy theo nhịp, hoặc “Câu tiếp” để tự sang từng câu.
+        </p>
+      )}
+      <p class="t-body-medium prayer-header__hint">
+        Chuông tự thỉnh sau mỗi câu “Nam mô…” và ba tiếng cuối bài.
       </p>
       {showPromptHint && (
         <p class="t-body-large prayer-header__hint prayer-header__prompt-hint">
@@ -240,9 +271,10 @@ function PrayerHeader({ prayer, showPromptHint }: { prayer: Prayer; showPromptHi
 }
 
 /**
- * Thẻ hỏi thông tin người khấn ở đầu bài, khi bài có chỗ xưng tên mà trang chưa có tên. "Bắt đầu nói" mở bảng hỏi lần
- * lượt họ tên, năm sinh, nơi ở; "Để sau" thì thẻ không hiện nữa (ở mọi bài), ô vàng trong bài vẫn chạm vào để nói
- * được.
+ * Thẻ hỏi thông tin người khấn lúc mới mở bài, khi bài có chỗ xưng tên mà trang chưa có tên; nằm ở đáy màn hình, chỗ các
+ * nút cho chữ chạy (trước ở đầu bài, máy nhỏ thì hai nút của thẻ bị "Tự chạy", "Câu tiếp" che). "Bắt đầu nói" mở bảng
+ * hỏi lần lượt họ tên, năm sinh, nơi ở; "Để sau" thì thẻ không hiện nữa (ở mọi bài), ô vàng trong bài vẫn chạm vào để
+ * nói được.
  *
  * @param where loại bài đang đọc, như "bài khấn", "bài tụng"
  */
@@ -255,23 +287,20 @@ export function AskNameCard({
   onLater: () => void;
   where?: string;
 }) {
+  const id = useId();
   return (
-    <section class="ask-name">
-      <p class="ask-name__title">
-        {speechSupported
-          ? 'Bác ơi, bác nói họ tên, năm sinh, nơi ở một lần nhé'
-          : 'Bác ơi, bác ghi họ tên, năm sinh, nơi ở một lần nhé'}
+    <section class="ask-card" aria-labelledby={`${id}-title`}>
+      <p id={`${id}-title`} class="t-title-medium">
+        Bác {speechSupported ? 'nói' : 'ghi'} họ tên, năm sinh, nơi ở một lần nhé
       </p>
-      <p class="t-body-large">
-        Máy hỏi lần lượt từng điều. Từ nay, những điều này có sẵn trong {where}, bác chỉ việc đọc theo.
-      </p>
-      <div class="ask-name__actions">
+      <p class="t-body-large ask-card__text">Từ nay những điều này có sẵn trong {where}, bác chỉ việc đọc theo.</p>
+      <div class="ask-card__actions">
+        <button type="button" class="outlined-button pressable" onClick={onLater}>
+          <span class="t-title-medium">Để sau</span>
+        </button>
         <button type="button" class="filled-button pressable" onClick={onSpeak}>
           <Icon name={speechSupported ? 'mic' : 'keyboard'} />
           <span class="t-title-medium">{speechSupported ? 'Bắt đầu nói' : 'Bắt đầu ghi'}</span>
-        </button>
-        <button type="button" class="outlined-button pressable" onClick={onLater}>
-          <span class="t-title-medium">Để sau</span>
         </button>
       </div>
     </section>

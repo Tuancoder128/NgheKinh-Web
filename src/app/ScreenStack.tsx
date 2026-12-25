@@ -11,6 +11,7 @@ import { SettingsScreen } from '../ui/screens/SettingsScreen';
 import { SpotlightScreen } from '../ui/screens/SpotlightScreen';
 import { VideoScreen } from '../ui/screens/VideoScreen';
 import { VideoHost } from '../ui/components/YouTubeEmbed';
+import { focusTitle } from './focusTitle';
 import { overlays, screens, scrollOffsets, tabReselect, type Route, type ScreenEntry } from './nav';
 
 /** Màn của bốn tab ở thanh điều hướng: đổi tab thì tiêu điểm ở lại nút tab, không nhảy vào màn. */
@@ -47,18 +48,6 @@ export function ScreenStack() {
       ))}
     </main>
   );
-}
-
-/**
- * Đưa tiêu điểm tới tên màn (thẻ h1), để trình đọc màn hình đọc ngay màn vừa mở và phím Tab đi tiếp từ đầu màn. Không
- * cuộn trang; tên màn không phải nút nên không có viền tiêu điểm.
- */
-function focusTitle(frame: HTMLElement | null): void {
-  if (!frame || frame.hidden || frame.closest('[inert]')) return;
-  const title = frame.querySelector<HTMLElement>('h1');
-  if (!title) return;
-  if (!title.hasAttribute('tabindex')) title.tabIndex = -1;
-  title.focus({ preventScroll: true });
 }
 
 function ScreenFrame({ entry, active }: { entry: ScreenEntry; active: boolean }) {

@@ -28,7 +28,7 @@
   color: var(--on-surface-variant);
 }
 
-/* Nút "Lưu vào Của tôi" và "Gửi cho người thân" (nút gửi chỉ có ở bản web); màn hẹp thì xuống hàng. */
+/* Nút "Lưu vào Của tôi" và "Gửi người thân" (nút gửi chỉ có ở bản web); chữ to không vừa một hàng thì xuống hàng. */
 .chant-header__actions {
   display: flex;
   flex-wrap: wrap;
@@ -39,7 +39,7 @@
 
 .chant-header__action {
   min-height: 48px;
-  padding: 0 24px 0 16px;
+  padding: 0 16px 0 12px;
 }
 
 .chant-header__hint {
@@ -108,45 +108,40 @@
   border-top: 1px solid var(--outline-variant);
 }
 
-/* Hỏi tụng tiếp chỗ dở lần trước, ngay trên các nút cho chữ chạy. */
-.resume-card {
-  align-self: stretch;
-  margin-bottom: 10px;
-  padding: 12px 16px;
-  border-radius: var(--shape-large);
-  background: var(--secondary-container);
-  color: var(--on-secondary-container);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.3),
-    0 4px 8px 3px rgba(0, 0, 0, 0.15);
-}
-
-.resume-card p {
-  margin: 0;
-}
-
-.resume-card__excerpt {
-  margin-top: 2px !important;
-  font-style: italic;
-}
-
-/* Hai nút to, cùng cỡ; chữ phóng to thì tên nút xuống hàng, hai nút vẫn cao bằng nhau. */
-.resume-card__actions {
+/* Các nút ở thẻ hỏi mỗi ngày tụng bao lâu (DailyPortionCard, chỉ có ở bản web): bốn mức chia đều bề ngang (thẻ hẹp hay
+   chữ to thì hai hàng), dưới là nút tụng cả bài; thẻ rộng, như khi xoay ngang, thì tất cả một hàng. */
+.daily-ask {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 6px;
+  margin-top: 12px;
 }
 
-.resume-card__actions > button {
-  min-height: 52px;
-  padding: 6px 12px;
-  text-align: center;
+.daily-ask > button {
+  min-height: 56px;
+  padding: 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
-.resume-card__over {
-  border: 1.5px solid color-mix(in srgb, var(--on-secondary-container) 60%, transparent);
-  color: var(--on-secondary-container);
+.daily-ask__whole {
+  grid-column: 1 / -1;
+}
+
+@container ask (max-width: 18em) {
+  .daily-ask {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ask (min-width: 38em) {
+  .daily-ask {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.5fr);
+  }
+
+  .daily-ask__whole {
+    grid-column: auto;
+  }
 }
 
 /* Dòng đánh dấu hết buổi tụng hôm nay. */
@@ -190,36 +185,6 @@
 
 .contents-chip {
   min-height: 52px;
-}
-
-/* Thẻ hỏi mỗi ngày tụng bao lâu ở đầu bài dài (DailyPortionCard, chỉ có ở bản web): bốn nút chia đều bề ngang (màn
-   hẹp thì hai hàng), dưới là nút tụng cả bài. Khung, màu chữ như thẻ hỏi tên (.ask-name, Prayer.css). */
-.daily-ask__choices {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  max-width: 720px;
-  margin-top: 12px;
-}
-
-.daily-ask__choice,
-.daily-ask__whole {
-  min-height: 56px;
-  padding: 0 8px;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
-.daily-ask__whole {
-  width: 100%;
-  max-width: 720px;
-  margin-top: 8px;
-}
-
-@media (max-width: 380px) {
-  .daily-ask__choices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .contents-daily__session {
@@ -271,7 +236,7 @@
 }
 
 .contents-row--current .contents-row__detail {
-  color: var(--primary);
+  color: var(--on-primary-container);
 }
 
 .contents-row__button {
@@ -322,6 +287,10 @@
 .dedication__field {
   align-self: stretch;
   margin-top: 12px;
+}
+
+.dedication .field-input__label {
+  color: var(--on-secondary-container);
 }
 
 .dedication .field-input__box {

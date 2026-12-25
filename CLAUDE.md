@@ -56,7 +56,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Lớp phủ mới (bảng, hộp hỏi, màn phủ cả trang) phải mở bằng `useOverlay` / `openOverlay`: có lớp phủ thì `.screens`,
   `.bottom-chrome` thành `inert`, lớp bị che cũng `inert` (`useIsTopOverlay`), và đóng lớp phủ thì tiêu điểm về lại nút
   đã mở nó (`openers` trong `src/app/nav.ts`). Đừng tự trả tiêu điểm trong lớp phủ nữa.
-- Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn.
+- Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn. Nút bấm
+  xong thì biến mất (thẻ hỏi, nút nổi) thì gọi `focusCurrentTitle()` (`src/app/focusTitle.ts`).
 - Màn đọc (bài tụng, văn khấn) hiện kín màn hình trên điện thoại (`useFullscreenWhileReading`). Nút rời màn đọc phải có
   `data-no-fullscreen`, kẻo chạm vào là vào kín màn hình rồi thoát ngay.
 - Nút chỉ có icon phải có `aria-label`; nút bật / tắt giữ tên cố định và dùng `aria-pressed`. Dòng trong danh sách có
@@ -88,6 +89,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   đó, đúng chỗ (`reopenRecentChant` trong `src/app/actions.ts`, gọi trong `main.tsx`).
 - Thẻ báo ở đáy trang (`Snackbar`) nổi trên hàng nút "Tự chạy" / "Câu tiếp" của màn đọc nhờ biến `--reading-controls`
   (đo trong `ReadingScreen.tsx`): màn đọc mới dùng `ReadingScreen` thì có sẵn, đừng tự đẩy thẻ báo lên.
+- Bấm nút "Tụng…" (Trang chủ, Của tôi, thẻ hỏi, Mục lục) là chữ chạy luôn theo cách bác tụng lần trước (`chantMode`,
+  `runAsLastTime` trong `ChantScreen.tsx`), không bắt bấm thêm "Tự chạy". Tải lại trang, mở từ thông báo thì chỉ tới chỗ
+  dở: không có cú chạm nào để mở tiếng chuông. Nhảy sang chỗ khác trong bài thì gọi `rememberPlace()` trước, để có nút
+  "Quay lại chỗ cũ".
+- Câu phải hỏi trước khi tụng (tụng tiếp chỗ dở, mỗi ngày tụng bao lâu, họ tên) đưa vào `question` của `ReadingScreen`,
+  lớp `.ask-card`: nằm ở đáy màn hình, mỗi lúc một câu. Đừng chèn thẻ vào đầu bài: lời kinh bị đẩy xuống dưới.
 - Thanh điều hướng sát đáy trên iPhone mở từ biểu tượng trên màn hình chính: gốc trang cao `100vh` trong
   `@media (display-mode: standalone)` (`theme.css`), thanh trạng thái `black` (`index.html`), và
   `src/app/viewportGap.ts` đo khoảng các lớp fixed dừng sớm (`--vp-gap`). Lớp phủ kín màn hình mới
@@ -175,7 +182,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
 - Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
-  khấn", rồi "Văn cúng" (có Kệ phóng sinh).
+  khấn", rồi "Văn cúng" (có Kệ phóng sinh); "Gợi ý cho bác" ở dưới cùng. Trên "Tụng kinh" có ba nút tới nhanh các mục ở
+  xa (`HomeJump`).
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi

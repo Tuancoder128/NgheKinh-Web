@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { focusCurrentTitle } from '../../app/focusTitle';
 import { addViaChrome, installWay, promptInstall } from '../../app/install';
 import { installFabShown, openInstallHelp } from '../../app/installNudge';
 import { openInChromeToAdd } from '../../app/openInBrowser';
@@ -44,11 +45,7 @@ function InstallFabBar() {
     hideInstallFab();
     showInstallFabHidden();
     // Nút vừa biến mất: tiêu điểm về tên màn đang xem, phím Tab đi tiếp từ đầu màn.
-    const title = document.querySelector<HTMLElement>('.screen:not([hidden]) h1');
-    if (title) {
-      if (!title.hasAttribute('tabindex')) title.tabIndex = -1;
-      title.focus({ preventScroll: true });
-    }
+    focusCurrentTitle();
   };
   return (
     <div class={enter ? 'install-fab install-fab--enter' : 'install-fab'}>

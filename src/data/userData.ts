@@ -28,7 +28,7 @@ export const MIN_RESUME_MS = 15_000;
 const END_MARGIN_MS = 20_000;
 const MAX_PRACTICE_DAYS = 400;
 /** Mới ở vài dòng đầu bài thì chưa cần nhớ chỗ tụng dở. */
-const MIN_RESUME_LINE = 3;
+export const MIN_RESUME_LINE = 3;
 const MAX_CHANT_PROGRESS = 50;
 /** Ô "Hồi hướng cho" giữ nhiều nhất chừng này ký tự. */
 export const MAX_DEDICATION_LENGTH = 200;
@@ -170,6 +170,19 @@ const isPace = (value: unknown): value is ChantPace =>
   isObject(value) && isPaceSpeed(value.speed) && typeof value.bell === 'boolean';
 /** Nhịp chữ tự chạy và tiếng chuông khi tụng, đọc văn khấn. */
 export const chantPace = persisted('chantPace', DEFAULT_PACE, isPace);
+
+/** Hai cách cho chữ chạy: chữ tự chạy theo nhịp ("Tự chạy"), hay tự sang từng câu ("Câu tiếp"). */
+export type ChantMode = 'PACE' | 'STEP';
+
+/**
+ * Cách bác cho chữ chạy lần trước (chỉ có ở bản web), để bấm "Tụng tiếp" là chữ chạy luôn theo cách đó, không phải bấm
+ * thêm "Tự chạy" hay "Câu tiếp". Null khi bác chưa dùng nút nào (tự cuộn mà tụng): "Tụng tiếp" chỉ mở tới chỗ dở.
+ */
+export const chantMode = persisted(
+  'chantMode',
+  null as ChantMode | null,
+  (value): value is ChantMode | null => value === null || value === 'PACE' || value === 'STEP',
+);
 
 /** Số phút tụng mỗi ngày (buổi tụng hôm nay dừng ở cuối phẩm gần đủ số phút này); 0 là không giới hạn. */
 export const dailyChantMinutes = persisted('dailyChantMinutes', 0, isNumber);
@@ -478,6 +491,10 @@ export function setChantPace(pace: ChantPace): void {
   save(chantPace, 'chantPace', pace);
 }
 
+export function setChantMode(mode: ChantMode | null): void {
+  if (chantMode.peek() !== mode) save(chantMode, 'chantMode', mode);
+}
+
 export function setDailyChantMinutes(minutes: number): void {
   save(dailyChantMinutes, 'dailyChantMinutes', Math.max(0, Math.round(minutes)));
 }
@@ -489,12 +506,18 @@ export function toggleFavoriteChant(chantId: string): void {
   if (adding) itemSavedListener?.();
 }
 
-/** Nhớ chỗ tụng dở của bài [chantId]; mới ở vài dòng đầu hay đã tới dòng cuối thì bỏ nhớ. */
+/**
+ * Nhớ chỗ tụng dở của bài [chantId]. Mới ở vài dòng đầu thì thôi, giữ nguyên chỗ đã nhớ: bác cuộn lên đầu bài để lưu,
+ * để gửi, hay vừa bấm "Tụng từ đầu" rồi đổi ý, thì chỗ dở (có khi đã mấy tiếng tụng) vẫn còn. Tới dòng cuối thì bỏ nhớ.
+ */
 export function saveChantProgress(chantId: string, line: number, lineCount: number): void {
+  if (line < MIN_RESUME_LINE) return;
+  if (line >= lineCount - 1) {
+    removeChantProgress(chantId);
+    return;
+  }
   const rest = chantProgressList.peek().filter(([id]) => id !== chantId);
-  const keep = line >= MIN_RESUME_LINE && line < lineCount - 1;
-  if (!keep && rest.length === chantProgressList.peek().length) return;
-  const next = keep ? [[chantId, line, lineCount] as [string, number, number], ...rest] : rest;
+  const next = [[chantId, line, lineCount] as [string, number, number], ...rest];
   save(chantProgressList, 'chantProgress', next.slice(0, MAX_CHANT_PROGRESS));
 }
 
@@ -504,7 +527,7 @@ export interface RemovedChantProgress extends ReadingProgress {
   readonly index: number;
 }
 
-/** Xoá chỗ tụng dở của bài [chantId] (thùng rác ở mục "Đang tụng dở"); null khi bài không có chỗ dở. */
+/** Xoá chỗ tụng dở của bài [chantId] (đã tụng hết bài, hay thùng rác ở mục "Đang tụng dở"); null khi không có chỗ dở. */
 export function removeChantProgress(chantId: string): RemovedChantProgress | null {
   const list = chantProgressList.peek();
   const index = list.findIndex(([id]) => id === chantId);

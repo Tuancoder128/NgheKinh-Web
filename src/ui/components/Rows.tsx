@@ -125,17 +125,21 @@ export function CategoryCard({ category, trackCount, onClick }: CategoryCardProp
 }
 
 interface SectionHeaderProps {
+  /** Mã của tên mục, để nút tới nhanh ở Trang chủ cuộn tới. */
+  id?: string;
   title: string;
   subtitle?: string | null;
   action?: string;
   onAction?: () => void;
 }
 
-export function SectionHeader({ title, subtitle, action, onAction }: SectionHeaderProps) {
+export function SectionHeader({ id, title, subtitle, action, onAction }: SectionHeaderProps) {
   return (
     <div class="section-header">
       <div class="section-header__text">
-        <h2 class="t-title-large">{title}</h2>
+        <h2 id={id} class="t-title-large">
+          {title}
+        </h2>
         {subtitle && <p class="t-body-medium section-header__subtitle">{subtitle}</p>}
       </div>
       {action && onAction && (

@@ -6,6 +6,7 @@ import type { Category, Track } from '../../data/model';
 import { formatLength } from '../../domain/text';
 import { endColor, gradient } from '../colors';
 import { InAppNotice } from '../components/InAppNotice';
+import { NotFoundScreen } from '../components/NotFoundScreen';
 import { EmptyState, TrackRow } from '../components/Rows';
 import { Icon, TopicIcon } from '../Icon';
 import './Category.css';
@@ -59,21 +60,7 @@ export function CategoryScreen({ id, sharedTrack = null }: { id: string; sharedT
 /** Bài người thân gửi qua đường dẫn (#/nghe/<mã bài>, chỉ có ở bản web): mở chủ đề của bài, thẻ bài ở trên cùng. */
 export function SharedTrackScreen({ id }: { id: string }) {
   const track = catalogIndex.value?.trackById.get(id);
-  if (track) return <CategoryScreen id={track.categoryId} sharedTrack={track} />;
-  return (
-    <>
-      <header class="top-bar">
-        <button type="button" class="icon-button pressable" onClick={back} aria-label="Quay lại">
-          <Icon name="arrowBack" />
-        </button>
-        <h1 class="t-title-large top-bar__title clamp-1">Nghe Kinh</h1>
-      </header>
-      <EmptyState
-        title="Không tìm thấy bài này"
-        message="Có thể bài đã được đổi tên hay chuyển chỗ. Bác bấm nút quay lại để chọn bài khác nhé."
-      />
-    </>
-  );
+  return track ? <CategoryScreen id={track.categoryId} sharedTrack={track} /> : <NotFoundScreen />;
 }
 
 /** Thẻ bài được gửi: tên bài, người tụng, độ dài, nút to "Nghe bài này" (trình duyệt chỉ cho phát tiếng khi bấm). */

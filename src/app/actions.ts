@@ -12,6 +12,7 @@ import {
 } from '../data/userData';
 import * as player from '../player/engine';
 import { playTracks } from '../player/playTracks';
+import { unlockBell } from '../reading/bell';
 import { FEATURES } from './features';
 import { navigate, openOverlay, screens } from './nav';
 
@@ -38,10 +39,32 @@ export function continueListening(track: Track, index: CatalogIndex): void {
   else playAndOpen([track], 0);
 }
 
-/** Mở bài tụng [id]; [resume] thì tụng tiếp ngay chỗ dở lần trước, không hỏi lại (thẻ "Tụng tiếp" ở Trang chủ). */
-export function openChant(id: string, resume = false): void {
-  if (FEATURES.chant) navigate({ name: 'chant', id, resume });
-  else showComingSoon();
+/** Bài vừa mở bằng nút "Tụng tiếp", "Tụng ngay", chờ màn tụng lấy ra ([takeChantStart]) để cho chữ chạy luôn. */
+let chantToStart: string | null = null;
+
+/**
+ * Mở bài tụng [id]; [resume] thì tụng tiếp ngay chỗ dở lần trước, không hỏi lại (hàng "Tụng tiếp" ở Trang chủ, "Đang
+ * tụng dở" ở Của tôi).
+ *
+ * [start]: chữ chạy luôn, theo cách bác tụng lần trước (chantMode), không phải bấm thêm "Tự chạy". Chỉ khi bác vừa bấm
+ * nút: không ghi vào địa chỉ trang, nên tải lại trang, bấm thông báo nhắc tụng thì chỉ mở tới chỗ dở.
+ */
+export function openChant(id: string, resume = false, start = resume): void {
+  if (!FEATURES.chant) {
+    showComingSoon();
+    return;
+  }
+  // Mở tiếng chuông ngay trong lúc bác bấm (trình duyệt đòi vậy), vì lời bài còn phải tải rồi chữ mới chạy.
+  if (start) unlockBell();
+  chantToStart = start ? id : null;
+  navigate({ name: 'chant', id, resume });
+}
+
+/** Màn tụng bài [id] vừa mở: có cho chữ chạy luôn không. Hỏi một lần là xong. */
+export function takeChantStart(id: string): boolean {
+  const start = chantToStart === id;
+  chantToStart = null;
+  return start;
 }
 
 /** Mở lại trang trong chừng này thời gian sau khi trang bị ẩn giữa lúc đang tụng thì vào thẳng bài đang tụng. */

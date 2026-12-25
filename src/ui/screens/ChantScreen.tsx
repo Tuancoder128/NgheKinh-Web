@@ -1,4 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { takeChantStart } from '../../app/actions';
+import { focusCurrentTitle } from '../../app/focusTitle';
 import { chantRemembered } from '../../app/installNudge';
 import { back, openOverlay } from '../../app/nav';
 import { shareChant } from '../../app/share';
@@ -6,6 +8,7 @@ import { catalogIndex } from '../../data/catalog';
 import { showText } from '../../data/messages';
 import type { Chant, Source } from '../../data/model';
 import {
+  chantMode,
   chantPace,
   chantProgress,
   clearLastChant,
@@ -16,10 +19,13 @@ import {
   markChantOpen,
   markChantPortionDone,
   markDailyAsked,
+  MIN_RESUME_LINE,
   prayerProfile,
   progressFraction,
+  removeChantProgress,
   saveChantPlan,
   saveChantProgress,
+  setChantMode,
   setChantPace,
   setDailyChantMinutes,
   toggleFavoriteChant,
@@ -43,6 +49,7 @@ import { chantLinesOf } from '../../reading/chantLines';
 import { liveReadingTextSize, PracticeTimer } from '../../reading/practice';
 import { ReadAlongSession, readAlongState, type FollowState, type LineRange } from '../../reading/readAlong';
 import { InAppNotice } from '../components/InAppNotice';
+import { NotFoundScreen } from '../components/NotFoundScreen';
 import { useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import {
@@ -123,7 +130,7 @@ class ChantContent {
   readonly reading: ReadAlongText;
   /** Sách không ghi dấu chuông nào: trang tự thỉnh chuông theo cách tụng thường dùng, báo cho người tụng biết. */
   readonly inferredBells: boolean;
-  /** Bài có chỗ xưng tên người tụng, để hỏi tên ở đầu bài khi chưa có. */
+  /** Bài có chỗ xưng tên người tụng, để hỏi tên lúc mới mở bài khi chưa có. */
   readonly hasNameBlank: boolean;
   /** Tên phần (quyển, phẩm…) chứa từng dòng, viết hoa chữ đầu mỗi tiếng cho dễ đọc. */
   readonly partTitles: readonly (string | null)[];
@@ -199,7 +206,11 @@ class ChantContent {
       saved.lineCount === lines.length ? saved.line : Math.round(progressFraction(saved) * (lines.length - 1));
     const line = Math.min(Math.max(savedLine, 0), lines.length - 1);
     const words = lines[line].text.split(' ');
-    const excerpt = words.slice(0, EXCERPT_WORDS).join(' ') + (words.length > EXCERPT_WORDS ? '…' : '');
+    // Thẻ hỏi đã đặt câu trong ngoặc kép, nên bỏ ngoặc kép có sẵn ở đầu, cuối câu kinh.
+    const excerpt = (words.slice(0, EXCERPT_WORDS).join(' ') + (words.length > EXCERPT_WORDS ? '…' : '')).replace(
+      /^["“”]+|["“”]+$/g,
+      '',
+    );
     return {
       line,
       fraction: progressFraction({ line, lineCount: lines.length }),
@@ -222,8 +233,17 @@ interface ScreenState {
   readonly sessionDone: boolean;
 }
 
+/** Phần buổi tụng hôm nay của [ScreenState]: nhớ trước khi nhảy sang chỗ khác, để quay lại chỗ cũ thì cũng như cũ. */
+type SessionState = Pick<ScreenState, 'sessionStart' | 'sessionDone'>;
+
 /** Chờ người tụng dừng cuộn, dừng tụng một lúc rồi mới ghi chỗ đang tụng vào máy. */
 const SAVE_DELAY_MS = 800;
+
+/**
+ * Bấm "Tụng tiếp" thì chữ tự chạy luôn như lần trước; bác bấm "Dừng" trong chừng này thời gian là bác không muốn tự
+ * chạy (muốn tự cuộn mà tụng): lần sau thôi, chờ bác tự bấm "Tự chạy".
+ */
+const REGRET_MS = 10_000;
 
 /** Bài dài từ chừng này phút trở lên thì lần đầu mở hỏi mỗi ngày tụng bao lâu (DailyPortionCard). */
 const LONG_CHANT_MINUTES = 90;
@@ -237,13 +257,17 @@ const LONG_CHANT_MINUTES = 90;
  * Có chọn số phút thì cuối buổi tụng hôm nay có dòng đánh dấu, và chữ tự dừng ở đó. Tụng xong buổi hay hết bài thì hiện
  * bảng hồi hướng và lịch công phu.
  *
+ * Bấm "Tụng tiếp", "Tụng từ đầu", hay "Tụng" ở Mục lục thì chữ chạy luôn, theo cách bác tụng lần trước (chantMode, chỉ
+ * có ở bản web). Những câu phải hỏi trước khi tụng (tụng tiếp chỗ dở không, mỗi ngày tụng bao lâu, họ tên) hiện lần
+ * lượt, mỗi lúc một câu, ở đáy màn hình, chỗ các nút cho chữ chạy.
+ *
  * Chỗ trống trong lời kinh (như "Đệ tử chúng con tên..." của Lương Hoàng Sám) đã điền thông tin người tụng; chưa có thì
- * là ô vàng nhắc tự nói. Chạm vào chỗ đó (hay bấm "Bắt đầu nói" ở thẻ đầu bài) để nói cho trang nhớ.
+ * là ô vàng nhắc tự nói. Chạm vào chỗ đó (hay bấm "Bắt đầu nói" ở thẻ hỏi lúc mới mở bài) để nói cho trang nhớ.
  *
  * Văn cúng (chỉ có ở bản web) cũng tụng ở màn này, đủ các chức năng trên, trừ chia theo số phút mỗi ngày: một buổi lễ
  * thì cúng cho trọn, không để chữ dừng giữa chừng. Lời giới thiệu của người soạn gấp sẵn ở đầu bài.
  *
- * @param resume tụng tiếp ngay chỗ dở lần trước, không hỏi lại (bấm "Tụng tiếp" ở Trang chủ)
+ * @param resume tới ngay chỗ dở lần trước, không hỏi lại (bấm "Tụng tiếp" ở Trang chủ, thông báo nhắc tụng)
  */
 export function ChantScreen({
   id,
@@ -291,8 +315,10 @@ export function ChantScreen({
 
   const [screen, setScreen] = useState<ScreenState>(() => {
     const saved = chantProgress.peek().get(id) ?? null;
-    return { saved, decided: saved == null, jumpToLine: null, sessionStart: null, sessionDone: false };
+    return { saved, decided: saved == null || resume, jumpToLine: null, sessionStart: null, sessionDone: false };
   });
+  // Vừa bấm "Tụng tiếp", "Tụng ngay": lời bài tải xong là chữ chạy luôn.
+  const [startNow] = useState(() => takeChantStart(id));
   // Chỗ tụng dở lúc mở bài: rời bài mà chỗ tụng đã khác thì báo đã nhớ chỗ mới.
   const openedWith = useRef(screen.saved);
   // Các dòng đang thấy trên màn hình: dòng đang xem cho thanh tiến độ, và chỗ chữ bắt đầu chạy.
@@ -318,24 +344,73 @@ export function ChantScreen({
   const resumeOffer = content && screen.saved && !screen.decided ? content.resumeOffer(screen.saved) : null;
   const daySession = content ? content.session(screen.sessionStart ?? line, dailyMinutes, pace) : null;
   const lastLine = reading ? reading.lines.length - 1 : -1;
+  const finished = reading != null && reading.wordCount > 0 && follow.cursor >= reading.wordCount;
+  // Đang ở đầu bài: chưa cuộn qua dòng đầu (phần đầu bài dài hơn màn hình thì có khi chưa thấy dòng nào).
+  const atTop = visibleLines == null || visibleLines.first === 0;
 
-  const resumeAt = (target: number) =>
-    setScreen((state) => ({ ...state, decided: true, jumpToLine: target, sessionStart: target }));
+  /** Tới dòng [target] để tụng từ đó: câu đó sáng lên, buổi tụng hôm nay tính lại từ đó. */
+  const moveTo = (target: number) => {
+    setScreen((state) => ({ ...state, decided: true, jumpToLine: target, sessionStart: target, sessionDone: false }));
+    readAlong.selectLine(target, false);
+  };
 
-  // Mở từ thẻ "Tụng tiếp" ở Trang chủ: tụng tiếp ngay chỗ dở, không hỏi lại.
-  const resumeHandled = useRef(false);
+  const autoStartedAt = useRef<number | null>(null);
+  /**
+   * Cho chữ chạy theo cách bác tụng lần trước: tự chạy theo nhịp, hay đi từng câu; từ câu đang sáng, hay từ dòng đầu
+   * [visible] nếu câu đó không còn trên màn hình. Bác chưa dùng cách nào thì thôi: câu đã sáng, bác tự cuộn mà tụng hay
+   * bấm nút bác muốn. Chữ đang chạy rồi thì cứ chạy tiếp.
+   */
+  const runAsLastTime = (visible: LineRange | null) => {
+    const mode = chantMode.peek();
+    const { pacing, stepping } = readAlong.state.peek();
+    if (mode == null || pacing || stepping) return;
+    if (mode === 'PACE') {
+      autoStartedAt.current = Date.now();
+      readAlong.startPacing(visible, () => chantPace.peek());
+    } else {
+      readAlong.startStepping();
+    }
+    practice.onActivity();
+  };
+
+  const undoSession = useRef<SessionState | null>(null);
+  const rememberSession = ({ sessionStart, sessionDone }: SessionState) => {
+    if (readAlong.state.peek().undoCursor == null) undoSession.current = { sessionStart, sessionDone };
+  };
+  /**
+   * Nhớ chỗ đang tụng trước khi nhảy sang chỗ khác, để có nút "Quay lại chỗ cũ" phòng khi bấm nhầm; thẻ hỏi tụng tiếp
+   * còn hiện thì đó là chỗ dở lần trước. Mới ở vài dòng đầu, hay đã tụng hết bài, thì không cần.
+   */
+  const rememberPlace = () => {
+    if (!reading || finished) return;
+    if (resumeOffer) {
+      rememberSession({ sessionStart: resumeOffer.line, sessionDone: false });
+      readAlong.rememberPlace(reading.firstWordOf(resumeOffer.line));
+    } else if (line >= MIN_RESUME_LINE) {
+      rememberSession(screen);
+      readAlong.rememberPlace(from);
+    }
+  };
+
+  // Mở từ "Tụng tiếp" ở Trang chủ, "Đang tụng dở" ở Của tôi, hay thông báo nhắc tụng thì tới ngay chỗ dở, không hỏi lại.
+  // Vừa bấm nút thì chữ chạy luôn ([startNow]); bài chưa tụng lần nào mà còn câu phải hỏi trước (mỗi ngày tụng bao lâu,
+  // họ tên) thì chờ bác trả lời.
+  const opened = useRef(false);
   useEffect(() => {
-    if (!content || resumeHandled.current) return;
-    resumeHandled.current = true;
-    if (!resume || !screen.saved) return;
-    const offer = content.resumeOffer(screen.saved);
-    if (offer) resumeAt(offer.line);
+    if (!content || opened.current) return;
+    opened.current = true;
+    const offer = resume && screen.saved ? content.resumeOffer(screen.saved) : null;
+    if (offer) moveTo(offer.line);
+    if (!startNow || chantMode.peek() == null || content.reading.wordCount === 0) return;
+    if (!offer) {
+      if (question != null) return;
+      moveTo(0);
+    }
+    runAsLastTime(null);
   }, [content]);
 
   // Ghi lại chỗ đang tụng khi người tụng dừng tay một lúc; tụng hết bài thì thôi nhớ chỗ dở. Rời bài, ẩn trang thì ghi
   // ngay, không chờ.
-  const finished = reading != null && reading.wordCount > 0 && follow.cursor >= reading.wordCount;
-  const saveLine = finished ? 0 : line;
   const lineCount = reading?.lines.length ?? 0;
   const pendingSave = useRef<(() => void) | null>(null);
   /**
@@ -362,13 +437,14 @@ export function ChantScreen({
     if (!screen.decided || lineCount === 0) return;
     const run = () => {
       pendingSave.current = null;
-      saveChantProgress(id, saveLine, lineCount);
+      if (finished) removeChantProgress(id);
+      else saveChantProgress(id, line, lineCount);
       savePlan();
     };
     pendingSave.current = run;
     const timer = window.setTimeout(run, SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [screen.decided, saveLine, lineCount, dailyMinutes, pace]);
+  }, [screen.decided, finished, line, lineCount, dailyMinutes, pace]);
   // Trang bị ẩn giữa lúc đang ở bài (khoá màn hình, sang việc khác): nhớ là đang mở bài này, để trang bị tắt rồi mở lại
   // ngay thì vào thẳng bài (reopenRecentChant trong actions.ts). Rời bài thì thôi nhớ, và báo đã nhớ chỗ tụng tới đâu.
   const decidedRef = useRef(screen.decided);
@@ -442,24 +518,18 @@ export function ChantScreen({
   }, [follow]);
 
   /**
-   * Người tụng bắt đầu cho chữ chạy: từ đây ghi lại chỗ đang tụng; lần đầu thì buổi tụng hôm nay bắt đầu ở chỗ chữ bắt
-   * đầu chạy (chỗ đang dừng, hay dòng đầu màn hình nếu đã cuộn đi chỗ khác).
+   * Người tụng bắt đầu cho chữ chạy: từ đây ghi lại chỗ đang tụng. Lần đầu, hay tụng lại sau khi đã hết bài, thì buổi
+   * tụng hôm nay bắt đầu ở chỗ chữ bắt đầu chạy (chỗ đang dừng, hay dòng đầu màn hình nếu đã cuộn đi chỗ khác).
    */
   const beginChanting = () => {
-    const text = contentRef.current?.reading ?? null;
-    const current = readAlong.state.peek();
-    const visible = visibleRef.current;
-    setScreen((state) => ({
-      ...state,
-      decided: true,
-      sessionStart: state.sessionStart ?? (text ? startLine(text, current, visible) : null),
-    }));
-  };
-
-  /** Chọn một mục trong mục lục: cuộn tới đó, chữ chạy tiếp (hay bắt đầu chạy) từ đầu mục; buổi tụng tính lại từ đó. */
-  const jumpTo = (target: number) => {
-    setScreen((state) => ({ ...state, decided: true, jumpToLine: target, sessionStart: target, sessionDone: false }));
-    readAlong.selectLine(target, false);
+    // Chưa chọn ở thẻ hỏi tụng tiếp mà cho chữ chạy ở chỗ khác: chỗ dở lần trước vẫn quay lại được.
+    if (resumeOffer) rememberPlace();
+    const start = readAlong.startLine(visibleRef.current);
+    setScreen((state) =>
+      finished
+        ? { ...state, decided: true, sessionStart: start, sessionDone: false }
+        : { ...state, decided: true, sessionStart: state.sessionStart ?? start },
+    );
   };
 
   const fieldSheet = useOverlay(`chant-field-${screenKey}`);
@@ -485,7 +555,7 @@ export function ChantScreen({
   /** Bác chọn ở thẻ hỏi đầu bài dài: [minutes] phút mỗi ngày (0: tụng cả bài, không chia). */
   const chooseDaily = (minutes: number) => {
     markDailyAsked();
-    const where = 'Đổi được ở nút Mục lục (hình danh sách) ở trên cùng.';
+    const where = 'Đổi được ở nút Mục lục ở trên cùng.';
     if (minutes > 0) {
       setScreen((state) => ({ ...state, sessionDone: false }));
       setDailyChantMinutes(minutes);
@@ -493,13 +563,41 @@ export function ChantScreen({
     } else {
       showText(`Bác tụng cả bài, không chia theo ngày. ${where}`, true);
     }
-    // Thẻ biến mất: tiêu điểm về tên màn, phím Tab đi tiếp từ đầu màn.
-    const title = document.querySelector<HTMLElement>('.screen:not([hidden]) h1');
-    if (title) {
-      if (!title.hasAttribute('tabindex')) title.tabIndex = -1;
-      title.focus({ preventScroll: true });
-    }
+    focusCurrentTitle();
   };
+  // Thẻ hỏi trước khi tụng, ở đáy màn hình, mỗi lúc một câu hỏi: có tụng tiếp chỗ dở không; bài dài thì mỗi ngày tụng
+  // bao lâu; bài có chỗ xưng tên thì họ tên. Hai câu sau chỉ hỏi ở đầu bài, lúc chưa tụng: cuộn xuống là nhường chỗ cho
+  // các nút "Tự chạy", "Câu tiếp".
+  const notStarted = atTop && !running && follow.cursor === 0;
+  const question = resumeOffer ? (
+    <ResumeCard
+      offer={resumeOffer}
+      onResume={() => {
+        unlockBell();
+        moveTo(resumeOffer.line);
+        runAsLastTime(null);
+        focusCurrentTitle();
+      }}
+      onStartOver={() => {
+        unlockBell();
+        rememberPlace();
+        moveTo(0);
+        runAsLastTime(null);
+        focusCurrentTitle();
+      }}
+    />
+  ) : notStarted && askDaily ? (
+    <DailyPortionCard minutes={totalMinutes} onChoose={chooseDaily} />
+  ) : notStarted && askName ? (
+    <AskNameCard
+      where="bài tụng"
+      onSpeak={() => openFields(PERSON_FIELDS[0], true)}
+      onLater={() => {
+        updatePrayerProfile((old) => ({ ...old, askDismissed: true }));
+        focusCurrentTitle();
+      }}
+    />
+  ) : null;
   // Dòng đánh dấu hết buổi tụng hôm nay (buổi tụng tới hết bài thì không cần). Giữ nguyên hàm khi dòng và số phút ghi
   // trên đó không đổi, để chữ chạy thì các khối dòng khác không phải vẽ lại.
   const endLine = daySession && daySession.endLine < lastLine ? daySession.endLine : null;
@@ -509,6 +607,7 @@ export function ChantScreen({
     [endLine, endLabel],
   );
 
+  if (!chant && catalogIndex.value) return <NotFoundScreen />;
   return (
     <>
       <ReadingScreen
@@ -525,10 +624,13 @@ export function ChantScreen({
           unlockBell();
           if (readAlong.state.peek().pacing) {
             readAlong.stop();
+            if (autoStartedAt.current != null && Date.now() - autoStartedAt.current < REGRET_MS) setChantMode(null);
           } else {
+            setChantMode('PACE');
             beginChanting();
             readAlong.startPacing(visibleRef.current, () => chantPace.peek());
           }
+          autoStartedAt.current = null;
         }}
         onPaceChange={(changed) => {
           unlockBell();
@@ -536,6 +638,7 @@ export function ChantScreen({
         }}
         onStep={() => {
           unlockBell();
+          setChantMode('STEP');
           beginChanting();
           readAlong.step(visibleRef.current, chantPace.peek());
           practice.onActivity();
@@ -544,8 +647,15 @@ export function ChantScreen({
           readAlong.stepBack();
           practice.onActivity();
         }}
-        onUndoJump={() => readAlong.undoJump()}
-        onSelectLine={(target) => readAlong.selectLine(target)}
+        onUndoJump={() => {
+          const before = undoSession.current;
+          if (before) setScreen((state) => ({ ...state, ...before }));
+          readAlong.undoJump();
+        }}
+        onSelectLine={(target) => {
+          rememberSession(screen);
+          readAlong.selectLine(target);
+        }}
         onVisibleLinesChange={(range) => {
           practice.onActivity();
           visibleRef.current = range;
@@ -560,17 +670,6 @@ export function ChantScreen({
                 onToggleFavorite={() => toggleFavoriteChant(id)}
               />
               <InAppNotice why="chỗ tụng dở chỉ được nhớ ở đây, và không thêm được Nghe Kinh ra màn hình chính." />
-              {askDaily ? (
-                <DailyPortionCard minutes={totalMinutes} onChoose={chooseDaily} />
-              ) : (
-                askName && (
-                  <AskNameCard
-                    where="bài tụng"
-                    onSpeak={() => openFields(PERSON_FIELDS[0], true)}
-                    onLater={() => updatePrayerProfile((old) => ({ ...old, askDismissed: true }))}
-                  />
-                )
-              )}
             </>
           )
         }
@@ -579,15 +678,8 @@ export function ChantScreen({
         jumpToLine={screen.jumpToLine}
         onJumpHandled={() => setScreen((state) => ({ ...state, jumpToLine: null }))}
         belowLine={belowLine}
-        aboveControls={
-          resumeOffer && (
-            <ResumeCard
-              offer={resumeOffer}
-              onResume={() => resumeAt(resumeOffer.line)}
-              onStartOver={() => setScreen((state) => ({ ...state, decided: true, sessionStart: 0 }))}
-            />
-          )
-        }
+        question={question}
+        questionOnly={atTop}
         onMarkClick={(key) => {
           if (isEditableBlank(key) && isProfileBlank(key)) openFields(key, false);
         }}
@@ -605,13 +697,28 @@ export function ChantScreen({
           onClose={contentsSheet.hide}
           contents={content.contents}
           contentsMinutes={contentsMinutes}
-          currentLine={line}
+          // Chưa chọn ở thẻ hỏi tụng tiếp thì mục đang tụng là mục có chỗ dở lần trước.
+          currentLine={resumeOffer ? resumeOffer.line : line}
           totalMinutes={totalMinutes}
           dailyMinutes={dailyMinutes}
           session={daySession}
           onJump={(target) => {
             contentsSheet.hide();
-            jumpTo(target);
+            unlockBell();
+            rememberPlace();
+            moveTo(target);
+            runAsLastTime(null);
+          }}
+          onContinue={() => {
+            contentsSheet.hide();
+            unlockBell();
+            if (resumeOffer) {
+              moveTo(resumeOffer.line);
+              runAsLastTime(null);
+            } else if (chantMode.peek() != null && !running) {
+              beginChanting();
+              runAsLastTime(visibleRef.current);
+            }
           }}
           onDailyMinutesChange={
             byDays
@@ -636,9 +743,10 @@ export function ChantScreen({
 }
 
 /**
- * Đầu bài: tên bài, lời giới thiệu ngắn, nguồn bản dịch, nút lưu vào "Của tôi" và cách dùng ngắn gọn. Sách không ghi
- * dấu chuông thì ghi rõ chỗ thỉnh chuông do trang tự đặt. Bài có lời giới thiệu dài của người soạn thì gấp sẵn dưới
- * cùng, bác muốn đọc mới mở: đó không phải lời tụng, để mở sẵn thì phải cuộn mãi mới tới lời tụng.
+ * Đầu bài, gọn để lời tụng hiện ra sớm: tên bài, lời giới thiệu ngắn, nguồn bản dịch, nút lưu vào "Của tôi" và nút gửi.
+ * Cách dùng hai nút "Tự chạy", "Câu tiếp" chỉ ghi tới khi bác đã dùng. Sách không ghi dấu chuông thì ghi rõ chỗ thỉnh
+ * chuông do trang tự đặt. Bài có lời giới thiệu dài của người soạn thì gấp sẵn dưới cùng, bác muốn đọc mới mở: đó không
+ * phải lời tụng, để mở sẵn thì phải cuộn mãi mới tới lời tụng.
  */
 function ChantHeader({
   content,
@@ -651,6 +759,8 @@ function ChantHeader({
 }) {
   const { chant, source } = content;
   const hasText = content.reading.lines.length > 0;
+  // Giữ nguyên trong lần mở này: vừa bấm "Tự chạy" mà lời dặn biến mất thì chữ nhảy lên.
+  const [showHowTo] = useState(() => chantMode.peek() == null);
   return (
     <div class="chant-header">
       <h2 class="chant-header__heading">{chant.heading ?? chant.title}</h2>
@@ -665,21 +775,24 @@ function ChantHeader({
           onClick={onToggleFavorite}
         >
           <Icon name={isFavorite ? 'favorite' : 'favoriteBorder'} size={18} />
-          <span class="t-label-large">{isFavorite ? 'Đã lưu vào Của tôi' : 'Lưu vào Của tôi'}</span>
+          <span class="t-label-large">{isFavorite ? 'Đã lưu' : 'Lưu vào Của tôi'}</span>
         </button>
         <button type="button" class="tonal-button chant-header__action pressable" onClick={() => shareChant(chant)}>
           <Icon name="share" size={18} />
-          <span class="t-label-large">Gửi cho người thân</span>
+          <span class="t-label-large">Gửi người thân</span>
         </button>
       </div>
-      <p class="t-body-large chant-header__hint">
-        {hasText
-          ? 'Bấm “Tự chạy” để chữ tự chạy theo nhịp, hoặc “Câu tiếp” để tự sang từng câu.' +
-            (content.inferredBells
-              ? ' Sách không ghi chỗ thỉnh chuông, nên chuông sẽ tự thỉnh sau mỗi câu “Nam mô…”, cuối mỗi phần và ba tiếng cuối bài.'
-              : '')
-          : 'Bài này chưa có lời để tụng theo.'}
-      </p>
+      {!hasText && <p class="t-body-large chant-header__hint">Bài này chưa có lời để tụng theo.</p>}
+      {hasText && showHowTo && (
+        <p class="t-body-large chant-header__hint">
+          Bấm “Tự chạy” để chữ tự chạy theo nhịp, hoặc “Câu tiếp” để tự sang từng câu.
+        </p>
+      )}
+      {hasText && content.inferredBells && (
+        <p class="t-body-medium chant-header__hint">
+          Sách không ghi chỗ thỉnh chuông, nên chuông tự thỉnh sau mỗi câu “Nam mô…”, cuối mỗi phần và ba tiếng cuối bài.
+        </p>
+      )}
       {chant.intro.length > 0 && (
         <details class="chant-intro">
           <summary class="chant-intro__title pressable">
@@ -699,39 +812,31 @@ function ChantHeader({
   );
 }
 
-/** Các mức số phút tụng mỗi ngày ở thẻ hỏi đầu bài dài (như ở Mục lục, trừ "Không giới hạn": nút riêng bên dưới). */
+/** Các mức số phút tụng mỗi ngày ở thẻ hỏi bài dài (như ở Mục lục, trừ "Không giới hạn": nút riêng bên dưới). */
 const DAILY_CHOICES = [15, 30, 45, 60] as const;
 
 /**
  * Lần đầu mở một bài dài (như Kinh Địa Tạng, khoảng 5 giờ 50 phút): hỏi mỗi ngày bác muốn tụng bao lâu (chỉ có ở bản
  * web). Chọn số phút thì cuối buổi có dòng đánh dấu và chữ tự dừng ở đó, như chọn ở Mục lục; "Tụng cả bài" thì không
- * chia. Hỏi một lần thôi.
+ * chia. Hỏi một lần thôi; chọn xong thì thông báo cho biết đổi lại ở đâu.
  */
 function DailyPortionCard({ minutes, onChoose }: { minutes: number; onChoose: (minutes: number) => void }) {
   const id = useId();
   return (
-    <section class="ask-name daily-ask" aria-labelledby={`${id}-title`}>
-      <p id={`${id}-title`} class="ask-name__title">
+    <section class="ask-card" aria-labelledby={`${id}-title`}>
+      <p id={`${id}-title`} class="t-title-medium">
         Bài này dài {approxDurationLabel(minutes)}. Mỗi ngày bác muốn tụng bao lâu?
       </p>
-      <p class="t-body-large">
-        Tụng tới đó chữ sẽ tự dừng; hôm sau bấm “Tụng tiếp” ở Trang chủ là tụng tiếp. Đổi lúc nào cũng được ở Mục lục.
-      </p>
-      <div class="daily-ask__choices">
+      <div class="daily-ask">
         {DAILY_CHOICES.map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            class="filled-button pressable daily-ask__choice"
-            onClick={() => onChoose(choice)}
-          >
+          <button key={choice} type="button" class="filled-button pressable" onClick={() => onChoose(choice)}>
             {choice === 60 ? '1 giờ' : `${choice} phút`}
           </button>
         ))}
+        <button type="button" class="outlined-button pressable daily-ask__whole" onClick={() => onChoose(0)}>
+          Tụng cả bài, không chia
+        </button>
       </div>
-      <button type="button" class="outlined-button pressable daily-ask__whole" onClick={() => onChoose(0)}>
-        Tụng cả bài, không chia
-      </button>
     </section>
   );
 }
@@ -750,14 +855,14 @@ function ResumeCard({
   onStartOver: () => void;
 }) {
   return (
-    <section class="resume-card" aria-label="Tụng tiếp chỗ dở lần trước">
-      <p class="t-title-medium clamp-2">
+    <section class="ask-card" aria-label="Tụng tiếp chỗ dở lần trước">
+      <p class="t-title-medium clamp-3">
         Lần trước tụng tới {percentLabel(offer.fraction)}
         {offer.partTitle ? ` · ${offer.partTitle}` : ''}
       </p>
-      <p class="t-body-large clamp-2 resume-card__excerpt">“{offer.excerpt}”</p>
-      <div class="resume-card__actions">
-        <button type="button" class="outlined-button resume-card__over pressable" onClick={onStartOver}>
+      <p class="t-body-large clamp-2 ask-card__excerpt">“{offer.excerpt}”</p>
+      <div class="ask-card__actions">
+        <button type="button" class="outlined-button pressable" onClick={onStartOver}>
           <span class="t-title-medium">Tụng từ đầu</span>
         </button>
         <button type="button" class="filled-button pressable" onClick={onResume}>
@@ -789,13 +894,6 @@ function currentLine(reading: ReadAlongText, follow: FollowState, visible: LineR
   if (running) return stopped ?? 0;
   if (stopped != null && (visible == null || (stopped >= visible.first && stopped <= visible.last))) return stopped;
   return visible?.first ?? 0;
-}
-
-/** Dòng chữ sẽ bắt đầu chạy: chỗ đang dừng (hết bài thì từ đầu), hay dòng đầu màn hình nếu đã cuộn đi chỗ khác. */
-function startLine(reading: ReadAlongText, follow: FollowState, visible: LineRange | null): number {
-  const cursor = follow.cursor >= reading.wordCount ? 0 : follow.cursor;
-  const line = reading.positionOf(cursor)?.line ?? 0;
-  return visible != null && (line < visible.first || line > visible.last) ? visible.first : line;
 }
 
 /** Thông tin người tụng điền vào các chỗ trống của lời kinh; [date] là hôm nay, để tính tuổi và ghi ngày cúng. */

@@ -21,7 +21,7 @@ export interface FollowState {
   readonly cursor: number;
   /** Đếm ngược trước khi chữ tự chạy (3, 2, 1); null khi không đếm. */
   readonly countdown: number | null;
-  /** Vừa chạm sang dòng khác: chỗ cũ để quay lại được trong vài giây; null khi không có. */
+  /** Vừa nhảy sang chỗ khác: chỗ cũ để quay lại được trong ít giây; null khi không có. */
   readonly undoCursor: number | null;
   /** Chữ đang tụng khi chữ tự chạy (là chữ cursor - 1 nếu không chạm sang dòng khác); -1 khi không tự chạy. */
   readonly pacedWord: number;
@@ -41,7 +41,7 @@ export interface ReadAlongUiState {
   readonly pacing: boolean;
   readonly stepping: boolean;
   readonly countdown: number | null;
-  /** Vừa chạm sang dòng khác, còn quay lại chỗ cũ được. */
+  /** Vừa nhảy sang chỗ khác, còn quay lại chỗ cũ được. */
   readonly canUndoJump: boolean;
   /** Chỗ đang đọc; null khi chữ chưa chạy lần nào. */
   readonly position: ReadPosition | null;
@@ -100,8 +100,11 @@ class Job {
 /** Đếm ngược 3, 2, 1 trước khi chữ tự chạy, mỗi số một giây. */
 const COUNTDOWN = 3;
 const COUNTDOWN_STEP_MS = 1000;
-/** Còn quay lại chỗ cũ được trong chừng này sau khi chạm sang dòng khác. */
-const UNDO_MS = 6000;
+/**
+ * Còn quay lại chỗ cũ được trong chừng này sau khi nhảy sang chỗ khác (bên Android: 6 giây, người lớn tuổi không kịp
+ * đọc rồi bấm).
+ */
+const UNDO_MS = 15_000;
 /** Lâu chừng này không bấm "Câu tiếp" thì thôi đi từng câu. */
 const STEP_IDLE_MS = 10 * 60_000;
 
@@ -217,30 +220,47 @@ export class ReadAlongSession {
   }
 
   /**
-   * Người tụng bấm "Câu tiếp": lần đầu thì câu đang dở, hay dòng đầu màn hình nếu đã cuộn đi chỗ khác, sáng lên để
-   * tụng; các lần sau thì sang câu kế. Đi qua dòng có dấu chuông thì thỉnh chuông (nếu bật chuông), không phải chờ
-   * chuông ngân mới bấm tiếp được. Câu "(3 lần)" phải bấm đủ ba lần.
+   * Người tụng bấm "Câu tiếp": có câu đang sáng (đang đi từng câu, hay vừa bấm "Dừng") thì sang câu kế; chưa có câu nào
+   * sáng, hay đã cuộn đi chỗ khác, thì câu sẽ tụng (dòng đầu màn hình) sáng lên trước. Đi qua dòng có dấu chuông thì
+   * thỉnh chuông (nếu bật chuông), không phải chờ chuông ngân mới bấm tiếp được. Câu "(3 lần)" phải bấm đủ ba lần.
    */
   step(visibleLines: LineRange | null, pace: ChantPace): void {
     const text = this.text();
     if (!text || text.wordCount === 0) return;
+    const current = this.state.peek();
+    const start = this.startCursor(text, current.cursor, visibleLines);
+    // Câu đang sáng là câu vừa tụng: trước đây bấm "Dừng" rồi "Câu tiếp" thì chỉ sáng lại đúng câu đó, như nút hỏng.
+    const lit = current.stepping || (current.cursor > 0 && start === current.cursor);
+    if (!lit) {
+      this.stepFrom(text, start);
+      return;
+    }
+    this.beforeStepping();
+    const next = text.nextSegmentStart(current.cursor);
+    const bells = text.bellsAfter(next - 1);
+    if (pace.bell && bells > 0 && next > current.cursor) this.ringBells(bells);
+    this.update({ cursor: next, stepping: next < text.wordCount });
+    this.keepSteppingAwhile();
+  }
+
+  /** Bắt đầu đi từng câu ở chỗ đang dừng: câu đó sáng lên để tụng, bấm "Câu tiếp" thì mới sang câu kế. */
+  startStepping(): void {
+    const text = this.text();
+    if (!text || text.wordCount === 0 || this.state.peek().stepping) return;
+    this.stepFrom(text, this.startCursor(text, this.state.peek().cursor, null));
+  }
+
+  private stepFrom(text: ReadAlongText, cursor: number): void {
+    this.beforeStepping();
+    this.update({ stepping: true, cursor: text.segmentStart(cursor) });
+    this.keepSteppingAwhile();
+  }
+
+  /** Đi từng câu thì thôi tự chạy; đang phát kinh thì tạm dừng, để chỉ nghe giọng mình tụng. */
+  private beforeStepping(): void {
     this.stop();
     this.stopAtCursor = null;
-    const current = this.state.peek();
-    if (!current.stepping) {
-      // Đang phát kinh thì tạm dừng, để chỉ nghe giọng mình tụng.
-      player.pause();
-      this.update({
-        stepping: true,
-        cursor: text.segmentStart(this.startCursor(text, current.cursor, visibleLines)),
-      });
-    } else {
-      const next = text.nextSegmentStart(current.cursor);
-      const bells = text.bellsAfter(next - 1);
-      if (pace.bell && bells > 0 && next > current.cursor) this.ringBells(bells);
-      this.update({ cursor: next, stepping: next < text.wordCount });
-    }
-    this.keepSteppingAwhile();
+    if (!this.state.peek().stepping) player.pause();
   }
 
   /** Người tụng bấm "Câu trước": quay lại câu ngay trước câu đang sáng. */
@@ -269,25 +289,36 @@ export class ReadAlongSession {
 
   /**
    * Người dùng chạm vào một dòng: chữ chạy tiếp từ đầu dòng đó. [undoable]: đang tự chạy hay đi từng câu thì có thể là
-   * chạm nhầm, nên nhớ chỗ cũ vài giây để quay lại được ([undoJump]); chọn trong mục lục thì không cần.
+   * chạm nhầm, nên nhớ chỗ cũ ít giây để quay lại được ([undoJump]); nhảy tới chỗ đã chọn (mục lục, chỗ dở) thì nơi gọi
+   * tự nhớ chỗ cũ nếu cần ([rememberPlace]).
    */
   selectLine(line: number, undoable = true): void {
     const text = this.text();
     if (!text) return;
     this.stopAtCursor = null;
     const previous = this.state.peek();
-    const target = text.firstWordOf(line);
+    // Ghi chú sau câu cuối bài, không còn chữ nào để tụng: về câu cuối, kẻo thành ra đã tụng hết bài.
+    const target = Math.min(text.firstWordOf(line), text.segmentStart(text.wordCount - 1));
     if (target === previous.cursor) return;
-    const canUndo = undoable && (previous.pacing || previous.stepping);
-    this.update({ cursor: target, undoCursor: canUndo ? previous.cursor : null });
-    window.clearTimeout(this.undoTimer);
-    if (canUndo) this.undoTimer = window.setTimeout(() => this.update({ undoCursor: null }), UNDO_MS);
+    if (undoable && (previous.pacing || previous.stepping)) this.rememberPlace(previous.cursor);
+    this.update({ cursor: target });
     if (previous.stepping) this.keepSteppingAwhile();
   }
 
-  /** Quay lại chỗ đang tụng trước khi chạm nhầm sang dòng khác. */
+  /**
+   * Nhớ chỗ [cursor] ít giây, để quay lại được ([undoJump]). Nhảy liền mấy lần (chạm nhầm hai dòng, chọn nhầm mục) thì
+   * chỗ cũ vẫn là chỗ trước lần nhảy đầu tiên.
+   */
+  rememberPlace(cursor: number): void {
+    this.update({ undoCursor: this.state.peek().undoCursor ?? cursor });
+    window.clearTimeout(this.undoTimer);
+    this.undoTimer = window.setTimeout(() => this.update({ undoCursor: null }), UNDO_MS);
+  }
+
+  /** Quay lại chỗ đang tụng trước khi nhảy sang chỗ khác. */
   undoJump(): void {
     window.clearTimeout(this.undoTimer);
+    this.stopAtCursor = null;
     const undo = this.state.peek().undoCursor;
     if (undo != null) this.update({ cursor: undo, undoCursor: null });
   }
@@ -321,16 +352,25 @@ export class ReadAlongSession {
     this.stepIdleTimer = window.setTimeout(() => this.update({ stepping: false }), STEP_IDLE_MS);
   }
 
+  /** Dòng chữ sẽ bắt đầu chạy, nếu cho chạy lúc đang thấy [visibleLines] (xem [startCursor]). */
+  startLine(visibleLines: LineRange | null): number {
+    const text = this.text();
+    if (!text || text.wordCount === 0) return 0;
+    return text.lineOfWord(this.startCursor(text, this.state.peek().cursor, visibleLines));
+  }
+
   /**
-   * Chỗ bắt đầu chạy: chỗ đang dừng, hay từ đầu nếu đã hết bài; chỗ đó không nằm trong [visibleLines] (người đọc đã
-   * cuộn tới chỗ khác) thì từ dòng đầu tiên đang thấy.
+   * Chỗ bắt đầu chạy: chỗ đang dừng; chỗ đó không nằm trong [visibleLines] (người đọc đã cuộn tới chỗ khác) thì từ dòng
+   * đầu tiên đang thấy. Đã hết bài thì từ đầu, như lời nhắc ở cuối bài; hết bài mà cuộn lên tụng lại một đoạn thì từ
+   * dòng đầu tiên đang thấy.
    */
   private startCursor(text: ReadAlongText, cursor: number, visibleLines: LineRange | null): number {
-    const from = cursor >= text.wordCount ? 0 : cursor;
-    const line = text.positionOf(from)?.line;
-    if (visibleLines && line != null && (line < visibleLines.first || line > visibleLines.last)) {
-      return text.firstWordOf(visibleLines.first);
+    const finished = cursor >= text.wordCount;
+    const line = text.positionOf(cursor)?.line;
+    if (visibleLines && line != null && (visibleLines.last < line || (!finished && line < visibleLines.first))) {
+      const first = text.firstWordOf(visibleLines.first);
+      if (first < text.wordCount) return first;
     }
-    return from;
+    return finished ? 0 : cursor;
   }
 }

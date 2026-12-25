@@ -60,8 +60,10 @@ export interface ReadingScreenProps {
   readonly onJumpHandled?: () => void;
   /** Thêm nội dung ngay dưới một dòng, như các nút chọn điều cầu nguyện. */
   readonly belowLine?: ((index: number) => ComponentChildren) | null;
-  /** Thêm nội dung ngay trên các nút cho chữ chạy, như lời hỏi tụng tiếp chỗ dở. */
-  readonly aboveControls?: ComponentChildren;
+  /** Thẻ hỏi trước khi cho chữ chạy (.ask-card), như có tụng tiếp chỗ dở không, ở ngay trên các nút cho chữ chạy. */
+  readonly question?: ComponentChildren;
+  /** Chỉ hiện thẻ hỏi, chưa hiện "Tự chạy", "Câu tiếp": bác trả lời xong đã, đỡ phải chọn giữa bốn nút. */
+  readonly questionOnly?: boolean;
   /** Chạm vào một đoạn được đánh dấu trong dòng (LineMark.key), như chỗ tên người khấn trong văn khấn. */
   readonly onMarkClick?: ((key: string) => void) | null;
 }
@@ -82,11 +84,19 @@ export function ReadingScreen(props: ReadingScreenProps) {
   const [view, setView] = useState<ReadingView>('ALL');
   // Dòng đầu tiên đang thấy ở cách xem cả bài: chuyển sang xem từng câu thì hiện câu đó.
   const [viewLine, setViewLine] = useState(0);
+  const [viewLastLine, setViewLastLine] = useState<number | null>(null);
   const dark = appearance.theme === 'NIGHT' || (appearance.theme === 'APP' && isDarkTheme.value);
   const keysEnabled = active && overlays.value.length === 0;
   useStepKeys(keysEnabled, readAlong.stepping, props.onStep, props.onStepBack);
   const controls = useRef<HTMLDivElement>(null);
   useControlsClearance(controls, active && lines != null && lines.length > 0);
+  // Đang chờ bác trả lời thẻ hỏi: các nút cho chữ chạy chưa hiện.
+  const asking = props.question != null && props.questionOnly === true;
+  // Đã hết bài, còn đang ở cuối bài: bấm nút là tụng lại từ đầu (ReadAlongSession.startCursor). Cuộn lên chỗ khác thì
+  // chữ bắt đầu ở chỗ đang xem, nên thôi nhắc.
+  const atEnd =
+    readAlong.finished &&
+    (view === 'LINE' || viewLastLine == null || readAlong.position == null || viewLastLine >= readAlong.position.line);
 
   const classes = [
     'reading',
@@ -103,6 +113,7 @@ export function ReadingScreen(props: ReadingScreenProps) {
   const onVisibleLinesChange = useMemo(
     () => (range: LineRange) => {
       setViewLine(range.first);
+      setViewLastLine(range.last);
       latest.current.onVisibleLinesChange(range);
     },
     [],
@@ -132,7 +143,7 @@ export function ReadingScreen(props: ReadingScreenProps) {
               position={readAlong.position}
               textSize={textSize}
               // Chạm vào vùng chữ là "Câu tiếp"; đang tự chạy thì không, để khỏi chạm nhầm.
-              onTap={readAlong.pacing ? null : props.onStep}
+              onTap={readAlong.pacing || asking ? null : props.onStep}
               onMarkClick={props.onMarkClick ?? null}
               onFocusLineChange={(line) => latest.current.onVisibleLinesChange({ first: line, last: line })}
               jumpToLine={props.jumpToLine ?? null}
@@ -160,15 +171,18 @@ export function ReadingScreen(props: ReadingScreenProps) {
           {readAlong.countdown != null && <CountdownOverlay count={readAlong.countdown} />}
           {lines.length > 0 && (
             <div class="reading-controls" ref={controls}>
-              {props.aboveControls}
-              <FollowControls
-                readAlong={readAlong}
-                verb={props.verb}
-                onTogglePace={props.onTogglePace}
-                onStep={props.onStep}
-                onStepBack={props.onStepBack}
-                onUndoJump={props.onUndoJump}
-              />
+              {props.question}
+              {!asking && (
+                <FollowControls
+                  readAlong={readAlong}
+                  atEnd={atEnd}
+                  verb={props.verb}
+                  onTogglePace={props.onTogglePace}
+                  onStep={props.onStep}
+                  onStepBack={props.onStepBack}
+                  onUndoJump={props.onUndoJump}
+                />
+              )}
             </div>
           )}
         </div>
@@ -193,9 +207,10 @@ export function ReadingScreen(props: ReadingScreenProps) {
 }
 
 /**
- * Phần đầu màn hình đọc, gom gọn để dành chỗ cho chữ kinh. Hàng trên: nút quay lại, tên bài, các nút A−, A+, Aa và nút
- * Mục lục (khi bài có mục lục). Hàng dưới: "Đã tụng 42% · còn khoảng 25 phút", kèm tên phần đang tụng nếu bài chia
- * phần (chạm vào cũng mở mục lục), rồi vạch tiến độ mỏng.
+ * Phần đầu màn hình đọc, gom gọn để dành chỗ cho chữ kinh. Hàng trên: nút quay lại, tên bài, các nút A−, A+, Aa. Hàng
+ * dưới: "Đã tụng 42% · còn 25 phút", tên phần đang tụng nếu bài chia phần, và nút "Mục lục" ghi rõ chữ (bên
+ * Android là một hình danh sách ở hàng trên, người lớn tuổi khó đoán); chạm vào đâu trên hàng cũng mở mục lục. Dưới cùng
+ * là vạch tiến độ mỏng. Điện thoại xoay ngang thì hai hàng gom làm một.
  */
 function ReadingHeader({
   title,
@@ -212,15 +227,21 @@ function ReadingHeader({
   progress: ReadingProgressBar | null;
   onOpenContents: (() => void) | null;
 }) {
-  const label = progress
-    ? [
-        `Đã tụng ${percentLabel(progress.fraction)}` +
-          (progress.minutesLeft != null ? ` · còn ${approxDurationLabel(progress.minutesLeft)}` : ''),
-        progress.partTitle?.trim() || null,
+  // Nhiều nhất hai hàng chữ; không đủ chỗ thì cắt bớt tên phần, phần đã tụng và thời gian còn lại vẫn đủ.
+  const status = progress && (
+    <span class="reading-header__status t-title-small clamp-2">
+      {[
+        `Đã tụng ${percentLabel(progress.fraction)}`,
+        // Bỏ chữ "khoảng" cho gọn: nút "Mục lục" chiếm chỗ, chữ to thì hàng này dễ bị cắt.
+        progress.minutesLeft != null
+          ? `còn ${approxDurationLabel(progress.minutesLeft).replace('khoảng ', '')}`
+          : null,
+        progress.partTitle?.trim(),
       ]
-        .filter((part): part is string => part != null)
-        .join(' · ')
-    : '';
+        .filter(Boolean)
+        .join(' · ')}
+    </span>
+  );
   return (
     <header class="reading-header">
       <div class="reading-header__row">
@@ -240,20 +261,19 @@ function ReadingHeader({
             Aa
           </span>
         </button>
-        {onOpenContents && (
-          <button type="button" class="reading-tonal pressable" onClick={onOpenContents} aria-label="Mục lục">
-            <Icon name="list" />
-          </button>
-        )}
       </div>
       {progress && (
         <>
           {onOpenContents ? (
-            <button type="button" class="reading-header__progress t-title-small clamp-1" onClick={onOpenContents}>
-              {label}
+            <button type="button" class="reading-header__progress" onClick={onOpenContents}>
+              {status}{' '}
+              <span class="reading-header__contents">
+                <Icon name="list" size={22} />
+                <span class="t-title-small">Mục lục</span>
+              </span>
             </button>
           ) : (
-            <p class="reading-header__progress t-title-small clamp-1">{label}</p>
+            <p class="reading-header__progress">{status}</p>
           )}
           <div
             class="reading-progress"
@@ -276,7 +296,8 @@ const CHUNK_LINES = 40;
 
 /**
  * Cả bài: các dòng đang đọc tô sáng và tự cuộn theo. Chữ chạy tới dòng nào thì cuộn dòng đó lên khoảng một phần ba
- * khung, để vẫn thấy vài dòng kế tiếp; dòng dài mà hàng chữ đang đọc xuống quá nửa khung thì cuộn tiếp.
+ * khung, để vẫn thấy vài dòng kế tiếp; dòng dài mà hàng chữ đang đọc xuống quá nửa khung thì cuộn tiếp. Nhảy tới một
+ * dòng (tụng tiếp, mục lục) thì đặt dòng đó lên đầu khung.
  */
 function ReadingAllLines({
   lines,
@@ -339,38 +360,42 @@ function ReadingAllLines({
     };
   }, [lines]);
 
-  // Mở lại cách xem cả bài: về dòng đang xem ở cách xem từng câu.
   const placing = useRef(0);
-  const place = (line: number) => {
+  /** Đặt dòng [line] cách mép trên khung [gap] px, không cuộn từ từ: tới được cả dòng ở rất xa. */
+  const place = (line: number, gap = TOP_GAP) => {
     const element = scroller.current;
     if (!element) return;
     cancelAnimationFrame(placing.current);
     let frames = 0;
-    // Khối chữ ở xa chưa được xếp nên chỉ ước chiều cao: đặt dòng lên đầu khung, rồi chỉnh lại vài khung hình sau khi
-    // các khối quanh đó đã xếp xong.
+    // Khối chữ ở xa chưa được xếp nên chỉ ước chiều cao: đặt dòng vào chỗ, rồi chỉnh lại vài khung hình sau khi các
+    // khối quanh đó đã xếp xong.
     const step = () => {
       const target = element.querySelector<HTMLElement>(`[data-line="${line}"]`);
       if (target) {
-        const delta = target.getBoundingClientRect().top - element.getBoundingClientRect().top - TOP_GAP;
+        const delta = target.getBoundingClientRect().top - element.getBoundingClientRect().top - gap;
         if (Math.abs(delta) > 2) element.scrollTop += delta;
       }
       if (++frames < 6) placing.current = requestAnimationFrame(step);
     };
     step();
   };
+  // Mở lại cách xem cả bài: về dòng đang xem ở cách xem từng câu.
   useLayoutEffect(() => {
     if (startLine > 0 && !position) place(startLine);
     return () => cancelAnimationFrame(placing.current);
   }, []);
+  /** Dòng đang tụng đã cuộn tới rồi. */
+  const followedLine = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (jumpToLine == null) return;
     place(jumpToLine);
+    // Câu vừa sáng ở chỗ mới nằm ngay đầu khung rồi, khỏi cuộn theo chữ nữa.
+    followedLine.current = position?.line ?? null;
     onJumpHandled();
   }, [jumpToLine]);
 
   // Chữ chạy sang dòng mới: cuộn dòng đó lên một phần ba khung. Cùng dòng mà hàng chữ đang đọc xuống quá nửa khung
   // (dòng dài, chữ to): cuộn tiếp cho hàng đó lên lại một phần ba.
-  const followedLine = useRef<number | null>(null);
   useLayoutEffect(() => {
     const element = scroller.current;
     const line = position?.line ?? null;
@@ -379,19 +404,25 @@ function ReadingAllLines({
       return;
     }
     const view = element.getBoundingClientRect();
+    const height = element.clientHeight;
     if (line !== followedLine.current) {
+      const before = followedLine.current;
       followedLine.current = line;
       const target = element.querySelector<HTMLElement>(`[data-line="${line}"]`);
       if (!target) return;
       const top = target.getBoundingClientRect().top - view.top;
-      element.scrollTo({ top: element.scrollTop + top - element.clientHeight / 3, behavior: 'smooth' });
+      // Vừa nhảy tới chỗ này, câu kế còn ở nửa trên khung: để yên, kẻo chữ lùi xuống giữa lúc đang tụng.
+      if (before != null && line > before && top >= 0 && top <= height / 3) return;
+      // Chỗ ở xa (quay lại chỗ cũ, tụng lại từ đầu): đặt thẳng, vì cuộn từ từ qua các khối chưa xếp chữ thì tới sai chỗ.
+      if (Math.abs(top) > height * 3) place(line, height / 3);
+      else element.scrollTo({ top: element.scrollTop + top - height / 3, behavior: 'smooth' });
       return;
     }
     const word = element.querySelector<HTMLElement>('.rl-line--current .rl-word');
     if (!word) return;
     const top = word.getBoundingClientRect().top - view.top;
-    if (top > element.clientHeight / 2) {
-      element.scrollTo({ top: element.scrollTop + top - element.clientHeight / 3, behavior: 'smooth' });
+    if (top > height / 2) {
+      element.scrollTo({ top: element.scrollTop + top - height / 3, behavior: 'smooth' });
     }
   }, [position]);
 
@@ -678,10 +709,11 @@ function CountdownOverlay({ count }: { count: number }) {
 /**
  * Các nút cho chữ chạy, nổi ở đáy vùng chữ. Chưa chạy hay đang đi từng câu: hai nút to "Tự chạy" (theo nhịp) và "Câu
  * tiếp" (tự bấm sang câu theo sức mình), đang đi từng câu thì có thêm nút "Câu trước"; đọc hết bài thì kèm dòng nhắc.
- * Vừa chạm sang dòng khác thì có nút "Quay lại chỗ cũ" trong vài giây, phòng khi chạm nhầm.
+ * Vừa nhảy sang chỗ khác thì có nút "Quay lại chỗ cũ" trong ít giây, phòng khi bấm nhầm.
  */
 function FollowControls({
   readAlong,
+  atEnd,
   verb,
   onTogglePace,
   onStep,
@@ -689,6 +721,8 @@ function FollowControls({
   onUndoJump,
 }: {
   readAlong: ReadAlongUiState;
+  /** Đã hết bài, đang ở cuối bài. */
+  atEnd: boolean;
   verb: string;
   onTogglePace: () => void;
   onStep: () => void;
@@ -705,7 +739,7 @@ function FollowControls({
       )}
       {!readAlong.pacing && (
         <>
-          {readAlong.finished && (
+          {atEnd && (
             <p class="follow-controls__finished t-body-large">
               Đã {verb} hết bài. Bấm nút để {verb} lại từ đầu.
             </p>

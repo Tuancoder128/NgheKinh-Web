@@ -429,7 +429,8 @@ thêm có ảnh, lối tắt khi nhấn giữ biểu tượng), xem "Còn lại"
 - **D8. Hỏi chia bài dài theo ngày:** lần đầu mở bài dài từ 90 phút (Kinh Địa Tạng khoảng 5 giờ 50 phút, Lương Hoàng
   Sám khoảng 22 giờ, Kinh Dược Sư khoảng 2 giờ) mà chưa chọn số phút mỗi ngày: thẻ "Bài này dài …. Mỗi ngày bác muốn
   tụng bao lâu?" với bốn nút 15, 30, 45 phút, 1 giờ và nút "Tụng cả bài, không chia". Chọn là đặt "Mỗi ngày tụng" như
-  ở Mục lục. Hỏi một lần thôi (`nk.dailyAsked`, có trong bản sao).
+  ở Mục lục. Hỏi một lần thôi (`nk.dailyAsked`, có trong bản sao). Từ 25/12/2026 thẻ nằm ở đáy màn hình (xem "Dễ dùng,
+  dễ tụng hơn").
 - **Sửa thêm:** ở màn đọc, lời báo nổi trên hàng nút "Tự chạy" / "Câu tiếp", không che nút nữa (`--reading-controls`).
 
 Khoá mới của riêng máy, không vào bản sao: `installSnooze`, `visits`, `lastChant`, `chantPlan`, `standaloneWelcome`.
@@ -1198,7 +1199,7 @@ bài, mục lục, thần chú ở 320 px chữ to nhất, 375, 900, 1440 px; n�
 tụng, buổi 15 phút tự dừng, bảng tụng xong, lưu, gửi, trang xem trước, tìm kiếm có dấu và không dấu, mất mạng, chỉ dùng
 bàn phím. Các bài cũ và văn cúng vẫn như trước.
 
-Thấy thêm khi thử, có từ trước ở mọi bài tụng, chưa sửa:
+Thấy thêm khi thử, có từ trước ở mọi bài tụng (đã sửa trong ngày, xem "Dễ dùng, dễ tụng hơn"):
 
 - Nền sáng có hai chỗ độ tương phản thấp hơn mức axe cần (4,5): "đang tụng" trong Mục lục (4,37), "Hồi hướng cho" ở bảng
   tụng xong (4,18).
@@ -1253,8 +1254,8 @@ hết rồi lấy lại từ màn trống, mở lại trang, tụng xong rồi x
 sau khi xoá, chỉ dùng bàn phím. Nút không đè lên chữ; thẻ bài tụng ở chỗ khác y như trước. Đổi sang thùng rác đỏ xong
 thử lại cả ba nút (320 px chữ to nhất, 390, 1440 px): đủ màu trên nền tối và nền sáng, bấm vào xoá đúng như trước.
 
-Thấy thêm khi thử, có từ trước, chưa sửa: ở nền sáng, nhãn "Đang tụng dở" trên thẻ có độ tương phản 4,26, thấp hơn mức
-axe cần (4,5).
+Thấy thêm khi thử, có từ trước: ở nền sáng, nhãn "Đang tụng dở" trên thẻ có độ tương phản 4,26, thấp hơn mức axe cần
+(4,5). Đã sửa trong ngày (xem "Dễ dùng, dễ tụng hơn").
 
 - [ ] Điện thoại thật: xoá một bài đang tụng dở rồi bấm "Lấy lại".
 
@@ -1269,6 +1270,49 @@ video có quảng cáo của YouTube. Hàng "Chủ đề" trở lại như trư�
   đặt quảng cáo.
 - Lúc quảng cáo chạy, trình phát báo trạng thái -1 chứ không phải 1 (đang phát), nên bài kinh đang nghe không tự dừng,
   hai tiếng chồng lên nhau. Chưa sửa.
+
+## Dễ dùng, dễ tụng hơn
+
+Người dùng nhờ (25/12/2026) dùng thử cả trang, tìm chỗ khó dùng, khó tụng rồi sửa luôn. Bản Android, iOS chưa có.
+
+Màn tụng, văn khấn:
+
+- **Bấm "Tụng tiếp" là tụng luôn.** Trước đây bấm xong chữ đứng yên, bác còn phải tìm nút "Tự chạy". Nay chữ chạy theo
+  cách bác tụng lần trước (tự chạy hay từng câu, `nk.chantMode`, có trong bản sao), ở Trang chủ, Của tôi, thẻ hỏi và Mục
+  lục. Chưa dùng nút nào lần nào thì chỉ mở tới chỗ dở. Chữ vừa tự chạy mà bác bấm "Dừng" trong 10 giây thì lần sau thôi.
+  Tải lại trang hay mở từ thông báo nhắc tụng thì chỉ tới chỗ dở, không tự chạy.
+- **Thẻ hỏi nằm ở đáy màn hình, mỗi lúc một câu:** tụng tiếp hay tụng từ đầu, mỗi ngày tụng bao lâu, họ tên. Trước đây
+  các thẻ này chèn vào đầu bài, đẩy lời kinh xuống dưới. Chưa trả lời thì chưa hiện "Tự chạy", "Câu tiếp"; cuộn xuống là
+  hai nút hiện lại.
+- **Nút "Mục lục" ghi rõ chữ**, thay cho hình danh sách. Dòng "Đã tụng 42% · còn 25 phút" có hai hàng nên không bị cắt.
+- **"Quay lại chỗ cũ" hiện 15 giây** (trước đây 6 giây), có cả khi bấm nhầm "Tụng từ đầu" hay chọn nhầm phần ở Mục lục.
+- Cuộn lên đầu bài rồi thoát thì chỗ dở vẫn còn (trước đây mất, dù đã tụng mấy tiếng).
+- Bấm "Dừng" rồi "Câu tiếp" thì sang câu kế (trước đây chỉ sáng lại câu vừa tụng, như nút hỏng).
+- Chữ đọc to nhất: câu có "(3 lần)" và ba hình chuông thì xuống hàng, không thò ra ngoài mép. Điện thoại xoay ngang thì
+  phần đầu gom một hàng, còn nhiều chỗ cho lời kinh.
+- Mở đường dẫn tới bài tụng, văn khấn không có thì báo "Không tìm thấy bài này" kèm nút quay lại, thay cho màn trắng.
+
+Trang chủ, tìm kiếm, nghe:
+
+- **Ba nút tới nhanh** "Nghe kinh", "Văn khấn", "Văn cúng" ngay trên phần Tụng kinh. Trang chủ dài hơn năm màn hình điện
+  thoại (chữ to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục đó. Thứ tự các mục giữ nguyên.
+- Thẻ Hôm nay: bài nên tụng hôm nay mà bác đang tụng dở thì hiện hàng "Tụng tiếp" kèm chỗ đang dở. Trước đây chỉ có nút
+  "Tụng ngay", không biết là đã tụng tới đâu.
+- Thanh phát nhỏ: tên bài dài hiện hai hàng (lấy chỗ của tên người tụng), trước đây chỉ thấy mấy chữ đầu.
+- Tìm "mồng một", "mùng một", "mồng 1" ra bài khấn mùng 1 (trước đây không ra). Tìm "văn khấn" thì văn khấn đứng trên.
+- Văn khấn Gia tiên: "Nam mô a di Đà Phật" thành "Nam mô A Di Đà Phật" (ba chỗ). Tệp bên Android vẫn còn, nên
+  `scripts/sync-from-android.mjs` sửa lại ở mỗi lần chép (`CATALOG_FIXES`).
+- Nền sáng: bốn chỗ chữ nhạt đã đậm hơn (nhãn "Đang tụng dở", "Tụng tiếp chỗ đang dở", mục đang tụng trong Mục lục, "Hồi
+  hướng cho"). Bìa chuyên đề trên máy hẹp không còn cắt chữ "Xem chuyên đề".
+
+Đã thử trên bản build, từ 320 tới 1440 px và điện thoại xoay ngang, chữ "Vừa" và "To nhất", nền tối và nền sáng: mọi bài
+tụng, ba bài văn cúng, văn khấn, đủ các thẻ hỏi ở cả hai cách xem, tụng tiếp từ bốn chỗ, tụng hết bài, hết buổi hôm nay,
+quay lại chỗ cũ. axe-core không báo lỗi ở bốn tab, màn tụng, văn khấn, Mục lục, bảng tụng xong.
+
+Còn để đó, cần người dùng quyết: đếm 3, 7 hay 21 biến khi tụng Chú Đại Bi; mời bật nhắc tụng ngay ở bảng tụng xong; lưu
+bài văn khấn vào Của tôi; thêm Kinh Phổ Môn, Bát Nhã Tâm Kinh (cần người dùng đưa lời).
+
+- [ ] Điện thoại thật, Xiaomi và iPhone: bấm "Tụng tiếp" ở Trang chủ thì chữ tự chạy, có tiếng chuông; ba nút tới nhanh.
 
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 

@@ -36,6 +36,13 @@ const REMOVED_PARTS = {
   'kinh-a-di-da.txt': { from: '10-D. SÁM PHÁT NGUYỆN', to: '10-E. SÁM TỐNG TÁNG' },
 };
 
+/** Chữ sai trong danh mục, đã sửa ở bản web: tệp bên Android vẫn còn, nên lần chép nào cũng sửa lại. */
+const CATALOG_FIXES = [['Nam mô a di Đà Phật', 'Nam mô A Di Đà Phật']];
+
+function withFixes(raw) {
+  return CATALOG_FIXES.reduce((text, [wrong, right]) => text.replaceAll(wrong, right), raw);
+}
+
 function withoutRemovedPart(name, text) {
   const part = REMOVED_PARTS[name];
   const start = part ? text.indexOf(part.from) : -1;
@@ -47,7 +54,7 @@ function withoutRemovedPart(name, text) {
 
 /** Danh mục và lời kinh. Có nội dung Làng Mai thì báo lỗi, không chép gì (xem CLAUDE.md). */
 async function syncCatalog() {
-  const raw = await readFile(path.join(assets, 'catalog.json'), 'utf8');
+  const raw = withFixes(await readFile(path.join(assets, 'catalog.json'), 'utf8'));
   JSON.parse(raw); // báo lỗi ngay nếu JSON hỏng
   if (LANG_MAI.test(raw)) throw new Error('catalog.json có nội dung Làng Mai: không chép.');
   const chants = [];

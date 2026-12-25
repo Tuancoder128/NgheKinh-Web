@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { openChant, openPrayer, openSpotlight, openVideos, playAndOpen, playCategory } from '../../app/actions';
 import { FEATURES } from '../../app/features';
 import { installWay } from '../../app/install';
@@ -12,6 +13,7 @@ import { InstallCard, InstalledWelcome, showsInstallCard, showsInstalledWelcome 
 import { CategoryCard, SectionHeader, TrackRow } from '../components/Rows';
 import { shouldAskTextSize, TextSizeHint } from '../components/TextSizeHint';
 import { useNow } from '../hooks';
+import { Icon, TopicIcon } from '../Icon';
 import { TodayPanel } from './HomeToday';
 import './Home.css';
 
@@ -21,7 +23,8 @@ import './Home.css';
  *    (chỉ có ở bản web) và công phu; rồi một thẻ nhắc (chỉ có ở bản web), mỗi lúc một thẻ cho đỡ rối: đang mở trong
  *    Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ
  *    chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật trên điện thoại, nút thêm Nghe Kinh vào màn
- *    hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một thẻ ở đây.
+ *    hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một thẻ ở đây. Cuối phần này là ba nút tới
+ *    nhanh các mục bên dưới (HomeJump).
  * 2. Tụng kinh: các bài tụng theo lời, đứng trên hàng chủ đề (bên Android thì ở dưới).
  * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang, chạm thẻ nào là phát luôn.
  * 4. Văn khấn, rồi văn cúng (chỉ có ở bản web; mở ra tụng như một bài tụng kinh).
@@ -63,6 +66,7 @@ export function HomeScreen() {
         ) : (
           remindBackup && <BackupHint />
         )}
+        <HomeJump hasPrayers={catalog.prayers.length > 0} hasOfferings={offerings.length > 0} />
         {sutras.length > 0 && (
           <>
             <SectionHeader title="Tụng kinh" />
@@ -71,7 +75,7 @@ export function HomeScreen() {
             ))}
           </>
         )}
-        <SectionHeader title="Chủ đề" />
+        <SectionHeader id={SECTION_LISTEN} title="Chủ đề" />
         <div class="h-scroll home__categories">
           {homeCategories(index).map((category) => (
             <CategoryCard
@@ -84,7 +88,7 @@ export function HomeScreen() {
         </div>
         {catalog.prayers.length > 0 && (
           <>
-            <SectionHeader title="Văn khấn" subtitle="Chọn bài theo nơi lễ, bấm vào để đọc" />
+            <SectionHeader id={SECTION_PRAYERS} title="Văn khấn" subtitle="Chọn bài theo nơi lễ, bấm vào để đọc" />
             {catalog.prayers.map((prayer) => (
               <PrayerCard key={prayer.id} prayer={prayer} onClick={() => openPrayer(prayer.id)} />
             ))}
@@ -92,7 +96,11 @@ export function HomeScreen() {
         )}
         {offerings.length > 0 && (
           <>
-            <SectionHeader title="Văn cúng" subtitle="Nghi thức cúng, cầu siêu, phóng sinh, bấm vào để tụng" />
+            <SectionHeader
+              id={SECTION_OFFERINGS}
+              title="Văn cúng"
+              subtitle="Nghi thức cúng, cầu siêu, phóng sinh, bấm vào để tụng"
+            />
             {offerings.map((chant) => (
               <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id)} />
             ))}
@@ -120,6 +128,47 @@ export function HomeScreen() {
         )}
       </div>
     </div>
+  );
+}
+
+const SECTION_LISTEN = 'home-nghe-kinh';
+const SECTION_PRAYERS = 'home-van-khan';
+const SECTION_OFFERINGS = 'home-van-cung';
+
+/**
+ * Ba nút tới nhanh "Nghe kinh", "Văn khấn", "Văn cúng" (chỉ có ở bản web): Trang chủ dài hơn năm màn hình điện thoại (chữ
+ * to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục này. "Tụng kinh" ở ngay dưới nên không cần
+ * nút. Về lại đầu trang thì bấm tab Trang chủ.
+ */
+function HomeJump({ hasPrayers, hasOfferings }: { hasPrayers: boolean; hasOfferings: boolean }) {
+  return (
+    <nav class="home-jump" aria-label="Tới nhanh">
+      <JumpButton section={SECTION_LISTEN} icon={<Icon name="headphones" size={28} />} label="Nghe kinh" />
+      {hasPrayers && (
+        <JumpButton section={SECTION_PRAYERS} icon={<TopicIcon iconKey="praying-hands" size={28} />} label="Văn khấn" />
+      )}
+      {hasOfferings && (
+        <JumpButton section={SECTION_OFFERINGS} icon={<TopicIcon iconKey="incense" size={28} />} label="Văn cúng" />
+      )}
+    </nav>
+  );
+}
+
+function JumpButton({ section, icon, label }: { section: string; icon: ComponentChildren; label: string }) {
+  const onClick = () => {
+    const title = document.getElementById(section);
+    if (!title) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    title.closest('.section-header')?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    // Trình đọc màn hình đọc tên mục, phím Tab đi tiếp từ mục đó.
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  };
+  return (
+    <button type="button" class="home-jump__button pressable" onClick={onClick}>
+      {icon}
+      <span class="t-title-medium">{label}</span>
+    </button>
   );
 }
 

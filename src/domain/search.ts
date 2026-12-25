@@ -38,6 +38,8 @@ export interface SearchResults {
   readonly groups: readonly TrackGroup[];
   readonly chants: readonly Chant[];
   readonly prayers: readonly Prayer[];
+  /** Văn khấn hiện trước bài tụng: tên bài khấn có nguyên cụm từ khoá (như "văn khấn"), tên bài tụng thì không. */
+  readonly prayersFirst: boolean;
   readonly videos: readonly SearchLink[];
   readonly spotlights: readonly SearchLink[];
   /** true khi ô tìm kiếm trống: hiện toàn bộ bài kinh. */
@@ -72,6 +74,21 @@ const MATCH_MODES: readonly MatchMode[] = [
   { accents: false, exact: false },
 ];
 const PLAIN_PREFIX = MATCH_MODES[3];
+
+const DAY_WORDS = ['một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'];
+const MOON = /(^|\s)mồng(?=\s|$)/giu;
+const MOON_DAY = /(^|\s)(?:mùng|mong|mung)\s+(\p{L}+|\d+)(?=\s|$)/giu;
+
+/** "Mồng một", "mùng một", "mồng 1" (nhiều bác gõ hay nói vậy) thành "mùng 1", như danh mục ghi ngày khấn. */
+function withMoonDays(text: string): string {
+  const moon = text.normalize('NFC').replace(MOON, '$1mùng');
+  return moon.replace(MOON_DAY, (whole, before: string, day: string) => {
+    if (/^\d/.test(day)) return `${before}mùng ${day}`;
+    const word = day.toLowerCase();
+    const number = DAY_WORDS.findIndex((it) => it === word || foldVietnamese(it) === word) + 1;
+    return number > 0 ? `${before}mùng ${number}` : whole;
+  });
+}
 
 const NON_WORD_CHARS = /[^a-z0-9]+/;
 const NON_LETTER_CHARS = /[^\p{L}\p{N}]+/u;
@@ -117,7 +134,7 @@ class SearchQuery {
   readonly modes: readonly MatchMode[];
 
   constructor(raw: string) {
-    this.text = new SearchText(raw);
+    this.text = new SearchText(withMoonDays(raw));
     this.modes = MATCH_MODES.filter((mode) => this.text.hasAccents || !mode.accents);
   }
 
@@ -183,6 +200,11 @@ function searchIn<T>(entries: readonly SearchEntry<T>[], query: SearchQuery, mod
     .map((entry) => ({ item: entry.item, rank: entry.rank(query) }))
     .sort((a, b) => a.rank - b.rank) // sort của JS giữ nguyên thứ tự các mục cùng hạng
     .map((entry) => entry.item);
+}
+
+/** Có mục hợp với từ khoá mà tên có nguyên cụm từ khoá. */
+function titled(entries: readonly SearchEntry<unknown>[], query: SearchQuery, mode: MatchMode | null): boolean {
+  return mode != null && entries.some((entry) => entry.rank(query) === 0 && entry.matches(query, mode));
 }
 
 /** Danh mục kèm chữ đã tách sẵn (giữ dấu và bỏ dấu) của từng mục, để gõ "dia tang" cũng ra "Địa Tạng". */
@@ -258,6 +280,7 @@ export class SearchIndex {
         groups: this.groups,
         chants: [],
         prayers: [],
+        prayersFirst: false,
         videos: [],
         spotlights: [],
         isShowingAll: true,
@@ -269,6 +292,7 @@ export class SearchIndex {
       groups: [],
       chants: searchIn(this.chantEntries, query, mode),
       prayers: searchIn(this.prayerEntries, query, mode),
+      prayersFirst: titled(this.prayerEntries, query, mode) && !titled(this.chantEntries, query, mode),
       videos: searchIn(this.videoEntries, query, mode),
       spotlights: searchIn(this.spotlightEntries, query, mode),
       isShowingAll: false,

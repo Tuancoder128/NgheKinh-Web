@@ -28,6 +28,8 @@ interface ContentsProps {
   readonly session: ChantSession | null;
   /** Mở bài ở đầu mục bắt đầu từ dòng này. */
   readonly onJump: (line: number) => void;
+  /** Bấm "Tụng tiếp" ở mục đang tụng: đóng mục lục, tụng tiếp đúng chỗ đang dở. */
+  readonly onContinue: () => void;
   /** Chọn số phút tụng mỗi ngày; null với bài không chia theo ngày (văn cúng): không hiện phần "Mỗi ngày tụng". */
   readonly onDailyMinutesChange: ((minutes: number) => void) | null;
 }
@@ -35,8 +37,8 @@ interface ContentsProps {
 /**
  * Mục lục của bài (ContentsSheet bên Android): chọn số phút tụng mỗi ngày (buổi tụng hôm nay dừng ở cuối phẩm gần đủ
  * số phút đó), và các quyển, phẩm (hay các phần) kèm thời gian tụng ước tính theo nhịp đang chọn; mục đang tụng được tô
- * nền. Mỗi mục có nút "Tụng" để mở bài ở đó. Tên bảng và nút "Đóng" nằm ngoài phần cuộn: bảng mở ở mục đang tụng (đã
- * cuộn xuống) vẫn thấy nút đóng.
+ * nền. Mỗi mục có nút "Tụng" để tụng từ đó (chữ chạy luôn nếu lần trước bác cho chữ chạy). Tên bảng và nút "Đóng" nằm
+ * ngoài phần cuộn: bảng mở ở mục đang tụng (đã cuộn xuống) vẫn thấy nút đóng.
  */
 export function ChantContentsSheet({
   open,
@@ -46,7 +48,7 @@ export function ChantContentsSheet({
   return (
     <Sheet open={open} onClose={onClose} label="Mục lục">
       <SheetHeader title="Mục lục" subtitle={`Tụng cả bài ${approxDurationLabel(props.totalMinutes)}`} onClose={onClose} />
-      <ContentsList {...props} onClose={onClose} />
+      <ContentsList {...props} />
     </Sheet>
   );
 }
@@ -58,9 +60,9 @@ function ContentsList({
   dailyMinutes,
   session,
   onJump,
+  onContinue,
   onDailyMinutesChange,
-  onClose,
-}: ContentsProps & { readonly onClose: () => void }) {
+}: ContentsProps) {
   const list = useRef<HTMLDivElement>(null);
   let current = -1;
   contents.forEach((entry, index) => {
@@ -115,7 +117,7 @@ function ContentsList({
           isCurrent={index === current}
           isBefore={index < current}
           // Mục đang tụng: đóng mục lục, tụng tiếp đúng chỗ đang dở; mục khác: mở bài ở đầu mục đó.
-          onClick={index === current ? onClose : () => onJump(entry.line)}
+          onClick={index === current ? onContinue : () => onJump(entry.line)}
         />
       ))}
     </div>

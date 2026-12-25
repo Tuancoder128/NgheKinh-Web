@@ -122,6 +122,36 @@ export function SearchScreen() {
 
   if (!results) return null;
   const notFound = isNotFound(results);
+  const chants = results.chants.length > 0 && (
+    <>
+      <SectionHeader title={`Bài tụng (${results.chants.length})`} />
+      {results.chants.map((chant) => (
+        <ChantCard
+          key={chant.id}
+          chant={chant}
+          onClick={() => {
+            hideKeyboard();
+            openChant(chant.id);
+          }}
+        />
+      ))}
+    </>
+  );
+  const prayers = results.prayers.length > 0 && (
+    <>
+      <SectionHeader title={`Văn khấn (${results.prayers.length})`} />
+      {results.prayers.map((prayer) => (
+        <PrayerCard
+          key={prayer.id}
+          prayer={prayer}
+          onClick={() => {
+            hideKeyboard();
+            openPrayer(prayer.id);
+          }}
+        />
+      ))}
+    </>
+  );
   return (
     <>
       <SearchField
@@ -174,36 +204,7 @@ export function SearchScreen() {
             </>
           ) : (
             <>
-              {results.chants.length > 0 && (
-                <>
-                  <SectionHeader title={`Bài tụng (${results.chants.length})`} />
-                  {results.chants.map((chant) => (
-                    <ChantCard
-                      key={chant.id}
-                      chant={chant}
-                      onClick={() => {
-                        hideKeyboard();
-                        openChant(chant.id);
-                      }}
-                    />
-                  ))}
-                </>
-              )}
-              {results.prayers.length > 0 && (
-                <>
-                  <SectionHeader title={`Văn khấn (${results.prayers.length})`} />
-                  {results.prayers.map((prayer) => (
-                    <PrayerCard
-                      key={prayer.id}
-                      prayer={prayer}
-                      onClick={() => {
-                        hideKeyboard();
-                        openPrayer(prayer.id);
-                      }}
-                    />
-                  ))}
-                </>
-              )}
+              {results.prayersFirst ? [prayers, chants] : [chants, prayers]}
               {results.videos.length > 0 && (
                 <>
                   <SectionHeader title={`Video (${results.videos.length})`} />

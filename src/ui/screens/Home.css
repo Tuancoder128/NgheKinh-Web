@@ -254,9 +254,10 @@
   flex-direction: column;
 }
 
+/* Nền sáng thì pha đậm hơn màu nhấn một chút cho đủ rõ. */
 .resume-row__label {
   font-weight: 700;
-  color: var(--primary);
+  color: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
 }
 
 .resume-row__detail {
@@ -375,6 +376,42 @@
 .streak-badge--active {
   background: #f2c25a;
   color: #3a2208;
+}
+
+/* Ba nút tới nhanh các mục bên dưới, chia đều bề ngang; màn hình rộng thì hình nằm cạnh chữ. */
+.home-jump {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 12px 16px 0;
+}
+
+.home-jump__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 8px 4px;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: var(--shape-medium);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  text-align: center;
+}
+
+.home-jump__button .icon {
+  color: var(--primary);
+}
+
+@media (min-width: 600px) {
+  .home-jump__button {
+    flex-direction: row;
+    gap: 10px;
+    min-height: 60px;
+  }
 }
 
 .home__categories {
