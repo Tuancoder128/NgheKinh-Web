@@ -1,7 +1,14 @@
 import type { CatalogIndex } from '../data/catalog';
 import { showComingSoon, showText, type UserMessage } from '../data/messages';
 import type { Category, Track } from '../data/model';
-import { chantProgress, favoriteSet, lastChant, toggleFavorite, unhideInstallFab } from '../data/userData';
+import {
+  chantProgress,
+  favoriteSet,
+  lastChant,
+  restoreChantProgress,
+  toggleFavorite,
+  unhideInstallFab,
+} from '../data/userData';
 import * as player from '../player/engine';
 import { playTracks } from '../player/playTracks';
 import { FEATURES } from './features';
@@ -95,6 +102,10 @@ export function onMessageAction(message: UserMessage): void {
     case 'unfavorited':
       // "Lấy lại" bài vừa bỏ lưu.
       if (!favoriteSet.value.has(message.trackId)) toggleFavorite(message.trackId, false);
+      break;
+    case 'chantRemoved':
+      // "Lấy lại" chỗ tụng dở vừa xoá.
+      restoreChantProgress(message.removed);
       break;
     case 'installFabHidden':
       // "Hiện lại" nút nổi thêm vào màn hình chính vừa lỡ tay ẩn.

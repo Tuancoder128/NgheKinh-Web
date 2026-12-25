@@ -20,17 +20,24 @@ import './Cards.css';
 
 const NO_BREAK_SPACE = ' ';
 
+interface ChantCardProps {
+  chant: Chant;
+  onClick: () => void;
+  /** Có thì cuối thẻ là nút thùng rác, thay cho mũi tên: xoá chỗ tụng dở của bài ("Đang tụng dở" ở Của tôi). */
+  onRemove?: () => void;
+}
+
 /**
  * Thẻ một bài tụng (ChantCard bên Android): tên bài chữ to, rõ cho người lớn tuổi dễ nhìn; người soạn dịch hay lời giới
  * thiệu ngắn ở dòng dưới, kèm thời gian tụng ước tính (khi đã đếm xong số chữ của bài). Bài đang tụng dở thì có thêm
  * phần đã tụng, để biết mở ra là tụng tiếp được. Bài văn cúng (chỉ có ở bản web) có hình nén hương thay hình quyển
- * kinh. Bấm vào đâu trên thẻ cũng mở bài.
+ * kinh. Bấm vào đâu trên thẻ cũng mở bài (trừ nút thùng rác, nếu có).
  */
-export function ChantCard({ chant, onClick }: { chant: Chant; onClick: () => void }) {
+export function ChantCard({ chant, onClick, onRemove }: ChantCardProps) {
   const minutes = chantMinutesOf(chant.id);
   const saved = chantProgress.value.get(chant.id);
   const progress = saved ? progressFraction(saved) : null;
-  return (
+  const card = (
     <button type="button" class="reading-card pressable" onClick={onClick}>
       <span class="reading-card__icon">
         {chant.offering ? <TopicIcon iconKey="incense" size={30} /> : <Icon name="autoStories" size={28} />}
@@ -48,8 +55,22 @@ export function ChantCard({ chant, onClick }: { chant: Chant; onClick: () => voi
           </>
         )}
       </span>
-      <Icon name="keyboardArrowRight" class="card-arrow" />
+      {!onRemove && <Icon name="keyboardArrowRight" class="card-arrow" />}
     </button>
+  );
+  if (!onRemove) return card;
+  return (
+    <div class="removable-card">
+      {card}
+      <button
+        type="button"
+        class="icon-button pressable removable-card__remove"
+        onClick={onRemove}
+        aria-label={`Xoá chỗ tụng dở: ${chant.title}`}
+      >
+        <Icon name="deleteOutline" size={26} />
+      </button>
+    </div>
   );
 }
 

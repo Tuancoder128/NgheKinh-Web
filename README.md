@@ -232,8 +232,9 @@ Còn lại:
 Đợt sau (gọn Trang chủ, bớt chuyển động, bớt tốn 4G). Khác bản Android, nếu muốn giống thì nên sửa cả ba bản:
 
 - **Chủ đề có bài nghe đứng trước chủ đề video** ở hàng "Chủ đề" (bên Android giữ thứ tự của danh mục: bốn chủ đề một
-  video đứng trước Kinh Địa Tạng). Trang là để nghe kinh: bài nghe phát tiếp khi tắt màn hình, điều khiển được trên màn
-  hình khoá; video YouTube thì không.
+  video đứng trước Kinh Địa Tạng). Trang là để nghe kinh: bài nghe phát tiếp khi tắt màn hình, điều khiển được trên
+  màn hình khoá; video YouTube thì không. Riêng Chú Đại Bi, Chú Dược Sư đứng đầu hàng dù là video (người dùng bảo,
+  25/12/2026).
 - **Hàng playlist của kênh ở Trang chủ chỉ hiện 6 danh sách đầu** (theo thứ tự của kênh, toàn về kinh, pháp), cuối hàng
   là ô "Xem thêm 13 danh sách"; bấm vào thì hiện nốt, tiêu điểm tới danh sách đầu tiên vừa hiện. Bên Android hiện cả 19,
   nửa sau là Nhạc Mới, MV Nhạc, English Music, Live Shows, YouTube Short, Karaoke… Trang chuyên đề vẫn hiện hết.
@@ -1180,6 +1181,56 @@ ghi từ bản cũ ở năm chỗ trong bài vẫn mở được; các bài khá
 đổi; trên bản chép thử mà đổi tên mục, bỏ mất mục sau, hay thêm tên Làng Mai thì đều báo lỗi và không ghi gì.
 
 - [ ] Điện thoại thật: mở Kinh A Di Đà đang tụng dở từ bản cũ.
+
+## Nút thùng rác ở "Đang tụng dở"
+
+Người dùng nhờ (25/12/2026): danh sách "Đang tụng dở" ở tab Của tôi có thêm hình thùng rác, bấm vào thì xoá phần đang
+tụng dở của bài đó. Bản Android, iOS chưa có.
+
+- Nút nằm cuối thẻ, thay cho mũi tên, rộng 48 px. Chạm chỗ khác trên thẻ thì vẫn tụng tiếp như trước. Thẻ bài tụng ở
+  Trang chủ, Tìm kiếm, "Bài tụng đã lưu" và mục "Đang nghe dở" giữ nguyên.
+- Bấm là xoá ngay, không hỏi lại. Cuối màn hình báo "Đã xoá chỗ tụng dở của bài …" kèm nút "Lấy lại" trong 10 giây:
+  lấy lại đúng câu, đúng thứ tự cũ. Xoá liền mấy bài thì "Lấy lại" là của bài vừa xoá.
+- Chỉ xoá chỗ tụng dở; bài đã lưu, lịch công phu, số phút tụng mỗi ngày còn nguyên. Dòng "Tụng tiếp" ở Trang chủ và
+  lời nhắc tụng chuyển sang bài dở kế tiếp.
+- Vừa xoá xong thì danh sách không nhận chạm trong 0,7 giây (`SETTLE_MS` trong `LibraryScreen.tsx`), vẫn cuộn được.
+  Lúc thử mới thấy: bài dưới dồn lên đúng chỗ ngón tay, nên chạm hai lần liền là xoá luôn bài kế, hay đổi tim của bài
+  nghe ở dưới.
+
+Đã thử trên bản build (320 px chữ to nhất, 390, 900, 1440 px; nền tối, nền sáng): xoá, lấy lại, xoá liền hai bài, xoá
+hết rồi lấy lại từ màn trống, mở lại trang, tụng xong rồi xoá, chạm hai lần cách nhau 120 tới 400 mili giây, vuốt ngay
+sau khi xoá, chỉ dùng bàn phím. Nút không đè lên chữ; thẻ bài tụng ở chỗ khác y như trước.
+
+Thấy thêm khi thử, có từ trước, chưa sửa: ở nền sáng, nhãn "Đang tụng dở" trên thẻ có độ tương phản 4,26, thấp hơn mức
+axe cần (4,5).
+
+- [ ] Điện thoại thật: xoá một bài đang tụng dở rồi bấm "Lấy lại".
+
+## Chú Đại Bi, Chú Dược Sư trong phần Chủ đề
+
+Người dùng nhờ (25/12/2026): thêm hai chủ đề ở đầu hàng "Chủ đề", Chú Đại Bi rồi Chú Dược Sư, bấm vào là tự phát video
+YouTube người dùng đưa, có đủ chức năng như các chủ đề khác. Bản Android, iOS chưa có.
+
+| Chủ đề | Video | Kênh | Dài |
+| --- | --- | --- | --- |
+| Chú Đại Bi | https://www.youtube.com/watch?v=g6Fzd1FTQbo | An Tịnh Đạo | 2:13:15 |
+| Chú Dược Sư | https://www.youtube.com/watch?v=qaeYYfmzQyY | Buddha Mantra | 1:34:29 |
+
+- Dữ liệu ở `src/data/chuDe.json`, không ghi vào `catalog.json` vì `npm run sync-android` chép đè. `withWebOnly` trong
+  `catalog.ts` ghép vào danh mục, nên hai chủ đề này chạy đúng như chủ đề video có sẵn: tự phát có tiếng, "Nghe gần
+  đây", tìm kiếm.
+- Chủ đề có `"pinned": true` đứng đầu hàng, theo thứ tự trong tệp, trước cả chủ đề có bài nghe.
+- Đường dẫn Chú Dược Sư người dùng đưa kèm danh sách trộn tự động của YouTube (`list=RD…`). Trang chỉ lấy đúng video
+  này: danh sách trộn do YouTube tự chọn, không biết trước có những gì.
+- Trình phát của YouTube gắn nhãn "AI" cho cả hai video; bấm vào nhãn thì ghi "Âm thanh hoặc hình ảnh do AI chỉnh sửa
+  hoặc tạo hoàn toàn". Phần mô tả không ghi ai tụng.
+
+Đã thử trên bản build, để trình duyệt chặn tự phát như máy thật: chạm thẻ ở Trang chủ, bấm từ Tìm kiếm, từ "Nghe gần
+đây", Enter trên bàn phím thì video tự phát có tiếng; quay lại thì dừng, mở chủ đề kia thì phát đúng video của nó. Mở
+thẳng đường dẫn thì hiện lời nhắc chạm ▶, chạm là phát. Mất mạng thì báo, có mạng lại thì tự phát. Các chủ đề cũ giữ
+đúng thứ tự; axe không báo lỗi.
+
+- [ ] Điện thoại thật: bấm Chú Đại Bi, rồi Chú Dược Sư (iPhone có thể phải chạm ▶ ở video đầu tiên).
 
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 

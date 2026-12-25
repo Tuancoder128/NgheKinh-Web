@@ -139,14 +139,15 @@ function spotlightTeachers(index: CatalogIndex) {
 /**
  * Chủ đề ở hàng "Chủ đề". Chưa có trang chuyên đề thì chủ đề của các vị vẫn hiện ở đây, để không mất bài.
  *
- * Chủ đề có bài nghe đứng trước chủ đề video (khác bản Android, giữ đúng thứ tự của danh mục): trang là để nghe kinh, và
- * bài nghe phát tiếp được khi tắt màn hình, điều khiển được trên màn hình khoá, còn video YouTube thì không. Người lớn
- * tuổi chạm thẻ đầu tiên là nghe được ngay.
+ * Đứng đầu là các chủ đề "pinned" (Chú Đại Bi rồi Chú Dược Sư: người dùng bảo, 25/12/2026). Sau đó, chủ đề có bài nghe
+ * đứng trước chủ đề video (khác bản Android, giữ đúng thứ tự của danh mục): trang là để nghe kinh, và bài nghe phát
+ * tiếp được khi tắt màn hình, điều khiển được trên màn hình khoá, còn video YouTube thì không.
  */
 function homeCategories(index: CatalogIndex): Category[] {
   const hidden = FEATURES.spotlight ? new Set(spotlightTeachers(index).flatMap((teacher) => teacher.categoryIds)) : new Set();
-  const categories = index.catalog.categories.filter((category) => !hidden.has(category.id));
-  return [...categories.filter((c) => c.videos.length === 0), ...categories.filter((c) => c.videos.length > 0)];
+  const rank = (category: Category) => (category.pinned ? 0 : category.videos.length === 0 ? 1 : 2);
+  // sort của JS giữ nguyên thứ tự các chủ đề cùng hạng.
+  return index.catalog.categories.filter((category) => !hidden.has(category.id)).sort((a, b) => rank(a) - rank(b));
 }
 
 function homeChannels(index: CatalogIndex) {

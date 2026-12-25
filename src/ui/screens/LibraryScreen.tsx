@@ -1,6 +1,7 @@
+import { useState } from 'preact/hooks';
 import { openChant, openVideos, playAndOpen } from '../../app/actions';
 import { catalogIndex } from '../../data/catalog';
-import { showUnfavorited } from '../../data/messages';
+import { showChantRemoved, showUnfavorited } from '../../data/messages';
 import type { Chant, Track } from '../../data/model';
 import {
   chantProgress,
@@ -12,6 +13,7 @@ import {
   recentVideoKey,
   recentVideos,
   recents,
+  removeChantProgress,
   toggleFavorite,
   videoIdOfRecent,
   type RecentVideo,
@@ -30,11 +32,14 @@ const MAX_LISTENING = 10;
 const MIN_OFTEN_DAYS = 3;
 const MAX_OFTEN = 10;
 const CONFIRM_CLEAR = 'confirm-clear-recents';
+/** Vừa xoá một bài thì các bài dưới dồn lên: chừng này mili giây không nhận chạm, kẻo chạm hai lần là xoá cả bài kế. */
+const SETTLE_MS = 700;
 
 /**
  * "Của tôi" (LibraryScreen.kt bên Android): một trang cuộn, không chia tab con (người lớn tuổi hay không để ý hàng tab
  * nhỏ trên đầu), mỗi mục một tiêu đề to, xếp theo việc hay cần nhất, từ trên xuống:
- * 1. Đang tụng dở: chạm là tụng tiếp ngay đúng chỗ dở, không hỏi lại.
+ * 1. Đang tụng dở: chạm là tụng tiếp ngay đúng chỗ dở, không hỏi lại. Nút thùng rác xoá chỗ dở của bài (chỉ có ở bản
+ *    web); lỡ tay thì có "Lấy lại".
  * 2. Đang nghe dở: chạm là nghe tiếp.
  * 3. Bài tụng đã lưu, 4. Bài nghe đã lưu.
  * 5. Bài hay nghe (chỉ có ở bản web): bài bác nghe nhiều ngày mà chưa lưu, tự có, không phải nhớ bấm lưu.
@@ -45,6 +50,7 @@ const CONFIRM_CLEAR = 'confirm-clear-recents';
 export function LibraryScreen() {
   const index = catalogIndex.value;
   const confirm = useOverlay(CONFIRM_CLEAR);
+  const [settling, setSettling] = useState(false);
   if (!index) return null;
   const pick = (ids: Iterable<string>) => {
     const tracks: Track[] = [];
@@ -90,6 +96,15 @@ export function LibraryScreen() {
     if (wasFavorite) showUnfavorited(track.id, track.title);
   };
 
+  // Xoá chỗ tụng dở cũng vậy: bài biến mất khỏi "Đang tụng dở" ngay.
+  const removeChanting = (chant: Chant) => () => {
+    const removed = removeChantProgress(chant.id);
+    if (!removed) return;
+    showChantRemoved(chant.title, removed);
+    setSettling(true);
+    window.setTimeout(() => setSettling(false), SETTLE_MS);
+  };
+
   const empty =
     chanting.length === 0 &&
     listening.length === 0 &&
@@ -107,12 +122,17 @@ export function LibraryScreen() {
   }
   return (
     <div class="screen-scroll">
-      <div class="screen-content library">
+      <div class={settling ? 'screen-content library library--settling' : 'screen-content library'}>
         {chanting.length > 0 && (
           <>
             <SectionHeader title="Đang tụng dở" subtitle="Chạm vào bài để tụng tiếp đúng chỗ đang dở" />
             {chanting.map((chant) => (
-              <ChantCard key={chant.id} chant={chant} onClick={() => openChant(chant.id, true)} />
+              <ChantCard
+                key={chant.id}
+                chant={chant}
+                onClick={() => openChant(chant.id, true)}
+                onRemove={removeChanting(chant)}
+              />
             ))}
           </>
         )}

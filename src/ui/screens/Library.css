@@ -2,6 +2,11 @@
   padding-top: 4px;
 }
 
+/* Vừa xoá một bài, danh sách đang dồn lên (SETTLE_MS trong LibraryScreen.tsx); vẫn cuộn được. */
+.library--settling {
+  pointer-events: none;
+}
+
 .library__clear {
   display: flex;
   align-items: center;

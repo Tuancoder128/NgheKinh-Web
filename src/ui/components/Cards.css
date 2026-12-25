@@ -69,6 +69,22 @@
   background: var(--primary);
 }
 
+/* Thẻ có nút thùng rác ("Đang tụng dở" ở Của tôi): nút đè lên cuối thẻ, đúng chỗ mũi tên của thẻ thường. */
+.removable-card {
+  position: relative;
+}
+
+.removable-card .reading-card {
+  padding-right: 52px;
+}
+
+.removable-card .removable-card__remove {
+  position: absolute;
+  top: calc(50% - 24px);
+  right: 20px;
+  color: var(--on-surface-variant);
+}
+
 /* ---- Văn khấn ---- */
 
 .prayer-card {

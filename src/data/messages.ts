@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { formatClock } from '../domain/text';
+import type { RemovedChantProgress } from './userData';
 
 /**
  * Thông báo dùng chung toàn trang (như UserMessages.kt bên Android): nơi nào cần báo thì thêm vào hàng đợi, khung trang
@@ -12,6 +13,13 @@ export type UserMessage =
   | { readonly kind: 'resumed'; readonly id: number; readonly positionMs: number; readonly trackId: string }
   /** Vừa bỏ lưu bài [trackId], kèm nút "Lấy lại" phòng khi chạm nhầm vào hình trái tim. */
   | { readonly kind: 'unfavorited'; readonly id: number; readonly trackId: string; readonly title: string }
+  /** Vừa xoá chỗ tụng dở của bài [title], kèm nút "Lấy lại" phòng khi chạm nhầm vào thùng rác. */
+  | {
+      readonly kind: 'chantRemoved';
+      readonly id: number;
+      readonly title: string;
+      readonly removed: RemovedChantProgress;
+    }
   /** Vừa ẩn nút nổi "Thêm Nghe Kinh vào màn hình chính", kèm nút "Hiện lại" phòng khi chạm nhầm vào dấu ✕. */
   | { readonly kind: 'installFabHidden'; readonly id: number };
 
@@ -23,6 +31,8 @@ export function displayText(message: UserMessage): string {
       return `Nghe tiếp từ ${formatClock(message.positionMs)}`;
     case 'unfavorited':
       return `Đã bỏ lưu bài “${message.title}”`;
+    case 'chantRemoved':
+      return `Đã xoá chỗ tụng dở của bài “${message.title}”`;
     case 'installFabHidden':
       return 'Đã ẩn nút thêm vào màn hình chính. Khi cần, bác vào Cài đặt để thêm.';
   }
@@ -35,6 +45,7 @@ export function actionLabel(message: UserMessage): string | null {
     case 'resumed':
       return 'Nghe từ đầu';
     case 'unfavorited':
+    case 'chantRemoved':
       return 'Lấy lại';
     case 'installFabHidden':
       return 'Hiện lại';
@@ -57,6 +68,12 @@ export function showResumed(positionMs: number, trackId: string): void {
 
 export function showUnfavorited(trackId: string, title: string): void {
   messages.value = [...messages.peek(), { kind: 'unfavorited', id: ++nextId, trackId, title }];
+}
+
+/** Xoá liền mấy bài thì chỉ báo bài vừa xoá, không chờ các thẻ báo trước hiện hết: "Lấy lại" luôn là của bài đó. */
+export function showChantRemoved(title: string, removed: RemovedChantProgress): void {
+  const others = messages.peek().filter((message) => message.kind !== 'chantRemoved');
+  messages.value = [...others, { kind: 'chantRemoved', id: ++nextId, title, removed }];
 }
 
 export function showInstallFabHidden(): void {

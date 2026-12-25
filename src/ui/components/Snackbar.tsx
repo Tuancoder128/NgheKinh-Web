@@ -27,9 +27,12 @@ export function SnackbarHost() {
 function Snackbar({ message }: { message: UserMessage }) {
   const [leaving, setLeaving] = useState(false);
   const action = actionLabel(message);
-  // "Lấy lại" bài vừa bỏ lưu, và lời dài như báo mất mạng: để lâu hơn, người lớn tuổi kịp đọc và bấm.
+  // "Lấy lại" bài vừa bỏ lưu, vừa xoá, và lời dài như báo mất mạng: để lâu hơn, người lớn tuổi kịp đọc và bấm.
   const long =
-    message.kind === 'unfavorited' || message.kind === 'installFabHidden' || (message.kind === 'text' && message.long);
+    message.kind === 'unfavorited' ||
+    message.kind === 'chantRemoved' ||
+    message.kind === 'installFabHidden' ||
+    (message.kind === 'text' && message.long);
   const dismiss = useLatest((acted: boolean) => {
     if (leaving) return;
     if (acted) onMessageAction(message);

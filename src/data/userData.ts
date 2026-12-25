@@ -498,6 +498,30 @@ export function saveChantProgress(chantId: string, line: number, lineCount: numb
   save(chantProgressList, 'chantProgress', next.slice(0, MAX_CHANT_PROGRESS));
 }
 
+/** Chỗ tụng dở vừa xoá, đủ để lấy lại đúng như cũ: bài nào, dở ở đâu, đứng thứ mấy trong danh sách. */
+export interface RemovedChantProgress extends ReadingProgress {
+  readonly chantId: string;
+  readonly index: number;
+}
+
+/** Xoá chỗ tụng dở của bài [chantId] (thùng rác ở mục "Đang tụng dở"); null khi bài không có chỗ dở. */
+export function removeChantProgress(chantId: string): RemovedChantProgress | null {
+  const list = chantProgressList.peek();
+  const index = list.findIndex(([id]) => id === chantId);
+  if (index < 0) return null;
+  const [, line, lineCount] = list[index];
+  save(chantProgressList, 'chantProgress', list.filter((_, i) => i !== index));
+  return { chantId, line, lineCount, index };
+}
+
+/** Lấy lại chỗ tụng dở vừa lỡ tay xoá, đúng thứ tự cũ; bài đã có chỗ dở mới (vừa tụng lại) thì giữ chỗ mới. */
+export function restoreChantProgress({ chantId, line, lineCount, index }: RemovedChantProgress): void {
+  const list = [...chantProgressList.peek()];
+  if (list.some(([id]) => id === chantId)) return;
+  list.splice(index, 0, [chantId, line, lineCount]);
+  save(chantProgressList, 'chantProgress', list.slice(0, MAX_CHANT_PROGRESS));
+}
+
 export function setDedication(names: string): void {
   save(dedication, 'dedication', names.slice(0, MAX_DEDICATION_LENGTH));
 }

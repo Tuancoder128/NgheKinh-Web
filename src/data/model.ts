@@ -153,6 +153,8 @@ export interface Category {
   readonly colors: readonly string[];
   /** Chủ đề gồm video YouTube tự chọn thay cho bài audio. */
   readonly videos: readonly PlaylistVideo[];
+  /** Đứng đầu hàng "Chủ đề" ở Trang chủ, trước cả các chủ đề có bài nghe. */
+  readonly pinned: boolean;
 }
 
 export interface Track {
@@ -225,6 +227,7 @@ export function normalizeCatalog(raw: Raw): Catalog {
       icon: str(c.icon),
       colors: strings(c.colors),
       videos: list(c.videos, video),
+      pinned: c.pinned === true,
     })),
     tracks: list(raw.tracks, (t) => ({
       id: String(t.id),
