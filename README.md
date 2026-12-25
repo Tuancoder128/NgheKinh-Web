@@ -1116,6 +1116,50 @@ thẻ ở Trang chủ, từng câu, tự chạy, đếm mười lần, bảng t�
 - [ ] Xin phép chùa: trang của chùa ghi © 2026 Thiền Tôn Phật Quang, không ghi cho dùng lại.
 - [ ] Điện thoại thật: tụng thử một bài văn cúng, đọc thử Kệ phóng sinh.
 
+## Chú Đại Bi trong phần Tụng kinh
+
+Người dùng nhờ (25/12/2026): thêm Chú Đại Bi theo tệp PDF người dùng đưa, có đủ chức năng như các bài khác trong phần
+Tụng kinh. Lời lấy trọn "Nghi thức trì chú Đại Bi" (trang 16 tới 32 của tệp) trong sách "Nghi thức trì chú Đại Bi, chú
+Dược Sư và niệm Phật A Di Đà", TT. Thích Nhật Từ biên soạn, NXB Hồng Đức, 2014. Hai nghi thức còn lại trong sách (chú
+Dược Sư, niệm Phật A Di Đà) chưa đưa vào. Bản Android, iOS chưa có.
+
+Thẻ "Chú Đại Bi" nằm cuối phần Tụng kinh ở Trang chủ: 15 mục, tụng cả bài khoảng 40 phút ở nhịp Chậm. Chỉ muốn tụng thần
+chú thì bấm Mục lục, chọn "6. Thần Chú Đại Bi" (khoảng 7 phút).
+
+Cách làm:
+
+- Tên bài ở `src/data/tungKinh.json`, lời bài ở `public/data/tung-kinh/chu-dai-bi.txt`, cùng cách viết với
+  `public/data/chants/`. Không ghi vào `catalog.json` hay `chants/`: `npm run sync-android` chép đè, xoá hai chỗ đó.
+- `loadCatalog()` ghép bài vào sau sáu bài chép từ Android; `scripts/sharePages.ts` tạo trang xem trước. Không ghi
+  `offering` nên đây là bài tụng kinh như mọi bài khác, màn tụng không phải viết thêm gì: chữ tự chạy, từng câu, chuông,
+  "(3 lần)", "(7 lần)", mục lục, "Mỗi ngày tụng", tụng tiếp chỗ dở, phần tụng hôm nay, hồi hướng, lịch công phu, lưu vào
+  Của tôi, gửi cho người thân, tìm kiếm, nhắc tụng, mở khi không có mạng.
+
+Khác với sách chỉ ở cách trình bày, lời giữ nguyên:
+
+- Lời dặn của mục 1 và mục 3 có hai câu thì mỗi câu một ngoặc, như thế thì không bị tụng thành lời.
+- Câu nguyện dài ở mục 1 xuống dòng ở dấu ":" và ";" cho dễ theo; bỏ dấu "-" ở đầu dòng.
+- "(3 xá) OOO" của mục 13 đưa lên cuối câu ngay trên: dấu chuông đứng một mình một dòng thì chuông không kêu.
+- Trong thần chú, sách in "phạt xà da đế, ma ha phạt xa da đế"; bài chú này trong Kinh Dược Sư của trang ghi cả hai chỗ
+  là "xà". Có lẽ sách in thiếu dấu, nhưng trang vẫn giữ đúng theo sách.
+
+Đã so từng chữ với tệp PDF: chỉ khác bốn dấu câu ở lời dặn của mục 1 và mục 3. Đã thử trên bản build (Trang chủ, đầu
+bài, mục lục, thần chú ở 320 px chữ to nhất, 375, 900, 1440 px; nền tối, nền sáng, bốn nền đọc): tự chạy từ đầu tới hết
+(đủ mọi câu, đủ số lần, đủ 58 tiếng chuông trong sách và một tiếng mở đầu), từng câu, chỗ dở, địa chỉ của thông báo nhắc
+tụng, buổi 15 phút tự dừng, bảng tụng xong, lưu, gửi, trang xem trước, tìm kiếm có dấu và không dấu, mất mạng, chỉ dùng
+bàn phím. Các bài cũ và văn cúng vẫn như trước.
+
+Thấy thêm khi thử, có từ trước ở mọi bài tụng, chưa sửa:
+
+- Nền sáng có hai chỗ độ tương phản thấp hơn mức axe cần (4,5): "đang tụng" trong Mục lục (4,37), "Hồi hướng cho" ở bảng
+  tụng xong (4,18).
+- Chữ đọc để ở nấc to nhất (44): câu đang tụng vừa có "(3 lần)" vừa có ba hình chuông thì cuối câu thò ra ngoài mép phải
+  (điện thoại rộng 390 px thò 24 px), vì `.rl-tail` không cho xuống hàng. Từ cỡ 36 trở xuống thì vừa; máy 320 px, hay để
+  chữ cả trang to nhất, thì bị sớm hơn.
+
+- [ ] Xin phép Chùa Giác Ngộ (chung với Kinh A Di Đà): sách có bản quyền, chưa xin phép.
+- [ ] Điện thoại thật: tụng thử Chú Đại Bi.
+
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 
 Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: tới giờ, điện thoại hiện thông báo của Nghe Kinh, kể cả khi

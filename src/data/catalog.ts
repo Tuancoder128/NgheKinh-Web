@@ -12,6 +12,7 @@ import {
   type Track,
   type YouTubePlaylist,
 } from './model';
+import tungKinh from './tungKinh.json';
 import vanCung from './vanCung.json';
 
 /** Danh mục kèm bảng tra theo mã, dựng một lần sau khi đọc. */
@@ -127,12 +128,16 @@ export const catalogError = signal<string | null>(null);
 export const catalog = computed(() => catalogIndex.value?.catalog ?? null);
 
 /**
- * Thêm các bài văn cúng (vanCung.json, chỉ có ở bản web) vào danh mục [raw]. Danh mục chép từ bản Android nên không ghi
- * thẳng vào đó được: lần `npm run sync-android` sau là mất.
+ * Thêm các bài chỉ có ở bản web vào danh mục [raw]: bài tụng kinh (tungKinh.json) rồi văn cúng (vanCung.json). Danh mục
+ * chép từ bản Android nên không ghi thẳng vào đó được: lần `npm run sync-android` sau là mất.
  */
-function withOfferings(raw: Record<string, unknown>): Record<string, unknown> {
-  const joined = (key: 'sources' | 'chants') => [...(Array.isArray(raw[key]) ? raw[key] : []), ...vanCung[key]];
-  return { ...raw, sources: joined('sources'), chants: joined('chants') };
+function withWebOnly(raw: Record<string, unknown>): Record<string, unknown> {
+  const listed = (key: 'sources' | 'chants') => (Array.isArray(raw[key]) ? raw[key] : []);
+  return {
+    ...raw,
+    sources: [...listed('sources'), ...vanCung.sources],
+    chants: [...listed('chants'), ...tungKinh.chants, ...vanCung.chants],
+  };
 }
 
 /**
@@ -143,7 +148,7 @@ export async function loadCatalog(): Promise<void> {
   try {
     const response = await fetch('./data/catalog.json', { cache: 'no-cache' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    catalogIndex.value = indexCatalog(normalizeCatalog(withOfferings(await response.json())));
+    catalogIndex.value = indexCatalog(normalizeCatalog(withWebOnly(await response.json())));
     catalogError.value = null;
   } catch (error) {
     console.error('Không đọc được danh mục', error);

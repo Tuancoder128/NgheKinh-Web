@@ -1,5 +1,6 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import catalog from '../public/data/catalog.json';
+import tungKinh from '../src/data/tungKinh.json';
 import vanCung from '../src/data/vanCung.json';
 import { MOVED_PRAYERS } from '../src/domain/moved';
 
@@ -123,7 +124,9 @@ export function sharePages(): Plugin {
         const description = `${about ? `${about}. ` : ''}Bấm để nghe trên Nghe Kinh.`;
         emit('nghe', track.id, track.title, `Cùng nghe ${track.title}`, description);
       }
-      for (const chant of [...data.chants, ...(vanCung.chants as CatalogData['chants'])]) {
+      // Bài chỉ có ở bản web (tungKinh.json, vanCung.json) không nằm trong catalog.json: xem withWebOnly ở catalog.ts.
+      const webOnly = [...tungKinh.chants, ...vanCung.chants] as CatalogData['chants'];
+      for (const chant of [...data.chants, ...webOnly]) {
         const about = chant.subtitle ? `${chant.subtitle}. ` : '';
         const description = `${about}Tụng theo lời trên Nghe Kinh: chữ to, tự chạy theo nhịp.`;
         const title = chant.offering ? chant.title : `Cùng tụng ${chant.title}`;

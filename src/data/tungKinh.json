@@ -1,0 +1,11 @@
+{
+  "chants": [
+    {
+      "id": "chu-dai-bi",
+      "title": "Chú Đại Bi",
+      "subtitle": "Nghi thức trì chú · TT. Thích Nhật Từ biên soạn",
+      "textAsset": "tung-kinh/chu-dai-bi.txt",
+      "sourceId": "giac-ngo"
+    }
+  ]
+}

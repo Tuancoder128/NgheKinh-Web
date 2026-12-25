@@ -1,8 +1,8 @@
 # Nghe Kinh Web – quy tắc dự án
 
 Bản web (PWA) của Nghe Kinh Android (`../NgheKinh`). Giao diện, chữ và cách dùng làm theo bản Android; danh mục kinh
-dùng chung, chép sang bằng `npm run sync-android` (trừ văn cúng, kệ phóng sinh: chỉ có ở bản web). Việc đã xong và còn
-lại: xem README.md.
+dùng chung, chép sang bằng `npm run sync-android` (trừ Chú Đại Bi, văn cúng, kệ phóng sinh: chỉ có ở bản web). Việc đã
+xong và còn lại: xem README.md.
 
 Từ 24/12/2026 chỉ làm tiếp bản web (người dùng bảo): việc mới chỉ làm ở kho này, không sửa, không đẩy code hay gợi ý chép
 sang bản Android, iOS, trừ khi người dùng nhờ đích danh bản đó.
@@ -21,7 +21,7 @@ Trang **không bao giờ** được chứa nội dung của Làng Mai / Plum Vil
 Kiểm tra (kết quả phải rỗng):
 
 ```bash
-rg -i "làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh" public/data/catalog.json public/data/van-cung src
+rg -i "làng mai|lang mai|langmai|plum ?village|nhất hạnh|nhat hanh" public/data/catalog.json public/data/van-cung public/data/tung-kinh src
 ```
 
 ## Không viết test
@@ -167,6 +167,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
 - Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
   khấn", rồi "Văn cúng" (có Kệ phóng sinh).
+- Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
+  `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
+  như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi
+  `offering` thì là bài tụng kinh như mọi bài khác, chia theo "Mỗi ngày tụng" được. Lời dặn có hai câu thì mỗi câu một
+  ngoặc, kẻo bị tụng thành lời; dấu chuông "O" để ở cuối câu có tụng, đứng một mình một dòng thì chuông không kêu.
 - Văn cúng (chỉ có ở bản web): tên bài, nguồn, lời giới thiệu ở `src/data/vanCung.json`, lời bài ở
   `public/data/van-cung/*.txt` (cách viết như `public/data/chants/`). Đừng ghi vào `catalog.json` hay `chants/`:
   `npm run sync-android` chép đè. Chúng là bài tụng (`Chant`, `offering: true`), mở ở `#/tung-kinh/<id>`, nên chức năng
