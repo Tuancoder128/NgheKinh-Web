@@ -15,7 +15,7 @@ import { approxDurationLabel } from '../../domain/durations';
 import { percentLabel } from '../../domain/text';
 import { chantMinutesOf } from '../../reading/chantLines';
 import { endColor, gradient, startColor } from '../colors';
-import { BodhiLeaf, Icon, TopicIcon } from '../Icon';
+import { BodhiLeaf, Icon, TopicIcon, TrashIcon } from '../Icon';
 import './Cards.css';
 
 const NO_BREAK_SPACE = ' ';
@@ -68,7 +68,7 @@ export function ChantCard({ chant, onClick, onRemove }: ChantCardProps) {
         onClick={onRemove}
         aria-label={`Xoá chỗ tụng dở: ${chant.title}`}
       >
-        <Icon name="deleteOutline" size={26} />
+        <TrashIcon size={26} />
       </button>
     </div>
   );

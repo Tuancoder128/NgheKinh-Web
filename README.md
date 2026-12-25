@@ -1195,10 +1195,14 @@ tụng dở của bài đó. Bản Android, iOS chưa có.
 - Vừa xoá xong thì danh sách không nhận chạm trong 0,7 giây (`SETTLE_MS` trong `LibraryScreen.tsx`), vẫn cuộn được.
   Lúc thử mới thấy: bài dưới dồn lên đúng chỗ ngón tay, nên chạm hai lần liền là xoá luôn bài kế, hay đổi tim của bài
   nghe ở dưới.
+- Hình thùng rác đỏ là hình người dùng đưa cùng ngày (`src/assets/vectors/trash.svg`, vẽ bằng `TrashIcon` trong
+  `Icon.tsx`), thay cho hình viền một màu. Cả ba nút xoá có hình thùng rác đều dùng: nút này, "Xoá danh sách nghe gần
+  đây" ở tab Của tôi, "Xoá các bài đã cất" ở Cài đặt. Cỡ hình, cỡ nút và cách xoá giữ nguyên.
 
 Đã thử trên bản build (320 px chữ to nhất, 390, 900, 1440 px; nền tối, nền sáng): xoá, lấy lại, xoá liền hai bài, xoá
 hết rồi lấy lại từ màn trống, mở lại trang, tụng xong rồi xoá, chạm hai lần cách nhau 120 tới 400 mili giây, vuốt ngay
-sau khi xoá, chỉ dùng bàn phím. Nút không đè lên chữ; thẻ bài tụng ở chỗ khác y như trước.
+sau khi xoá, chỉ dùng bàn phím. Nút không đè lên chữ; thẻ bài tụng ở chỗ khác y như trước. Đổi sang thùng rác đỏ xong
+thử lại cả ba nút (320 px chữ to nhất, 390, 1440 px): đủ màu trên nền tối và nền sáng, bấm vào xoá đúng như trước.
 
 Thấy thêm khi thử, có từ trước, chưa sửa: ở nền sáng, nhãn "Đang tụng dở" trên thẻ có độ tương phản 4,26, thấp hơn mức
 axe cần (4,5).

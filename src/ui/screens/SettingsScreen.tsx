@@ -44,7 +44,7 @@ import {
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallCard } from '../components/InstallCard';
 import { useOverlay } from '../hooks';
-import { Icon } from '../Icon';
+import { Icon, TrashIcon } from '../Icon';
 import { toggleSpeechDebug } from '../speech';
 import { PushReminder } from './PushReminder';
 import './Settings.css';
@@ -463,7 +463,7 @@ function OfflineAudioCard() {
       {count > 0 && (
         <div class="settings__actions">
           <button type="button" class="outlined-button pressable" onClick={confirm.show}>
-            <Icon name="deleteOutline" size={18} />
+            <TrashIcon size={18} />
             <span>Xoá các bài đã cất</span>
           </button>
         </div>

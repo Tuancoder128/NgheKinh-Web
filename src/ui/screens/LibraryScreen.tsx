@@ -23,7 +23,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, SectionHeader, TrackRow } from '../components/Rows';
 import { VideoRow } from '../components/VideoRow';
 import { useOverlay } from '../hooks';
-import { Icon } from '../Icon';
+import { TrashIcon } from '../Icon';
 import './Library.css';
 
 /** "Đang nghe dở" chỉ hiện chừng này bài mới nghe nhất; bài cũ hơn vẫn có ở "Nghe gần đây". */
@@ -192,7 +192,7 @@ export function LibraryScreen() {
         )}
         {(recent.length > 0 || often.length > 0) && (
           <button type="button" class="library__clear pressable" onClick={confirm.show}>
-            <Icon name="deleteOutline" size={22} />
+            <TrashIcon size={22} />
             <span class="t-title-medium">Xoá danh sách nghe gần đây</span>
           </button>
         )}

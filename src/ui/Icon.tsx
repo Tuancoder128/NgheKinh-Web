@@ -1,3 +1,4 @@
+import { useId } from 'preact/hooks';
 import arrowBack from '@material-design-icons/svg/round/arrow_back.svg?raw';
 import arrowForward from '@material-design-icons/svg/round/arrow_forward.svg?raw';
 import autoStories from '@material-design-icons/svg/round/auto_stories.svg?raw';
@@ -7,7 +8,6 @@ import checkCircle from '@material-design-icons/svg/round/check_circle.svg?raw';
 import clear from '@material-design-icons/svg/round/clear.svg?raw';
 import copyright from '@material-design-icons/svg/round/copyright.svg?raw';
 import close from '@material-design-icons/svg/round/close.svg?raw';
-import deleteOutline from '@material-design-icons/svg/round/delete_outline.svg?raw';
 import download from '@material-design-icons/svg/round/download.svg?raw';
 import favorite from '@material-design-icons/svg/round/favorite.svg?raw';
 import favoriteBorder from '@material-design-icons/svg/round/favorite_border.svg?raw';
@@ -74,6 +74,7 @@ import prayingHands from '../assets/vectors/praying-hands.svg?raw';
 import rose from '../assets/vectors/rose.svg?raw';
 import sutra from '../assets/vectors/sutra.svg?raw';
 import threeRealms from '../assets/vectors/three-realms.svg?raw';
+import trash from '../assets/vectors/trash.svg?raw';
 import woodenFish from '../assets/vectors/wooden-fish.svg?raw';
 import boDe from '../assets/vectors/bo-de.svg?raw';
 import './Icon.css';
@@ -95,7 +96,6 @@ const MATERIAL = {
   close,
   cloudUpload,
   copyright,
-  deleteOutline,
   download,
   favorite,
   favoriteBorder,
@@ -179,6 +179,28 @@ export function Icon({ name, size = 24, class: className, label }: IconProps) {
       aria-hidden={label ? undefined : 'true'}
       focusable="false"
       dangerouslySetInnerHTML={{ __html: MATERIAL_PATHS[name] }}
+    />
+  );
+}
+
+const TRASH_PATHS = inner(trash);
+
+/**
+ * Thùng rác đỏ ở các nút xoá (hình người dùng đưa, 25/12/2026): giữ màu của hình, không tô bằng màu chữ như Icon. Mỗi
+ * hình một mã gradient: trùng mã thì hình nào cũng lấy gradient của hình đầu tiên, hình đó bị ẩn là các hình kia mất
+ * màu.
+ */
+export function TrashIcon({ size }: { size: number }) {
+  const id = useId();
+  return (
+    <svg
+      class="icon"
+      width={size}
+      height={size}
+      viewBox="0 0 128 128"
+      aria-hidden="true"
+      focusable="false"
+      dangerouslySetInnerHTML={{ __html: TRASH_PATHS.replaceAll('redbin', id) }}
     />
   );
 }
