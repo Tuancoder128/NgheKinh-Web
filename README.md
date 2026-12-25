@@ -232,9 +232,8 @@ Còn lại:
 Đợt sau (gọn Trang chủ, bớt chuyển động, bớt tốn 4G). Khác bản Android, nếu muốn giống thì nên sửa cả ba bản:
 
 - **Chủ đề có bài nghe đứng trước chủ đề video** ở hàng "Chủ đề" (bên Android giữ thứ tự của danh mục: bốn chủ đề một
-  video đứng trước Kinh Địa Tạng). Trang là để nghe kinh: bài nghe phát tiếp khi tắt màn hình, điều khiển được trên
-  màn hình khoá; video YouTube thì không. Riêng Chú Đại Bi, Chú Dược Sư đứng đầu hàng dù là video (người dùng bảo,
-  25/12/2026).
+  video đứng trước Kinh Địa Tạng). Trang là để nghe kinh: bài nghe phát tiếp khi tắt màn hình, điều khiển được trên màn
+  hình khoá; video YouTube thì không.
 - **Hàng playlist của kênh ở Trang chủ chỉ hiện 6 danh sách đầu** (theo thứ tự của kênh, toàn về kinh, pháp), cuối hàng
   là ô "Xem thêm 13 danh sách"; bấm vào thì hiện nốt, tiêu điểm tới danh sách đầu tiên vừa hiện. Bên Android hiện cả 19,
   nửa sau là Nhạc Mới, MV Nhạc, English Music, Live Shows, YouTube Short, Karaoke… Trang chuyên đề vẫn hiện hết.
@@ -1206,31 +1205,17 @@ axe cần (4,5).
 
 - [ ] Điện thoại thật: xoá một bài đang tụng dở rồi bấm "Lấy lại".
 
-## Chú Đại Bi, Chú Dược Sư trong phần Chủ đề
+## Bỏ hai chủ đề video Chú Đại Bi, Chú Dược Sư
 
-Người dùng nhờ (25/12/2026): thêm hai chủ đề ở đầu hàng "Chủ đề", Chú Đại Bi rồi Chú Dược Sư, bấm vào là tự phát video
-YouTube người dùng đưa, có đủ chức năng như các chủ đề khác. Bản Android, iOS chưa có.
+Ngày 25/12/2026 người dùng nhờ thêm hai chủ đề này ở đầu hàng "Chủ đề" (commit 4137480), rồi trong ngày bảo bỏ, vì
+video có quảng cáo của YouTube. Hàng "Chủ đề" trở lại như trước. Bài tụng Chú Đại Bi trong phần Tụng kinh vẫn còn.
 
-| Chủ đề | Video | Kênh | Dài |
-| --- | --- | --- | --- |
-| Chú Đại Bi | https://www.youtube.com/watch?v=g6Fzd1FTQbo | An Tịnh Đạo | 2:13:15 |
-| Chú Dược Sư | https://www.youtube.com/watch?v=qaeYYfmzQyY | Buddha Mantra | 1:34:29 |
-
-- Dữ liệu ở `src/data/chuDe.json`, không ghi vào `catalog.json` vì `npm run sync-android` chép đè. `withWebOnly` trong
-  `catalog.ts` ghép vào danh mục, nên hai chủ đề này chạy đúng như chủ đề video có sẵn: tự phát có tiếng, "Nghe gần
-  đây", tìm kiếm.
-- Chủ đề có `"pinned": true` đứng đầu hàng, theo thứ tự trong tệp, trước cả chủ đề có bài nghe.
-- Đường dẫn Chú Dược Sư người dùng đưa kèm danh sách trộn tự động của YouTube (`list=RD…`). Trang chỉ lấy đúng video
-  này: danh sách trộn do YouTube tự chọn, không biết trước có những gì.
-- Trình phát của YouTube gắn nhãn "AI" cho cả hai video; bấm vào nhãn thì ghi "Âm thanh hoặc hình ảnh do AI chỉnh sửa
-  hoặc tạo hoàn toàn". Phần mô tả không ghi ai tụng.
-
-Đã thử trên bản build, để trình duyệt chặn tự phát như máy thật: chạm thẻ ở Trang chủ, bấm từ Tìm kiếm, từ "Nghe gần
-đây", Enter trên bàn phím thì video tự phát có tiếng; quay lại thì dừng, mở chủ đề kia thì phát đúng video của nó. Mở
-thẳng đường dẫn thì hiện lời nhắc chạm ▶, chạm là phát. Mất mạng thì báo, có mạng lại thì tự phát. Các chủ đề cũ giữ
-đúng thứ tự; axe không báo lỗi.
-
-- [ ] Điện thoại thật: bấm Chú Đại Bi, rồi Chú Dược Sư (iPhone có thể phải chạm ▶ ở video đầu tiên).
+- Mở 31 lượt thì 6 lượt có quảng cáo chạy trước, phải bấm "Bỏ qua" hoặc chờ hết; trang không tắt được. Bốn chủ đề
+  video còn lại không có chỗ quảng cáo nào; video của hai kênh thì chưa xem.
+- Muốn thêm video YouTube thì xem trước mã nguồn trang youtube.com/watch của video đó: có `AD_PLACEMENT_KIND_` là có
+  đặt quảng cáo.
+- Lúc quảng cáo chạy, trình phát báo trạng thái -1 chứ không phải 1 (đang phát), nên bài kinh đang nghe không tự dừng,
+  hai tiếng chồng lên nhau. Chưa sửa.
 
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 

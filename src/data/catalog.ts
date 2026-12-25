@@ -12,7 +12,6 @@ import {
   type Track,
   type YouTubePlaylist,
 } from './model';
-import chuDe from './chuDe.json';
 import tungKinh from './tungKinh.json';
 import vanCung from './vanCung.json';
 
@@ -129,15 +128,14 @@ export const catalogError = signal<string | null>(null);
 export const catalog = computed(() => catalogIndex.value?.catalog ?? null);
 
 /**
- * Thêm phần chỉ có ở bản web vào danh mục [raw]: chủ đề (chuDe.json), bài tụng kinh (tungKinh.json) rồi văn cúng
- * (vanCung.json). Danh mục chép từ bản Android nên không ghi thẳng vào đó được: lần `npm run sync-android` sau là mất.
+ * Thêm các bài chỉ có ở bản web vào danh mục [raw]: bài tụng kinh (tungKinh.json) rồi văn cúng (vanCung.json). Danh mục
+ * chép từ bản Android nên không ghi thẳng vào đó được: lần `npm run sync-android` sau là mất.
  */
 function withWebOnly(raw: Record<string, unknown>): Record<string, unknown> {
-  const listed = (key: 'sources' | 'categories' | 'chants') => (Array.isArray(raw[key]) ? raw[key] : []);
+  const listed = (key: 'sources' | 'chants') => (Array.isArray(raw[key]) ? raw[key] : []);
   return {
     ...raw,
     sources: [...listed('sources'), ...vanCung.sources],
-    categories: [...listed('categories'), ...chuDe.categories],
     chants: [...listed('chants'), ...tungKinh.chants, ...vanCung.chants],
   };
 }

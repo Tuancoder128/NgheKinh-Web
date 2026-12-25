@@ -1,10 +1,8 @@
 # Nghe Kinh Web – quy tắc dự án
 
 Bản web (PWA) của Nghe Kinh Android (`../NgheKinh`). Giao diện, chữ và cách dùng làm theo bản Android; danh mục kinh
-dùng chung, chép sang bằng `npm run sync-android`. Chỉ có ở bản web, để trong `src/data/`: bài tụng Chú Đại Bi
-(`tungKinh.json`), văn cúng và kệ phóng sinh (`vanCung.json`), hai chủ đề Chú Đại Bi, Chú Dược Sư (`chuDe.json`). Thêm
-mục của riêng bản web thì ghi vào ba tệp này, đừng ghi vào `catalog.json`: lệnh trên chép đè. Việc đã xong và còn lại:
-xem README.md.
+dùng chung, chép sang bằng `npm run sync-android` (trừ Chú Đại Bi, văn cúng, kệ phóng sinh: chỉ có ở bản web). Việc đã
+xong và còn lại: xem README.md.
 
 Từ 24/12/2026 chỉ làm tiếp bản web (người dùng bảo): việc mới chỉ làm ở kho này, không sửa, không đẩy code hay gợi ý chép
 sang bản Android, iOS, trừ khi người dùng nhờ đích danh bản đó.
