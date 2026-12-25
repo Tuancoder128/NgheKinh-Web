@@ -1441,8 +1441,9 @@ ngón tay đặt xuống (`pointerdown`), không chờ `click`: chạm lâu hay 
 - 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng: không tràn, không chật. axe-core không báo
   lỗi.
 
-- [ ] Điện thoại thật, Xiaomi và iPhone: niệm đủ một chuỗi, xem chạm nhanh có đếm đủ không, hạt 108 có tiếng chuông
-  không, máy Android có rung không.
+- [x] Niệm đủ một chuỗi trên điện thoại thật: người dùng thử ngày 26/12/2026, báo đếm đúng, chuông đúng (không nói thử
+  trên máy nào).
+- [ ] Xiaomi và iPhone: chạm nhanh có đếm đủ không; máy Android có rung nhẹ mỗi hạt không.
 
 ## Rằm, mùng 1 mời đọc văn khấn; ngày giỗ trong nhà
 
