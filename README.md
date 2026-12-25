@@ -853,8 +853,9 @@ bản đã phát hành thì rõ hơn đợt 4:
 - Bảng tìm, bảng người khấn ở mọi trạng thái, 320 tới 740 px, dọc và ngang, chữ vừa và to nhất, sáng và tối: nút nào cũng bấm
   được, axe không báo lỗi.
 
-Còn lại (cần iPhone thật):
+Trên iPhone thật:
 
+- [x] Bấm micro ở tab Tìm kiếm rồi nói: người dùng thử bản 25/12/2026 21:53, báo đã nhận được.
 - [ ] Tìm bằng giọng nói hai lần cách nhau chừng 15 giây, rồi lần nữa sau một phút.
 - [ ] Nói ở Cài đặt rồi sang tìm; tìm rồi sang Cài đặt nói.
 - [ ] Tìm xong mở bài kinh, bật "Tự chạy" có chuông: tiếng có to như thường không. Quay lại tìm nữa có được không.
