@@ -33,7 +33,7 @@ import { isoDayLabel, timeLabel } from '../../domain/dates';
 import { megabytes } from '../../domain/text';
 import { DEVICE, pushWay } from '../../app/pushReminder';
 import { isoDate, parseIsoDate, plusDays, today } from '../../domain/localDate';
-import { memorialSignature } from '../../domain/memorialDays';
+import { MEMORIAL_SCHEDULE, memorialSignature } from '../../domain/memorialDays';
 import type { ReminderSettings } from '../../domain/reminderCalendar';
 import {
   OPTIONAL_PERSON_FIELDS,
@@ -112,13 +112,7 @@ export function SettingsScreen() {
         <InstallCard place="settings" />
         <ReminderCard />
         <PrayerProfileCard />
-        <SettingsCard title="Ngày giỗ trong nhà">
-          <p class="t-body-medium settings__muted settings__before-list">
-            Bác ghi ngày âm lịch một lần, năm nào Nghe Kinh cũng nhắc: thẻ đầu Trang chủ báo trước 7 ngày; đang bật nhắc
-            tụng mỗi ngày thì thông báo cũng nhắc.
-          </p>
-          <MemorialList />
-        </SettingsCard>
+        <MemorialSettings />
         <OfflineAudioCard />
         <BackupCard />
         <SettingsCard title="Danh mục kinh">
@@ -231,6 +225,40 @@ function PrayerProfileCard() {
 }
 
 /**
+ * Ngày giỗ trong nhà. Ghi rồi mà chưa có gì để máy tự nhắc thì chỉ rõ còn phải làm gì ở thẻ "Nhắc tụng kinh", kẻo bác yên
+ * tâm chờ rồi quên. Đã tạo tệp lịch có đúng những ngày giỗ này thì thôi.
+ */
+function MemorialSettings() {
+  const { daily, hour, minute } = reminderSettings.value;
+  const pushOn = pushRegistration.value !== null;
+  // Máy chủ chỉ biết giờ nhắc, không biết ngày giỗ, nên phải nhắc mỗi ngày thì mới có lời nhắc ngày giỗ.
+  const reminded = pushOn && daily;
+  const signature = memorialSignature(memorialDays.value);
+  const silent = signature !== '' && !reminded && calendarExport.value?.memorials !== signature;
+  const steps =
+    pushWay.value === 'none'
+      ? 'bấm “Thêm vào lịch”'
+      : [!daily && 'đánh dấu “Nhắc mỗi ngày”', !pushOn && 'bật thông báo'].filter(Boolean).join(' và ');
+  return (
+    <SettingsCard title="Ngày giỗ trong nhà">
+      <p class="t-body-medium settings__muted settings__before-list">
+        Bác ghi ngày âm lịch một lần, năm nào Nghe Kinh cũng nhắc: thẻ đầu Trang chủ báo từ 7 ngày trước
+        {reminded ? `, thông báo nhắc ${MEMORIAL_SCHEDULE}, lúc ${timeLabel(hour, minute)}.` : '.'}
+      </p>
+      {silent && (
+        <p class="push-reminder__note settings__before-list t-body-large">
+          <Icon name="notificationsNone" size={24} />
+          <span>
+            Muốn {DEVICE} tự nhắc {MEMORIAL_SCHEDULE}, bác {steps} ở mục “Nhắc tụng kinh” bên trên.
+          </span>
+        </p>
+      )}
+      <MemorialList />
+    </SettingsCard>
+  );
+}
+
+/**
  * Nhắc tụng kinh (ReminderCard bên Android). Bác chọn ngày, giờ nhắc rồi bật thông báo: tới giờ máy báo, kể cả khi đã
  * đóng trang (PushReminder). Chưa bật, hay trình duyệt không báo được, thì có nút "Thêm vào lịch": trang tạo một tệp
  * lịch, mở tệp đó là lời nhắc vào lịch của điện thoại. Hai lựa chọn là ô đánh dấu (chọn những ngày được nhắc) chứ không
@@ -270,7 +298,9 @@ function ReminderCard() {
       <CheckRow
         title="Nhắc mỗi ngày"
         description={
-          byPush ? 'Tới giờ thì nhắc tụng kinh, kèm bài đang tụng dở.' : 'Tới giờ thì lịch nhắc tụng kinh, niệm Phật.'
+          byPush
+            ? `Tới giờ thì nhắc tụng kinh, kèm bài đang tụng dở${memorialCount > 0 ? ' và ngày giỗ sắp tới' : ''}.`
+            : 'Tới giờ thì lịch nhắc tụng kinh, niệm Phật.'
         }
         checked={settings.daily}
         onChange={(daily) => change({ daily })}
@@ -350,7 +380,7 @@ function ReminderCard() {
           </button>
           {memorialCount > 0 && (
             <p class="t-body-medium settings__muted settings__gap">
-              Có cả {memorialCount} ngày giỗ bác đã ghi: lịch nhắc trước 3 ngày, trước 1 ngày và sáng ngày giỗ.
+              Có cả {memorialCount} ngày giỗ bác đã ghi: lịch nhắc {MEMORIAL_SCHEDULE} (từ 6 giờ sáng).
             </p>
           )}
         </>
@@ -414,7 +444,7 @@ function CalendarStatus({ settings, exported }: { settings: ReminderSettings; ex
   const status = changed
     ? 'Bác vừa đổi cách nhắc. Bấm "Thêm vào lịch" lần nữa, rồi xoá lời nhắc cũ trong lịch kẻo bị nhắc hai lần.'
     : memorialsChanged
-      ? 'Bác vừa đổi các ngày giỗ. Bấm "Thêm vào lịch" lần nữa để lịch nhắc đúng. Ngày giỗ nào đã bỏ thì bác xoá trong lịch.'
+      ? 'Lời nhắc ngày giỗ trong lịch đã cũ. Bấm "Thêm vào lịch" lần nữa để lịch nhắc đúng. Ngày giỗ nào đã bỏ thì bác xoá trong lịch.'
       : endingSoon && until
         ? `Lời nhắc theo ngày âm lịch chỉ có tới ngày ${pad(until.day)}/${pad(until.month)}/${until.year}. Bác bấm "Thêm vào lịch" để thêm tiếp nhé.`
         : // Trang chỉ tạo được tệp, không biết bác đã mở tệp và thêm vào lịch chưa: nói đúng việc đã làm, và nhắc việc

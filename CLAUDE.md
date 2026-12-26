@@ -201,7 +201,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Ngày giỗ trong nhà (chỉ có ở bản web, `src/domain/memorialDays.ts`): lưu ngày, tháng âm lịch (`nk.memorialDays`), ngày
   dương tính lại mỗi năm. Tháng nhuận không tính, ngày 30 của tháng thiếu là ngày 29. Tên viết giữa câu thì qua
   `memorialNames` ("giỗ ông nội", "giỗ cụ Lê Văn An"). Ngày rằm, mùng 1, ngày vía vẫn ở `specialDays.ts`, dùng chung với
-  máy chủ: đừng đưa ngày giỗ vào đó.
+  máy chủ: đừng đưa ngày giỗ vào đó. Nhắc trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ (người dùng chọn, 26/12/2026:
+  `MEMORIAL_NOTICE_DAYS`, câu viết ra ở `MEMORIAL_SCHEDULE` ngay dưới). Trong tệp lịch, mỗi lần nhắc là một sự kiện riêng:
+  đừng gộp thành nhiều `VALARM` của một sự kiện, có lịch chỉ giữ cái đầu.
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi

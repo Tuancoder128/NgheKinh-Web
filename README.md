@@ -1458,11 +1458,18 @@ Bản Android, iOS chưa có.
   11/4/2027 · còn 106 ngày".
 - **Nhắc ở Trang chủ** từ 7 ngày trước, ngay trong thẻ Hôm nay: "Còn 3 ngày nữa là ngày giỗ". Đúng ngày thì bấm vào là
   mở Văn khấn Gia tiên, đã điền sẵn "là ngày giỗ của ông nội và bà nội".
-- **Nhắc bằng thông báo:** đang bật nhắc tụng mỗi ngày thì hôm trước 3 ngày, trước 1 ngày và đúng ngày giỗ, dòng trên
-  cùng của lời nhắc đổi thành "Mai là giỗ ông nội". Máy chủ không biết ngày giỗ nên chỉ nhắc rằm, mùng 1 thì chưa đủ:
-  bảng ngày giỗ có sẵn nút "Bật nhắc mỗi ngày".
-- **Nhắc bằng lịch của điện thoại:** tệp "Thêm vào lịch" có cả ngày giỗ trong hai năm tới, báo trước 3 ngày, trước 1
-  ngày và 6 giờ sáng ngày giỗ. Đổi ngày giỗ thì Cài đặt nhắc bác thêm lại vào lịch.
+- **Nhắc bằng thông báo:** đang bật nhắc tụng mỗi ngày thì trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ, dòng trên cùng
+  của lời nhắc đổi thành "Còn 7 ngày nữa là giỗ ông nội", "Mai là giỗ ông nội" (người dùng chọn bốn lần nhắc này, để không
+  ai quên; bản đầu chưa có lần 7 ngày). Máy chủ không biết ngày giỗ nên chỉ nhắc rằm, mùng 1 thì chưa đủ: bảng ngày giỗ có
+  sẵn nút "Bật nhắc mỗi ngày".
+- **Giờ nhắc:** cả bốn lần đều vào giờ nhắc tụng bác chọn. Để 7 giờ tối thì hôm giỗ cũng tối mới báo; muốn được nhắc từ
+  sáng thì chọn giờ buổi sáng.
+- **Ghi rồi mà máy chưa tự nhắc được** (chưa bật thông báo, hay bỏ "Nhắc mỗi ngày") thì thẻ ngày giỗ trong Cài đặt ghi rõ
+  còn phải làm gì. Dòng "Nhắc mỗi ngày" cũng ghi có cả ngày giỗ sắp tới, để bác không bỏ nhầm.
+- **Nhắc bằng lịch của điện thoại:** tệp "Thêm vào lịch" có cả ngày giỗ trong hai năm tới: trước 7, 3, 1 ngày mỗi hôm một
+  sự kiện vào giờ bác chọn, và một sự kiện 6 giờ sáng ngày giỗ. Không gộp thành nhiều lời nhắc của một sự kiện, vì có lịch
+  (như Outlook) chỉ giữ lời nhắc đầu tiên. Đổi ngày giỗ, hay lịch thêm từ bản trước chưa có lần 7 ngày, thì Cài đặt nhắc
+  bác thêm lại vào lịch.
 - **Cách tính:** giỗ tính ở tháng thường, tháng nhuận không nhắc. Giỗ ngày 30 mà tháng đó chỉ có 29 ngày thì nhắc ngày
   29.
 - **Riêng tư:** tên người đã khuất và ngày giỗ chỉ nằm trong máy (`nk.memorialDays`, có trong bản sao), không gửi lên
@@ -1470,7 +1477,9 @@ Bản Android, iOS chưa có.
 
 Cách làm:
 
-- `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là thẻ và các bảng.
+- `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là thẻ và các bảng. Những ngày
+  nhắc nằm một chỗ (`MEMORIAL_NOTICE_DAYS`), dùng cho cả thông báo và tệp lịch; ngay dưới là câu viết ra cho các bảng, thẻ
+  (`MEMORIAL_SCHEDULE`).
 - `nhac-tung.json` (tệp trang để sẵn cho `public/push-sw.js`) có thêm phần `memorials`: lời nhắc của từng ngày, viết sẵn
   cho 400 ngày. `push-sw.js` vẫn đọc được tệp của bản trước. Máy chủ `push-server/` không đổi.
 - Bảng ghi mở chồng lên bảng danh sách. Phím Esc trước đây đóng cả hai bảng cùng lúc, nay chỉ đóng bảng trên cùng
@@ -1480,15 +1489,23 @@ Cách làm:
 
 - Tính ngày, chạy riêng: Tết, giỗ Tổ, Trung thu; năm có tháng nhuận (2025, 2028); ngày 30 của tháng thiếu; 24.000 lần
   chọn ngẫu nhiên.
-- Lời nhắc, chạy đúng tệp `push-sw.js`: trước 3 ngày, trước 1 ngày, sáng và tối ngày giỗ, giỗ trùng ngày rằm, chưa ghi
+- Những ngày nhắc: so với một cách tính viết riêng trên 67.000 ngày chọn ngẫu nhiên, không thiếu, không thừa. Ba mươi ngày
+  liền, mỗi ngày một tín hiệu, thì báo đúng bốn ngày; ba giỗ sát nhau thì đủ mười hai lần nhắc.
+- Chrome thật trên máy tính (hồ sơ tạm, máy chủ giả): ghi ngày giỗ, chạm "Bật thông báo nhắc tụng", đóng hẳn trang rồi gửi
+  tín hiệu. Giỗ còn 7, 3, 1 ngày và đúng ngày thì thông báo ghi đúng; còn 8, 5, 2 ngày thì nhắc tụng như thường. Máy chủ
+  chỉ nhận giờ nhắc, múi giờ và địa chỉ nhận thông báo.
+- Lời nhắc, chạy đúng tệp `push-sw.js`: trước 7 ngày, 3 ngày, 1 ngày, sáng và tối ngày giỗ, giỗ trùng ngày rằm, chưa ghi
   tên, tệp của bản trước, không có tệp. Tệp lịch: đủ ngày, đúng giờ báo, phần nhắc tụng y như cũ.
-- Trên bản build, 18 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
+- Trên bản build, 21 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
   người cùng ngày giỗ; đóng giữa chừng; qua nửa đêm; dữ liệu hỏng; bấm vào thông báo.
 - 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng. axe-core không báo lỗi.
 
 - [ ] Điện thoại thật: ghi một ngày giỗ vào ngày mai, xem thẻ Hôm nay và thông báo tới giờ nhắc có báo "Mai là giỗ…"
   không.
-- [ ] Lịch của iPhone, Android: bấm "Thêm vào lịch" khi đã ghi ngày giỗ, xem có báo trước 3 ngày và 1 ngày không.
+- [ ] Điện thoại thật, đang bật nhắc mỗi ngày: ghi một ngày giỗ đúng 7 ngày nữa, tới giờ nhắc xem có báo "Còn 7 ngày nữa
+  là giỗ…" không.
+- [ ] Lịch của iPhone, Android: bấm "Thêm vào lịch" khi đã ghi ngày giỗ, xem trong lịch có đủ bốn hôm không: còn 7 ngày, còn
+  3 ngày, mai là giỗ, và ngày giỗ.
 
 ## Nhẹ máy, dễ nghe tiếp
 
@@ -1564,8 +1581,8 @@ Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: 
 - **Ngày rằm, mùng 1, ngày vía:** phần dưới bắt đầu bằng tên ngày, rồi bài hợp ngày: "Hôm nay vía Đức Phật A Di Đà (17 tháng
   Mười Một âm lịch). Mời bác tụng Kinh A Di Đà nhé." Chưa tụng bài nào thì "Mời bác chạm vào đây để tụng kinh, niệm Phật
   nhé."
-- **Gần ngày giỗ, đúng ngày giỗ:** dòng trên cùng báo ngày giỗ, như "Mai là giỗ ông nội" (xem "Rằm, mùng 1 mời đọc văn
-  khấn; ngày giỗ trong nhà").
+- **Trước ngày giỗ 7, 3, 1 ngày và đúng ngày giỗ:** dòng trên cùng báo ngày giỗ, như "Mai là giỗ ông nội" (xem "Rằm,
+  mùng 1 mời đọc văn khấn; ngày giỗ trong nhà").
 - **Dòng "from Nghe Kinh" trên iPhone** do iOS tự thêm vào thông báo của mọi trang đưa ra màn hình chính, trang không bỏ
   được: hàm `showNotification` trong
   [mã nguồn WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebKit/webpushd/WebPushDaemon.mm) lúc nào cũng ghi

@@ -1,6 +1,13 @@
-import { lunarDayLabel } from './dates';
+import { lunarDayLabel, weekdayLabel } from './dates';
 import { isoDate, plusDays, type LocalDate } from './localDate';
-import { FAMILY_PRAYER_ID, memorialDates, memorialNames, type MemorialDay } from './memorialDays';
+import {
+  FAMILY_PRAYER_ID,
+  MEMORIAL_NOTICE_DAYS,
+  memorialCountdown,
+  memorialDates,
+  memorialNames,
+  type MemorialDay,
+} from './memorialDays';
 import { specialDayOf, suggestedChantId, type SpecialDay } from './specialDays';
 
 /**
@@ -25,9 +32,7 @@ export const DEFAULT_REMINDER: ReminderSettings = { daily: true, specialDays: tr
 export const SPECIAL_DAYS_AHEAD = 730;
 
 /** Sự kiện ngày giỗ bắt đầu lúc 6 giờ sáng, kịp sửa soạn lễ cúng. */
-const MEMORIAL_HOUR = 6;
-/** Lịch nhắc trước ngày giỗ chừng này ngày. Một ngày đứng trước: có máy chỉ nhận lời nhắc đầu tiên trong tệp. */
-const MEMORIAL_ALARMS = [1, 3] as const;
+const MEMORIAL_TIME = '0600';
 
 export interface CalendarRequest {
   readonly settings: ReminderSettings;
@@ -54,8 +59,9 @@ export function specialDaysUntil(from: LocalDate): LocalDate {
  *   thì bỏ ngày đó đi, để không nhắc hai lần cùng giờ (bên Android cũng chỉ hiện một thông báo).
  * - Ngày rằm, mùng 1, ngày vía: mỗi ngày một sự kiện, tên ngày kèm bài kinh hợp ngày (hay Kinh Dược Sư cầu an, như gợi
  *   ý ở Trang chủ), bấm vào đường dẫn là mở thẳng bài đó.
- * - Ngày giỗ trong nhà: mỗi lần giỗ một sự kiện lúc 6 giờ sáng; lịch nhắc trước 1 ngày, trước 3 ngày vào giờ bác chọn,
- *   và sáng hôm đó. Đường dẫn mở Văn khấn Gia tiên.
+ * - Ngày giỗ trong nhà: một sự kiện lúc 6 giờ sáng hôm đó, đường dẫn mở Văn khấn Gia tiên; và trước đó 7, 3, 1 ngày,
+ *   mỗi hôm một sự kiện vào giờ bác chọn, "Còn 7 ngày nữa là giỗ ông nội". Đừng gộp thành nhiều lời nhắc của một sự
+ *   kiện: Outlook chỉ giữ lời nhắc đầu tiên trong tệp, còn lịch nào tự đặt giờ nhắc riêng thì chỉ báo sáng ngày giỗ.
  * Giờ ghi theo giờ của máy (không kèm múi giờ): đi đâu cũng nhắc đúng 7 giờ tối ở nơi đó. Lịch nhắc ngay lúc bắt đầu.
  */
 export function reminderCalendar(request: CalendarRequest): string {
@@ -73,16 +79,7 @@ export function reminderCalendar(request: CalendarRequest): string {
     `X-WR-CALNAME:${text('Nghe Kinh – nhắc tụng kinh')}`,
   ];
   // Mã sự kiện có cả giờ nhắc: thêm lại đúng tệp cũ thì lịch nhận ra là sự kiện đã có; đổi giờ là sự kiện mới.
-  // [early]: ngoài lúc bắt đầu, nhắc thêm trước đó chừng này phút.
-  const event = (
-    uid: string,
-    start: string,
-    summary: string,
-    description: string,
-    url: string,
-    extra: string[] = [],
-    early: number[] = [],
-  ) => [
+  const event = (uid: string, start: string, summary: string, description: string, url: string, extra: string[] = []) => [
     'BEGIN:VEVENT',
     `UID:${uid}-${clock}@nghe-kinh`,
     `DTSTAMP:${stamp}`,
@@ -94,13 +91,11 @@ export function reminderCalendar(request: CalendarRequest): string {
     `URL:${url}`,
     // Không tính là bận: lời nhắc không chiếm chỗ trong lịch hẹn.
     'TRANSP:TRANSPARENT',
-    ...[...early.map((minutes) => `-PT${minutes}M`), 'PT0M'].flatMap((trigger) => [
-      'BEGIN:VALARM',
-      'ACTION:DISPLAY',
-      `DESCRIPTION:${text(summary)}`,
-      `TRIGGER:${trigger}`,
-      'END:VALARM',
-    ]),
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${text(summary)}`,
+    'TRIGGER:PT0M',
+    'END:VALARM',
     'END:VEVENT',
   ];
   if (settings.daily) {
@@ -131,20 +126,30 @@ export function reminderCalendar(request: CalendarRequest): string {
   }
   const prayer = prayerTitle(FAMILY_PRAYER_ID);
   const prayerUrl = prayer ? `${siteUrl}#/van-khan/${FAMILY_PRAYER_ID}` : siteUrl;
-  // Từ giờ bác chọn của mấy hôm trước tới 6 giờ sáng ngày giỗ.
-  const early = MEMORIAL_ALARMS.map((days) => days * 1440 + MEMORIAL_HOUR * 60 - (settings.hour * 60 + settings.minute));
   for (const group of memorialDates(memorials, from, SPECIAL_DAYS_AHEAD)) {
+    const uid = `gio-${isoDate(group.date)}`;
+    for (const daysLeft of MEMORIAL_NOTICE_DAYS) {
+      // Đúng ngày thì sự kiện ở dưới nhắc; hôm phải nhắc trước mà đã qua thì thôi.
+      if (daysLeft === 0 || daysLeft > group.daysLeft) continue;
+      lines.push(
+        ...event(
+          `${uid}-truoc-${daysLeft}`,
+          at(plusDays(group.date, -daysLeft)),
+          memorialCountdown({ ...group, daysLeft }),
+          `Ngày giỗ là ${weekdayLabel(group.date)}. Mở Nghe Kinh: ${siteUrl}`,
+          siteUrl,
+        ),
+      );
+    }
     const { day, month } = group.memorials[0];
     const lunar = `${capitalize(lunarDayLabel(day, month))} âm lịch`;
     lines.push(
       ...event(
-        `gio-${isoDate(group.date)}`,
-        at(group.date, `${pad(MEMORIAL_HOUR)}00`),
+        uid,
+        at(group.date, MEMORIAL_TIME),
         `Giỗ ${memorialNames(group.memorials)}`,
         prayer ? `${lunar}. Đọc ${prayer}: ${prayerUrl}` : `${lunar}. Mở Nghe Kinh: ${prayerUrl}`,
         prayerUrl,
-        [],
-        early,
       ),
     );
   }

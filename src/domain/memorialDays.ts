@@ -130,16 +130,21 @@ export function memorialCountdown({ memorials, daysLeft }: Pick<MemorialGroup, '
   return daysLeft === 1 ? `Mai là ${what}` : `Còn ${daysLeft} ngày nữa là ${what}`;
 }
 
-/** Các ngày giỗ viết gọn thành một chuỗi, để biết từ lúc thêm vào lịch tới nay bác có đổi ngày nào không. */
-export function memorialSignature(memorials: readonly MemorialDay[]): string {
-  return memorials
-    .map(({ name, day, month }) => `${day}/${month} ${name}`)
-    .sort()
-    .join('; ');
-}
+/**
+ * Nhắc trước ngày giỗ chừng này ngày; 0 là đúng ngày (người dùng chọn, 26/12/2026). Ngày gần đứng trước: hai giỗ sát nhau
+ * thì báo giỗ tới trước.
+ */
+export const MEMORIAL_NOTICE_DAYS = [0, 1, 3, 7] as const;
 
-/** Nhắc trước ngày giỗ chừng này ngày; 0 là đúng ngày. Ngày gần đứng trước: hai giỗ sát nhau thì báo giỗ tới trước. */
-export const MEMORIAL_NOTICE_DAYS = [0, 1, 3] as const;
+/** Những ngày nhắc ở trên, viết thành lời cho các bảng, thẻ: đổi một bên thì đổi cả hai. "7 ngày" không bị ngắt dòng. */
+export const MEMORIAL_SCHEDULE = 'trước 7\u00a0ngày, 3\u00a0ngày, 1\u00a0ngày và đúng ngày giỗ';
+
+/** Các ngày giỗ và những ngày nhắc, viết gọn thành một chuỗi: khác lúc thêm vào lịch thì lời nhắc trong lịch đã cũ. */
+export function memorialSignature(memorials: readonly MemorialDay[]): string {
+  if (memorials.length === 0) return '';
+  const days = memorials.map(({ name, day, month }) => `${day}/${month} ${name}`).sort();
+  return `${MEMORIAL_NOTICE_DAYS.join(',')}: ${days.join('; ')}`;
+}
 
 /** Lời nhắc ngày giỗ trong thông báo nhắc tụng của một ngày (public/push-sw.js ghép thành thông báo). */
 export interface MemorialNotice {
@@ -157,12 +162,14 @@ export function memorialNotices(
   from: LocalDate,
   days: number,
 ): Record<string, MemorialNotice> {
-  const groups = memorialDates(memorials, from, days);
+  // Giỗ tới ngay sau [days] ngày thì lời nhắc trước vẫn nằm trong khoảng đó.
+  const groups = memorialDates(memorials, from, days + Math.max(...MEMORIAL_NOTICE_DAYS));
   const notices: Record<string, MemorialNotice> = {};
   for (const daysLeft of MEMORIAL_NOTICE_DAYS) {
     for (const group of groups) {
-      if (group.daysLeft < daysLeft) continue;
-      const day = isoDate(plusDays(group.date, -daysLeft));
+      const ahead = group.daysLeft - daysLeft;
+      if (ahead < 0 || ahead >= days) continue;
+      const day = isoDate(plusDays(from, ahead));
       const title = memorialCountdown({ ...group, daysLeft });
       const { date } = group;
       const known = notices[day];

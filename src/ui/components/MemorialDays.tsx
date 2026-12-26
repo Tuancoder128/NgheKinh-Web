@@ -17,6 +17,7 @@ import {
   byNextDate,
   cleanMemorialName,
   MAX_MEMORIAL_NAME_LENGTH,
+  MEMORIAL_SCHEDULE,
   memorialNames,
   nextMemorial,
   type MemorialDate,
@@ -164,12 +165,14 @@ function MemorialReminder() {
       <p class="t-body-large">Trước ngày giỗ 7 ngày, thẻ đầu Trang chủ sẽ báo.</p>
       {on && daily && (
         <p class="t-body-large">
-          Thông báo trên {DEVICE} cũng nhắc trước 3 ngày, trước 1 ngày và đúng ngày giỗ, lúc {time}.
+          Thông báo trên {DEVICE} cũng nhắc {MEMORIAL_SCHEDULE}, lúc {time}.
         </p>
       )}
       {on && !daily && (
         <>
-          <p class="t-body-large">Muốn {DEVICE} cũng nhắc trước ngày giỗ, bác bật thêm “Nhắc mỗi ngày”.</p>
+          <p class="t-body-large">
+            Muốn {DEVICE} cũng nhắc {MEMORIAL_SCHEDULE}, bác bật thêm “Nhắc mỗi ngày”.
+          </p>
           <button
             type="button"
             class="filled-button pressable memorial-reminder__button"
@@ -186,7 +189,7 @@ function MemorialReminder() {
       {!on && pushWay.value !== 'none' && (
         <>
           <p class="t-body-large">
-            Muốn {DEVICE} tự báo trước 3 ngày, trước 1 ngày và đúng ngày giỗ, bác bật thông báo nhắc tụng.
+            Muốn {DEVICE} tự nhắc {MEMORIAL_SCHEDULE}, bác bật thông báo nhắc tụng.
           </p>
           <PushReminder />
         </>
@@ -194,7 +197,7 @@ function MemorialReminder() {
       {!on && pushWay.value === 'none' && (
         <>
           <p class="t-body-large">
-            Muốn {DEVICE} tự báo, bác vào Cài đặt, tới mục “Nhắc tụng kinh”, bấm “Thêm vào lịch”.
+            Muốn {DEVICE} tự nhắc {MEMORIAL_SCHEDULE}, bác vào Cài đặt, tới mục “Nhắc tụng kinh”, bấm “Thêm vào lịch”.
           </p>
           <button type="button" class="outlined-button pressable memorial-reminder__button" onClick={() => selectTab('settings')}>
             <Icon name="settings" size={22} />
