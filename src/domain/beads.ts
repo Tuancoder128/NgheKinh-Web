@@ -9,7 +9,12 @@ export const BEADS_PER_ROUND = 108;
 export interface BeadPhrase {
   readonly id: string;
   readonly text: string;
+  /** Các cụm của một câu dài: xuống dòng thì xuống ở giữa hai cụm, không cắt "Đại Từ Đại / Bi". */
+  readonly parts?: readonly string[];
 }
+
+/** Câu người dùng chọn (26/12/2026), thay "Nam mô Quán Thế Âm Bồ Tát". */
+const QUAN_THE_AM = ['Nam mô', 'Đại Từ Đại Bi', 'Cứu Khổ Cứu Nạn', 'Quảng Đại Linh Cảm', 'Quán Thế Âm Bồ Tát'];
 
 /**
  * Các câu niệm để chọn; câu đầu là câu có sẵn khi mở lần đầu, và thay cho câu không còn trong danh sách. Câu "A Di Đà Phật"
@@ -18,7 +23,7 @@ export interface BeadPhrase {
 export const BEAD_PHRASES: readonly BeadPhrase[] = [
   { id: 'nam-mo-a-di-da', text: 'Nam mô A Di Đà Phật' },
   { id: 'thich-ca', text: 'Nam mô Bổn Sư Thích Ca Mâu Ni Phật' },
-  { id: 'quan-the-am', text: 'Nam mô Quán Thế Âm Bồ Tát' },
+  { id: 'quan-the-am', text: QUAN_THE_AM.join(' '), parts: QUAN_THE_AM },
   { id: 'duoc-su', text: 'Nam mô Dược Sư Lưu Ly Quang Vương Phật' },
   { id: 'dia-tang', text: 'Nam mô Địa Tạng Vương Bồ Tát' },
 ];

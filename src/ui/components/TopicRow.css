@@ -1,0 +1,55 @@
+/*
+ * Hàng "Chủ đề" ở Trang chủ (TopicRow.tsx, chỉ có ở bản web): chủ đề đang tới lượt to hẳn lên, các chủ đề còn lại thu
+ * nhỏ. Thẻ nào cũng vẽ theo cỡ to rồi thu lại bằng transform, lề âm bù đúng phần thu, nên khoảng cách giữa các thẻ và bề
+ * ngang cả hàng luôn như nhau, chữ không xuống dòng lại giữa chừng.
+ */
+.topic-row {
+  --topic-w: min(15rem, 72vw);
+  --topic-small: 0.84;
+  align-items: stretch;
+  padding-block: 6px 14px;
+}
+
+.topic-row .category-card {
+  width: var(--topic-w);
+  min-height: 10.5rem;
+  padding: 16px;
+  margin-inline: calc(var(--topic-w) * (var(--topic-small) - 1) / 2);
+  transform: scale(var(--topic-small));
+  transition:
+    transform 450ms cubic-bezier(0.2, 0, 0, 1),
+    margin 450ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 450ms;
+}
+
+.topic-row .category-card--focused {
+  margin-inline: 0;
+  transform: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Cỡ chữ, hình của thẻ to; thẻ thu nhỏ thì chữ vẫn từ 14 px (ở cỡ chữ "Vừa"). */
+.topic-row .category-card__title {
+  font-size: min(1.625rem, 8.4vw);
+  line-height: 1.25;
+}
+
+.topic-row .category-card__count {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.topic-row .category-card__circle {
+  width: 56px;
+  height: 56px;
+}
+
+.topic-row .category-card__circle .icon {
+  width: 36px;
+  height: 36px;
+}
+
+.topic-row .category-card__watermark {
+  width: 104px;
+  height: 104px;
+}

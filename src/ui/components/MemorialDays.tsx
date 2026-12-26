@@ -12,8 +12,8 @@ import {
   setReminderSettings,
 } from '../../data/userData';
 import { lunarDayLabel, lunarMonthName, timeLabel, weekdayLabel } from '../../domain/dates';
-import { today } from '../../domain/localDate';
-import { monthOf, type CalendarDay } from '../../domain/lunarMonth';
+import { sameDate, today } from '../../domain/localDate';
+import { compareMonths, monthOf, type CalendarDay, type SolarMonth } from '../../domain/lunarMonth';
 import {
   byNextDate,
   cleanMemorialName,
@@ -21,6 +21,7 @@ import {
   MEMORIAL_SCHEDULE,
   memorialInMonth,
   memorialNames,
+  nearestMemorials,
   nextMemorial,
   type MemorialDate,
   type MemorialDay,
@@ -62,30 +63,33 @@ export function openMemorialDays(): void {
   else openOverlay(LIST_SHEET);
 }
 
-/** "Chủ Nhật, 11/4/2027 · còn 106 ngày"; chật thì xuống dòng ở dấu "·", không cắt giữa "106 ngày". */
+/** "còn 106 ngày", "ngày mai", "hôm nay"; không cắt giữa chừng khi xuống dòng. */
+function daysLeftLabel(daysLeft: number): string {
+  const label = daysLeft === 0 ? 'hôm nay' : daysLeft === 1 ? 'ngày mai' : `còn ${daysLeft} ngày`;
+  return label.replaceAll(' ', '\u00a0');
+}
+
+/** "Chủ Nhật, 11/4/2027 · còn 106 ngày"; chật thì xuống dòng ở dấu "·". */
 function nextLabel({ date, daysLeft }: MemorialDate): string {
-  const left = daysLeft === 0 ? 'hôm nay' : daysLeft === 1 ? 'ngày mai' : `còn ${daysLeft} ngày`;
-  return `${weekdayLabel(date)} · ${left.replaceAll(' ', '\u00a0')}`;
+  return `${weekdayLabel(date)} · ${daysLeftLabel(daysLeft)}`;
 }
 
 const useToday = () => today(new Date(useNow(60_000, true)));
 
-/** Thẻ "Ngày giỗ trong nhà" cuối phần Văn khấn ở Trang chủ: mở bảng ghi; đã ghi thì cho biết ngày giỗ gần nhất. */
-export function MemorialCard() {
-  const next = byNextDate(memorialDays.value, useToday()).at(0);
+/** Nút "Ngày giỗ trong nhà" trong nhóm nút tới nhanh ở Trang chủ: mở bảng ghi; đã ghi thì cho biết ngày giỗ gần nhất. */
+export function MemorialButton() {
+  const next = nearestMemorials(memorialDays.value, useToday(), Infinity);
   return (
-    <button type="button" class="reading-card pressable" onClick={openMemorialDays}>
-      <span class="reading-card__icon">
-        <Icon name="calendarMonth" size={28} />
+    <button type="button" class="home-jump__button home-jump__button--wide pressable" onClick={openMemorialDays}>
+      <Icon name="calendarMonth" size={28} />
+      <span>
+        <span class="t-title-medium">Ngày giỗ trong nhà</span>
+        {next && (
+          <span class="t-body-medium home-jump__note">
+            Giỗ {memorialNames(next.memorials)} · {daysLeftLabel(next.daysLeft)}
+          </span>
+        )}
       </span>
-      <span class="reading-card__text">
-        <span class="t-title-large">Ngày giỗ trong nhà</span>
-        <span class="t-body-large reading-card__subtitle">
-          {next ? `Gần nhất là giỗ ${memorialNames([next])}` : 'Ghi một lần theo âm lịch, gần tới ngày thì nhắc bác'}
-        </span>
-        {next && <span class="t-label-large reading-card__progress-label">{nextLabel(next)}</span>}
-      </span>
-      <Icon name="keyboardArrowRight" class="card-arrow" />
     </button>
   );
 }
@@ -214,6 +218,11 @@ const PEOPLE = ['Ông nội', 'Bà nội', 'Ông ngoại', 'Bà ngoại', 'Cha',
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
+/** Lịch lùi được tới tháng này, đủ để tìm ngày mất của ông bà, cụ kỵ. */
+const FIRST_MONTH: SolarMonth = { year: 1900, month: 1 };
+/** Lần giỗ sắp tới xa nhất là 385 ngày nữa: đang tháng 12 thì có thể rơi vào năm sau nữa. */
+const YEARS_AHEAD = 2;
+
 /**
  * Ghi một ngày giỗ: giỗ của ai (chạm nút có sẵn hay gõ tên), rồi ngày giỗ. Bác nhớ ngày âm thì chọn ở hai ô ngày, tháng,
  * lịch mở ngay tới lần giỗ sắp tới; bác chỉ biết ngày dương thì chạm vào ngày đó trên lịch, hai ô tự đổi theo. Chọn xong
@@ -249,7 +258,7 @@ function MemorialForm({ memorial, thenList }: FormRequest) {
     setMissing(null);
   };
   // Tháng có ngày vừa chạm thì tô đúng ngày đó, kể cả ngày trong tháng nhuận; tháng khác thì tô ngày giỗ rơi vào.
-  const pickedHere = picked && picked.date.year === view.year && picked.date.month === view.month;
+  const pickedHere = picked !== null && compareMonths(picked.date, view) === 0;
   const chosenDate = pickedHere ? picked.date : day > 0 && month > 0 ? memorialInMonth({ day, month }, view) : null;
 
   const save = () => {
@@ -369,7 +378,14 @@ function MemorialForm({ memorial, thenList }: FormRequest) {
           <p class="memorial-form__hint t-body-large">
             Hay bác chạm vào ngày trên lịch. Số to là ngày dương, số nhỏ ở dưới là ngày âm.
           </p>
-          <LunarCalendar view={view} onView={setView} chosen={chosenDate} onPick={pick} />
+          <LunarCalendar
+            view={view}
+            onView={setView}
+            first={FIRST_MONTH}
+            last={{ year: today().year + YEARS_AHEAD, month: 12 }}
+            marked={(date) => chosenDate !== null && sameDate(chosenDate, date)}
+            onPick={pick}
+          />
           {day > 0 && month > 0 ? (
             <NextDate day={day} month={month} picked={picked} />
           ) : (

@@ -24,7 +24,7 @@ import {
   TEMPLE_PRAYER_ID,
   type MemorialGroup,
 } from '../../domain/memorialDays';
-import { practiceSummary, type PracticeSummary } from '../../domain/practice';
+import { practiceStreak, type PracticeStreak } from '../../domain/practice';
 import { nextMoonDayLabel, specialDayOf, suggestedChantId } from '../../domain/specialDays';
 import { capitalized, percentLabel } from '../../domain/text';
 import * as player from '../../player/engine';
@@ -126,7 +126,7 @@ function portionEnd(plan: ChantPlan): string | null {
  *   hôm nay (tới hết phần nào, khoảng bao lâu), tụng xong thì ghi "Hôm nay bác đã tụng xong" và mai tụng tiếp phần nào
  *   (chỉ có ở bản web). Các bài dở khác nằm ở tab Của tôi;
  * - bài đang nghe dở gần nhất (chỉ có ở bản web), khi bác không đang nghe: chạm một lần là nghe tiếp ngay chỗ dở;
- * - công phu: số ngày tụng liên tiếp, hôm nay đã tụng chưa; chạm vào thì xem lịch công phu tháng này.
+ * - công phu: số ngày tụng liên tiếp, hôm nay đã tụng chưa; chạm vào thì xem lịch công phu.
  *
  * Bài đang tụng dở cũng là bài nên tụng hôm nay thì chỉ có hàng "Tụng tiếp", không có thêm nút "Tụng ngay" của cùng bài
  * đó (bên Android thì ngược lại: chỉ còn nút "Tụng ngay", bấm vào còn phải chọn tụng tiếp hay tụng từ đầu, và ngày đó
@@ -141,7 +141,7 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   const portion = resume ? todayPortion(resume, todayIso) : null;
   const portionDone = portion?.doneOn === todayIso;
   const listening = latestListening(index);
-  const practice = practiceSummary(practiceLog.value, date);
+  const practice = practiceStreak(practiceLog.value, date);
   const moonDay = [1, 15].includes(toLunar(date).day);
   const memorial = nearestMemorials(memorialDays.value, date, MEMORIAL_SHOWN_DAYS);
   const sheet = useOverlay(PRACTICE_SHEET);
@@ -387,7 +387,7 @@ function ProgressPlay({ fraction, label }: { fraction: number; label: string }) 
  * Hàng công phu cuối thẻ Hôm nay: số ngày tụng liên tiếp trong ô tròn vàng (màu ô ngày đã tụng của lịch công phu), và
  * hôm nay đã tụng chưa. Chạm vào đâu trên hàng cũng mở lịch công phu tháng này.
  */
-function PracticeRow({ practice, onClick }: { practice: PracticeSummary; onClick: () => void }) {
+function PracticeRow({ practice, onClick }: { practice: PracticeStreak; onClick: () => void }) {
   const status = practice.practicedToday
     ? 'Hôm nay đã tụng'
     : practice.streak > 0

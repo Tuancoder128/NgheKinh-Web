@@ -19,9 +19,10 @@ import { ChantCard, HighlightCard, PlaylistRow, PrayerCard, SpotlightBanner, You
 import { BackupHint, shouldRemindBackup } from '../components/BackupHint';
 import { BeadsCard } from '../components/BeadsCard';
 import { InstallCard, InstalledWelcome, showsInstallCard, showsInstalledWelcome } from '../components/InstallCard';
-import { MemorialCard } from '../components/MemorialDays';
-import { CategoryCard, SectionHeader, TrackRow } from '../components/Rows';
+import { MemorialButton } from '../components/MemorialDays';
+import { SectionHeader, TrackRow } from '../components/Rows';
 import { shouldAskTextSize, TextSizeHint } from '../components/TextSizeHint';
+import { TopicRow } from '../components/TopicRow';
 import { useNow } from '../hooks';
 import { Icon, TopicIcon } from '../Icon';
 import { TodayPanel } from './HomeToday';
@@ -34,12 +35,11 @@ import './Home.css';
  *    web), mỗi lúc một thẻ cho đỡ rối: đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì
  *    hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật
  *    trên điện thoại, nút thêm Nghe Kinh vào màn hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một
- *    thẻ ở đây. Cuối phần này là các nút tới nhanh: niệm Phật, và các mục bên dưới (HomeJump).
+ *    thẻ ở đây. Cuối phần này là các nút tới nhanh: niệm Phật, ngày giỗ trong nhà, và các mục bên dưới (HomeJump).
  * 2. Tụng kinh: các bài tụng theo lời, rồi niệm Phật đếm chuỗi hạt (chỉ có ở bản web); đứng trên hàng chủ đề (bên
  *    Android thì ở dưới).
- * 3. Chủ đề nghe kinh: hàng thẻ cuộn ngang, chạm thẻ nào là phát luôn.
- * 4. Văn khấn, ngày giỗ trong nhà, rồi văn cúng (ngày giỗ, văn cúng chỉ có ở bản web; văn cúng mở ra tụng như một bài
- *    tụng kinh).
+ * 3. Chủ đề nghe kinh: hàng thẻ tự chạy, thẻ đang tới lượt phóng to (TopicRow), chạm thẻ nào là phát luôn.
+ * 4. Văn khấn, rồi văn cúng (chỉ có ở bản web, mở ra tụng như một bài tụng kinh).
  * 5. Nghe và xem: video nổi bật, chuyên đề, kênh YouTube.
  * 6. Gợi ý cho bác: những bài chưa nghe, ở dưới cùng (người dùng bảo, 24/12/2026).
  * Các bài đang nghe dở khác, bài đã lưu, bài nghe gần đây nằm ở tab Của tôi, không lặp lại ở đây.
@@ -89,23 +89,16 @@ export function HomeScreen() {
           </>
         )}
         <SectionHeader id={SECTION_LISTEN} title="Chủ đề" />
-        <div class="h-scroll home__categories">
-          {homeCategories(index).map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              trackCount={categoryCount(index, category)}
-              onClick={() => playCategory(category, index)}
-            />
-          ))}
-        </div>
+        <TopicRow
+          topics={homeCategories(index).map((category) => ({ category, count: categoryCount(index, category) }))}
+          onOpen={(category) => playCategory(category, index)}
+        />
         {catalog.prayers.length > 0 && (
           <>
             <SectionHeader id={SECTION_PRAYERS} title="Văn khấn" subtitle="Chọn bài theo nơi lễ, bấm vào để đọc" />
             {catalog.prayers.map((prayer) => (
               <PrayerCard key={prayer.id} prayer={prayer} onClick={() => openPrayer(prayer.id)} />
             ))}
-            <MemorialCard />
           </>
         )}
         {offerings.length > 0 && (
@@ -152,7 +145,8 @@ const SECTION_OFFERINGS = 'home-van-cung';
 /**
  * Các nút tới nhanh (chỉ có ở bản web). "Nghe kinh", "Văn khấn", "Văn cúng" cuộn tới mục đó: Trang chủ dài hơn năm màn
  * hình điện thoại (chữ to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục này. "Niệm Phật" thì mở
- * luôn màn đếm chuỗi hạt. "Tụng kinh" ở ngay dưới nên không cần nút. Về lại đầu trang thì bấm tab Trang chủ.
+ * luôn màn đếm chuỗi hạt; "Ngày giỗ trong nhà" mở bảng ghi, xem ngày giỗ (người dùng bảo để ở đây, 26/12/2026; trước đó là
+ * một thẻ ở cuối phần Văn khấn). "Tụng kinh" ở ngay dưới nên không cần nút. Về lại đầu trang thì bấm tab Trang chủ.
  */
 function HomeJump({ hasPrayers, hasOfferings }: { hasPrayers: boolean; hasOfferings: boolean }) {
   return (
@@ -168,6 +162,7 @@ function HomeJump({ hasPrayers, hasOfferings }: { hasPrayers: boolean; hasOfferi
       {hasOfferings && (
         <JumpButton section={SECTION_OFFERINGS} icon={<TopicIcon iconKey="incense" size={28} />} label="Văn cúng" />
       )}
+      <MemorialButton />
     </nav>
   );
 }

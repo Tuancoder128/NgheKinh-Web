@@ -130,13 +130,20 @@ interface CategoryCardProps {
   category: Category;
   trackCount: number;
   onClick: () => void;
+  /** Đang được phóng to ở hàng "Chủ đề" (TopicRow). */
+  focused?: boolean;
 }
 
 /** Thẻ chủ đề màu ở hàng cuộn ngang: icon chủ đề mờ to ở góc, icon nhỏ trong vòng tròn, tên và số bài. */
-export function CategoryCard({ category, trackCount, onClick }: CategoryCardProps) {
+export function CategoryCard({ category, trackCount, onClick, focused = false }: CategoryCardProps) {
   const count = category.videos.length === 0 ? `${trackCount} bài` : `${trackCount} video`;
   return (
-    <button type="button" class="category-card pressable" style={{ background: gradient(category.colors) }} onClick={onClick}>
+    <button
+      type="button"
+      class={focused ? 'category-card category-card--focused pressable' : 'category-card pressable'}
+      style={{ background: gradient(category.colors) }}
+      onClick={onClick}
+    >
       <TopicIcon iconKey={category.icon} size={88} class="category-card__watermark" />
       <span class="category-card__circle">
         <TopicIcon iconKey={category.icon} size={30} />

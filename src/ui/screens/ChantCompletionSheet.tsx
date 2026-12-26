@@ -1,8 +1,6 @@
 import { useState } from 'preact/hooks';
-import { dedication, MAX_DEDICATION_LENGTH, practiceLog, setDedication } from '../../data/userData';
-import { today } from '../../domain/localDate';
-import { practiceSummary } from '../../domain/practice';
-import { PracticeCalendar } from '../components/PracticeCalendar';
+import { dedication, MAX_DEDICATION_LENGTH, setDedication } from '../../data/userData';
+import { PracticePanel } from '../components/PracticeCalendar';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { Icon } from '../Icon';
 
@@ -47,7 +45,7 @@ export function ChantCompletionSheet({
 
 /**
  * Bảng khi tụng xong, niệm Phật xong (CompletionSheet bên Android): bài kệ hồi hướng, ô ghi người được hồi hướng (lưu lại
- * cho lần sau), và lịch công phu tháng này. Người tụng đọc bài hồi hướng rồi bấm "Xong".
+ * cho lần sau), và lịch công phu. Người tụng đọc bài hồi hướng rồi bấm "Xong".
  *
  * @param textSize cỡ chữ đọc người dùng chọn, để bài hồi hướng to như lời kinh
  */
@@ -69,7 +67,7 @@ export function CompletionSheet({
       <SheetHeader title={title} subtitle={subtitle} onClose={onClose} />
       <div class="sheet-body completion-body">
         <DedicationCard textSize={textSize} />
-        <PracticeCalendar summary={practiceSummary(practiceLog.value, today())} />
+        <PracticePanel />
         <button type="button" class="filled-button completion-body__done pressable" onClick={onClose}>
           <span class="t-title-medium">Xong</span>
         </button>

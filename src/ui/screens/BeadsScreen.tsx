@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isPhone } from '../../app/install';
 import { back, overlays } from '../../app/nav';
 import { readingAppearance, saveBeads, savedBeads } from '../../data/userData';
-import { BEAD_PHRASES, BEADS_PER_ROUND, beadsLabel, countBead, phraseOf, uncountBead, type Beads } from '../../domain/beads';
+import { BEAD_PHRASES, BEADS_PER_ROUND, beadsLabel, countBead, phraseOf, uncountBead, type BeadPhrase, type Beads } from '../../domain/beads';
 import * as player from '../../player/engine';
 import { prepareBell, ringBell, suspendBell, unlockBell } from '../../reading/bell';
 import { chantingNow, liveReadingTextSize, PracticeTimer, reportChanting } from '../../reading/practice';
@@ -130,7 +130,9 @@ export function BeadsScreen({ screenKey, active }: { screenKey: number; active: 
         }}
       >
         <span class="beads__layout">
-          <span class="beads__phrase">{phrase.text}</span>
+          <span class={phrase.parts ? 'beads__phrase beads__phrase--long' : 'beads__phrase'}>
+            <PhraseText phrase={phrase} />
+          </span>
           <span class="beads__ring">
             <BeadRing bead={beads.bead} />
             <span class="beads__center">
@@ -210,6 +212,18 @@ function BeadRing({ bead }: { bead: number }) {
   );
 }
 
+/** Câu niệm. Câu dài thì mỗi cụm một thẻ liền khối, để xuống dòng ở giữa hai cụm chứ không cắt ngang một cụm. */
+function PhraseText({ phrase }: { phrase: BeadPhrase }) {
+  if (!phrase.parts) return <>{phrase.text}</>;
+  const parts = phrase.parts.flatMap((part) => [
+    <span key={part} class="beads-part">
+      {part}
+    </span>,
+    ' ',
+  ]);
+  return <>{parts}</>;
+}
+
 /** Bảng "Đổi câu": chọn câu niệm (chọn xong thì đóng bảng), đếm lại từ hạt đầu, và bật tắt rung (điện thoại Android). */
 function PhraseSheet({ open, onClose, beads }: { open: boolean; onClose: () => void; beads: Beads }) {
   const chosen = phraseOf(beads);
@@ -233,7 +247,9 @@ function PhraseSheet({ open, onClose, beads }: { open: boolean; onClose: () => v
                 }}
               >
                 <Icon name={selected ? 'checkCircle' : 'radioButtonUnchecked'} />
-                <span class="t-title-large">{phrase.text}</span>
+                <span class="t-title-large">
+                  <PhraseText phrase={phrase} />
+                </span>
               </button>
             );
           })}

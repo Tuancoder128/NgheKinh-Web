@@ -73,7 +73,8 @@ Khác bản Android:
 - Ảnh bìa Trang chủ cao 360 px như bên Android, nhưng màn hình rộng thì cao thêm (tối đa 600 px) và dời ảnh lên cho
   thấy trọn mặt Đức Phật; nếu không, ảnh dọc phóng to theo bề ngang chỉ còn thấy tán cây và đỉnh đầu.
 - Bảng kéo lên (Mục lục, Tốc độ, Hẹn giờ…) cũng trải hết bề ngang; bên Android, trên máy tính bảng bảng kéo lên chỉ
-  rộng tối đa 640 dp. Ô ngày trong lịch công phu thì rộng tối đa 64 px, nằm giữa cột, để lịch không dãn thành thanh dài.
+  rộng tối đa 640 dp. Ô ngày trong lịch thì rộng tối đa 80 px (ở cỡ chữ "Vừa"), nằm giữa cột, để lịch không dãn thành
+  thanh dài.
 - Hộp hỏi (như hỏi xoá "Nghe gần đây") vẫn là hộp nhỏ ở giữa màn hình, như bên Android.
 
 ## Đợt 2: đã thử và còn lại
@@ -109,7 +110,8 @@ Giống hệt bản Android (nếu muốn khác thì nên sửa cả ba bản c�
 Khác bản Android:
 
 - Màn Đang phát chưa có lời kinh chạy theo tiếng tụng. Danh mục hiện chưa có bài nghe nào kèm lời, nên chưa thấy khác.
-- Hàng chú thích dưới lịch công phu ("Đã tụng · Hôm nay · Chưa tụng") xuống hai hàng khi màn hình hẹp.
+- Lịch công phu vẽ theo ảnh mẫu của người dùng, có cả ngày âm và xem được các tháng trước (mục "Hai tờ lịch vẽ theo ảnh
+  mẫu").
 
 ## Đợt 3: đã thử và còn lại
 
@@ -936,6 +938,34 @@ tiên phải chạm ▶.
 
 - [ ] iPhone: mở Trang chủ, kéo xuống "Chủ đề", chạm một chủ đề video: tự phát có tiếng, không phải chạm ▶.
 
+## Hàng "Chủ đề" tự chạy, chủ đề đang tới lượt to hơn
+
+Người dùng nhờ (26/12/2026). Bên Android hàng này đứng yên.
+
+- **Mỗi 5 giây sang một chủ đề**, lần lượt từ trái sang phải, hết hàng thì về lại chủ đề đầu. Chủ đề đang tới lượt to gấp
+  chừng 1,2 lần các chủ đề còn lại và nằm trọn trong màn hình. Chiều cao hàng không đổi, phần dưới trang đứng yên.
+- **Chạm thẻ nào, to hay nhỏ, cũng mở ngay chủ đề đó** và phát luôn như trước. Chạm đúng lúc hàng vừa chạy (trong 0,45
+  giây) thì mở thẻ nằm dưới ngón tay lúc chưa chạy, kẻo bác nhắm thẻ này lại ra thẻ kia.
+- **Đứng yên khi bác đang dùng:** chạm hay vuốt hàng này thì nghỉ 10 giây rồi mới chạy tiếp từ chủ đề đang to; vuốt tới
+  đâu thì chủ đề ở đó to lên. Đang chỉ chuột vào hàng, hay đi phím Tab tới thẻ nào, thì thẻ đó to lên và hàng không chạy.
+- **Chỉ chạy khi bác đang nhìn thấy:** khuất màn hình, có bảng che lên, chuyển sang trang khác thì dừng, đỡ tốn pin. Máy
+  đặt "giảm chuyển động" thì không tự chạy.
+
+Cách làm: `src/ui/components/TopicRow.tsx`. Thẻ nào cũng vẽ theo cỡ to rồi thu còn 84% bằng `transform`, lề âm bù phần
+thu, nên chữ không xuống dòng lại giữa chừng và bề ngang cả hàng không đổi.
+
+Đã thử:
+
+- Chrome thật trên máy tính, giả điện thoại: thứ tự 1, 2, 3, 4, 5 rồi về 1, cách nhau chừng 5 giây; vuốt ngang, vuốt dọc
+  qua hàng (trang vẫn cuộn), chạm thẻ nhỏ, chạm giữa lúc đang chạy; chuột, phím Tab, máy đặt giảm chuyển động; khuất màn
+  hình, bảng che lên, trang ẩn.
+- Để nguyên cách chặn tự phát của trình duyệt: chạm chủ đề video nào cũng phát có tiếng như trước.
+- 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng: không tràn, thẻ cao bằng nhau, chữ từ 14 px.
+  axe-core không báo lỗi.
+
+- [ ] iPhone và Android: mở Trang chủ, kéo tới "Chủ đề" rồi để yên, xem hàng có chạy êm không; vuốt thử, rồi chạm một thẻ
+  nhỏ xem có mở đúng chủ đề và phát có tiếng không.
+
 ## Danh sách video của playlist kênh lúc hiện lúc không
 
 Người dùng báo (19/12): ở "Pháp Quang - Sen Hồng", danh sách video lúc tải được, lúc không, dù Wi-Fi vẫn khoẻ; danh sách
@@ -1393,7 +1423,7 @@ Trang chủ, tìm kiếm, nghe:
 
 - **Ba nút tới nhanh** "Nghe kinh", "Văn khấn", "Văn cúng" ngay trên phần Tụng kinh. Trang chủ dài hơn năm màn hình điện
   thoại (chữ to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục đó. Thứ tự các mục giữ nguyên. Từ
-  26/12/2026 có thêm nút "Niệm Phật", thành bốn nút.
+  26/12/2026 có thêm nút "Niệm Phật" và nút "Ngày giỗ trong nhà", thành năm nút.
 - Thẻ Hôm nay: bài nên tụng hôm nay mà bác đang tụng dở thì hiện hàng "Tụng tiếp" kèm chỗ đang dở. Trước đây chỉ có nút
   "Tụng ngay", không biết là đã tụng tới đâu.
 - Thanh phát nhỏ: tên bài dài hiện hai hàng (lấy chỗ của tên người tụng), trước đây chỉ thấy mấy chữ đầu.
@@ -1418,7 +1448,7 @@ Người dùng nhờ (26/12/2026), cho cả bác mắt kém không đọc đư�
 
 - **Chạm đâu cũng đếm:** cả phần giữa màn hình là một nút. Niệm một câu thì chạm một cái: số hạt hiện thật to, vòng 108
   hạt sáng dần. Đủ 108 hạt thì có một tiếng chuông và chữ "Đủ một chuỗi"; câu sau là hạt đầu của chuỗi mới.
-- **Mở ở đâu:** nút "Niệm Phật" trong bốn nút tới nhanh ở Trang chủ, thẻ "Niệm Phật" cuối phần Tụng kinh, hay tìm "niệm
+- **Mở ở đâu:** nút "Niệm Phật" trong nhóm nút tới nhanh ở Trang chủ, thẻ "Niệm Phật" cuối phần Tụng kinh, hay tìm "niệm
   phật", "chuỗi hạt", "tràng hạt". Địa chỉ là `#/niem-phat`.
 - **Nhớ trong ngày:** hôm nay được mấy chuỗi, mấy câu (`nk.beads`, có trong bản sao). Sang ngày mới thì đếm lại từ đầu;
   đang niệm mà qua nửa đêm thì chuỗi dở vẫn đếm tiếp.
@@ -1427,6 +1457,9 @@ Người dùng nhờ (26/12/2026), cho cả bác mắt kém không đọc đư�
 - **"Đổi câu":** năm câu niệm để chọn, đếm chuỗi này lại từ đầu, và bật tắt "Rung nhẹ mỗi hạt" (chỉ có trên điện thoại
   Android, vì iPhone không cho trang web rung). Câu "A Di Đà Phật" đã bỏ theo lời người dùng, còn "Nam mô A Di Đà Phật";
   máy nào đang chọn câu cũ thì tự chuyển sang câu này, số hạt, số chuỗi giữ nguyên.
+- **Câu niệm Đức Quán Thế Âm** là câu đầy đủ "Nam mô Đại Từ Đại Bi Cứu Khổ Cứu Nạn Quảng Đại Linh Cảm Quán Thế Âm Bồ Tát"
+  (người dùng nhờ đổi, 26/12/2026; trước là "Nam mô Quán Thế Âm Bồ Tát"). Máy đang chọn câu này thì tự có câu mới, số hạt
+  giữ nguyên. Câu dài nên chữ nhỏ lại một chút cho hiện trọn trên màn hình, và chỉ xuống hàng ở giữa hai cụm.
 - **"Hồi hướng"** mở bảng như khi tụng xong một bài, ghi số chuỗi, số câu hôm nay. Thời gian niệm tính vào lịch công
   phu.
 - Như màn đọc: kín màn hình trên điện thoại, giữ màn hình sáng. Vừa nghe bài vừa niệm được: thanh phát nhỏ nằm dưới hàng
@@ -1454,9 +1487,10 @@ Bản Android, iOS chưa có.
 
 - **Rằm, mùng 1:** thẻ Hôm nay có thêm hai nút "Cúng tại nhà" (Văn khấn Gia tiên) và "Lễ tại chùa" (Văn khấn Tam Bảo),
   bấm là mở bài khấn.
-- **Ghi ngày giỗ một lần, dùng cho mọi năm:** thẻ "Ngày giỗ trong nhà" ở cuối phần Văn khấn trên Trang chủ, và ở Cài
-  đặt. Bác chọn giỗ của ai (tám nút có sẵn, hay gõ tên), rồi chọn ngày. Chọn xong thấy ngay "Lần tới: Chủ Nhật,
-  11/4/2027 · còn 106 ngày".
+- **Ghi ngày giỗ một lần, dùng cho mọi năm:** nút "Ngày giỗ trong nhà" ở Trang chủ, chung nhóm với "Nghe kinh", "Niệm
+  Phật", "Văn khấn", "Văn cúng" (người dùng nhờ đưa vào đây, 26/12/2026; trước đó là thẻ ở cuối phần Văn khấn), và ở Cài
+  đặt. Đã ghi rồi thì nút hiện luôn giỗ sắp tới: "Giỗ ông nội · còn 3 ngày". Bác chọn giỗ của ai (tám nút có sẵn, hay gõ
+  tên), rồi chọn ngày. Chọn xong thấy ngay "Lần tới: Chủ Nhật, 11/4/2027 · còn 106 ngày".
 - **Lịch có cả ngày dương và ngày âm** (người dùng nhờ, 26/12/2026) ngay trong bảng ghi: số to là ngày dương, số nhỏ ở
   dưới là ngày âm, mùng 1 ghi cả tháng ("1/11"). Nhớ ngày âm thì chọn ở hai ô ngày, tháng, lịch mở tới lần giỗ sắp tới và
   tô ngày đó. Chỉ biết ngày dương thì chạm vào ngày đó trên lịch, hai ô tự đổi theo. Nhớ ngày mất của nhiều năm trước thì
@@ -1488,12 +1522,12 @@ Bản Android, iOS chưa có.
 
 Cách làm:
 
-- `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là thẻ và các bảng. Những ngày
+- `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là nút và các bảng. Những ngày
   nhắc nằm một chỗ (`MEMORIAL_NOTICE_DAYS`), dùng cho cả thông báo và tệp lịch; ngay dưới là câu viết ra cho các bảng, thẻ
   (`MEMORIAL_SCHEDULE`).
-- Lịch là `src/ui/components/LunarCalendar.tsx`, các ngày trong tháng ở `src/domain/lunarMonth.ts`, dùng chung cách tính
-  ngày âm với phần còn lại của trang. Ngày giỗ vẫn lưu theo âm lịch như trước. Lịch lúc nào cũng cao sáu hàng: bấm mũi
-  tên liền mấy lần thì nút đứng yên, không chạm nhầm một ngày.
+- Lịch là `src/ui/components/LunarCalendar.tsx` (dùng chung với lịch công phu), các ngày trong tháng ở
+  `src/domain/lunarMonth.ts`, dùng chung cách tính ngày âm với phần còn lại của trang. Ngày giỗ vẫn lưu theo âm lịch như
+  trước. Lịch lúc nào cũng cao sáu hàng: bấm mũi tên liền mấy lần thì nút đứng yên, không chạm nhầm một ngày.
 - Nút "Lưu ngày giỗ" nằm sẵn ở đáy bảng, vì bảng có lịch dài hơn màn hình điện thoại. Từ 720 px thì giỗ của ai ở bên
   trái, lịch ở bên phải.
 - `nhac-tung.json` (tệp trang để sẵn cho `public/push-sw.js`) có thêm phần `memorials`: lời nhắc của từng ngày, viết sẵn
@@ -1527,6 +1561,31 @@ Cách làm:
   là giỗ…" không.
 - [ ] Lịch của iPhone, Android: bấm "Thêm vào lịch" khi đã ghi ngày giỗ, xem trong lịch có đủ bốn hôm không: còn 7 ngày, còn
   3 ngày, mai là giỗ, và ngày giỗ.
+
+## Hai tờ lịch vẽ theo ảnh mẫu
+
+Người dùng đưa ảnh một tờ lịch (26/12/2026), nhờ làm lịch ghi ngày giỗ và lịch công phu (mở từ dòng "ngày tụng liên tiếp"
+ở Trang chủ, và nằm trong bảng tụng xong) giống như vậy. Trước đó hai lịch vẽ khác nhau.
+
+- **Theo ảnh mẫu:** giấy màu kem, thanh thứ màu nâu, số to là ngày dương, số nhỏ là ngày âm, Chủ nhật, mùng 1 và rằm chữ
+  vàng, hoa sen và sóng ở đáy; tháng, năm chọn ngay ở đầu lịch. Giao diện tối hay sáng thì tờ lịch vẫn một màu.
+- **Khác ảnh mẫu, cho bác mắt kém đọc được:** chữ vàng đậm hơn trong ảnh; số trong ô vàng màu nâu đậm chứ không trắng, vì
+  chữ trắng trên màu vàng đó chỉ tương phản 2,1 lần, chuẩn cho chữ to là 3. Hôm nay là ô màu đào có viền vàng.
+- **Lịch công phu:** ô vàng là ngày đã tụng. Trước chỉ xem được tháng này; nay lùi lại được các tháng trước, tới đầu năm
+  đầu tiên có ghi (và luôn xem được cả năm ngoái), dưới lịch ghi số ngày, số giờ đã tụng của tháng đang xem. Các tháng
+  sau thì chưa mở được. Trang nhớ 400 ngày tụng gần nhất, như trước.
+- **Lịch ghi ngày giỗ:** ô vàng là ngày đang chọn, còn lại dùng như trước.
+
+Cách làm: `src/ui/components/LunarCalendar.tsx` vẽ tờ lịch, hoa sen và sóng ở `LunarCalendarArt.tsx`;
+`PracticeCalendar.tsx` thêm chú thích và thẻ ghi số ngày. Cỡ chữ bên trong tính theo bề ngang tờ lịch, nên lịch nằm ở
+bảng rộng hay hẹp đều vừa.
+
+Đã thử trên bản build: đổi tháng, năm bằng mũi tên và ô chọn, tháng đầu và tháng cuối, sang năm mới, chưa tụng ngày nào,
+nhiều năm; đi bằng phím mũi tên, trình đọc màn hình. 120 cảnh từ 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ:
+không tràn, chữ từ 14 px, ô chạm của lịch ngày giỗ từ 38 × 46 px. axe-core không báo lỗi ở nền tối, nền sáng.
+
+- [ ] Điện thoại thật: chạm dòng "ngày tụng liên tiếp" ở Trang chủ, bấm mũi tên lùi vài tháng, chọn tháng, năm; xem số có
+  rõ không, có đúng với lịch treo tường ở nhà không.
 
 ## Nhẹ máy, dễ nghe tiếp
 

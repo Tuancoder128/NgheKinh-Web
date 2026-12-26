@@ -70,6 +70,15 @@
   text-wrap: balance;
 }
 
+/* Câu dài: chữ nhỏ lại một chút để vòng hạt vẫn đủ to, xuống dòng ở giữa hai cụm. */
+.beads__phrase--long {
+  font-size: min(clamp(1.375rem, 6.6cqw, 2.25rem), 8.25cqw, 2px + 4.4cqh);
+}
+
+.beads-part {
+  display: inline-block;
+}
+
 /* Vòng hạt rộng hết khung, khung thấp thì thu nhỏ lại cho vừa. */
 .beads__ring {
   container: ring / size;
@@ -188,6 +197,10 @@
     grid-area: 1 / 2;
     align-self: end;
     font-size: min(clamp(1.5rem, 4.5cqw, 4.5rem), 4px + 13cqh);
+  }
+
+  .beads__phrase--long {
+    font-size: min(clamp(1.125rem, 2.9cqw, 3rem), 3px + 7cqh);
   }
 
   .beads__today {

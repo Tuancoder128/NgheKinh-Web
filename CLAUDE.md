@@ -125,6 +125,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   (`fetchPlaylist`) rồi nạp danh sách mã video.
 - Chạm thẻ ở hàng "Chủ đề" của Trang chủ là phát luôn, không phải bấm thêm (người dùng nhờ): `playCategory` trong
   `src/app/actions.ts`. Chủ đề gồm bài nghe thì mở danh sách bài và phát tiếp chỗ nghe dở.
+- Hàng "Chủ đề" tự chạy (`src/ui/components/TopicRow.tsx`, người dùng nhờ, 26/12/2026): 5 giây một chủ đề, từ trái sang
+  phải, chủ đề đang tới lượt to hơn các chủ đề còn lại. Giữ các lúc đứng yên: bác vừa chạm, vuốt, đang chỉ chuột, đi
+  phím Tab, hàng khuất màn hình, có bảng che, máy đặt giảm chuyển động. Chạm thẻ thì mở ngay trong cú chạm (không hẹn
+  giờ, không `await`), kẻo iPhone không cho video phát có tiếng.
 - Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng gửi
   (`ShareSheet.tsx`): Facebook (`sharer.php`), bảng chia sẻ của điện thoại, tin nhắn (`sms:`), chép đường dẫn. Đường
   dẫn gửi đi là trang xem trước của bài (`s/nghe/<mã>.html`, `s/tung-kinh/<mã>.html`, `s/van-khan/<mã>.html`), tạo
@@ -192,21 +196,27 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
 - Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
-  khấn", rồi "Văn cúng" (có Kệ phóng sinh); "Gợi ý cho bác" ở dưới cùng. Trên "Tụng kinh" có bốn nút tới nhanh
-  (`HomeJump`): ba nút tới các mục ở xa, một nút mở màn niệm Phật.
+  khấn", rồi "Văn cúng" (có Kệ phóng sinh); "Gợi ý cho bác" ở dưới cùng. Trên "Tụng kinh" có năm nút (`HomeJump`): ba
+  nút tới các mục ở xa, một nút mở màn niệm Phật, một nút "Ngày giỗ trong nhà" (người dùng nhờ để chung nhóm này,
+  26/12/2026: đừng đưa về phần Văn khấn).
 - Niệm Phật (chỉ có ở bản web, `src/domain/beads.ts`, `BeadsScreen.tsx`): cả phần giữa màn là một nút, đếm lúc
   `pointerdown`, còn `click` chỉ để mở tiếng chuông và nhận bàn phím, trình đọc màn hình. Đừng đổi sang đếm bằng
   `click`: tay run chạm lâu, trượt tay là mất hạt. Đừng đặt thêm nút trong vùng đó, và đừng thêm tiếng mõ (người dùng
-  không muốn). Câu "A Di Đà Phật" (không có "Nam mô") đã bỏ theo lời người dùng: đừng thêm lại.
+  không muốn). Câu "A Di Đà Phật" (không có "Nam mô") đã bỏ theo lời người dùng: đừng thêm lại. Câu niệm Đức Quán Thế
+  Âm là câu đầy đủ "Nam mô Đại Từ Đại Bi Cứu Khổ Cứu Nạn Quảng Đại Linh Cảm Quán Thế Âm Bồ Tát" (người dùng chọn): đừng
+  rút ngắn. Câu dài thì ghi theo cụm (`parts`), để xuống hàng ở giữa hai cụm.
 - Ngày giỗ trong nhà (chỉ có ở bản web, `src/domain/memorialDays.ts`): lưu ngày, tháng âm lịch (`nk.memorialDays`), ngày
   dương tính lại mỗi năm. Tháng nhuận không tính, ngày 30 của tháng thiếu là ngày 29. Tên viết giữa câu thì qua
   `memorialNames` ("giỗ ông nội", "giỗ cụ Lê Văn An"). Ngày rằm, mùng 1, ngày vía vẫn ở `specialDays.ts`, dùng chung với
   máy chủ: đừng đưa ngày giỗ vào đó. Nhắc trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ (người dùng chọn, 26/12/2026:
   `MEMORIAL_NOTICE_DAYS`, câu viết ra ở `MEMORIAL_SCHEDULE` ngay dưới). Trong tệp lịch, mỗi lần nhắc là một sự kiện riêng:
   đừng gộp thành nhiều `VALARM` của một sự kiện, có lịch chỉ giữ cái đầu.
-- Lịch âm dương trong bảng ghi ngày giỗ (`src/ui/components/LunarCalendar.tsx`, người dùng nhờ, 26/12/2026): số to là
-  ngày dương, số nhỏ là ngày âm. Giữ hai ô "Ngày âm lịch", "Tháng âm lịch" ở trên, vì nhiều nhà nhớ giỗ theo ngày âm.
-  Lịch luôn cao sáu hàng và dòng "Âm lịch: …" luôn chừa hai dòng, để mũi tên đứng yên dưới ngón tay khi bấm liền.
+- Lịch âm dương (`src/ui/components/LunarCalendar.tsx`) dùng chung cho bảng ghi ngày giỗ và lịch công phu, vẽ theo ảnh
+  mẫu người dùng đưa (26/12/2026): giấy kem, thanh thứ nâu, hoa sen, số to là ngày dương, số nhỏ là ngày âm; giữ màu
+  riêng ở cả hai giao diện. Chữ vàng đậm hơn ảnh và số màu nâu trong ô vàng là chủ ý, cho đủ tương phản: đừng đổi sang
+  chữ trắng. Cỡ chữ tính theo bề ngang tờ lịch (`cqw`), nhỏ nhất 14 px. Lịch luôn cao sáu hàng và dòng "Âm lịch: …" luôn
+  chừa đủ chỗ cho tháng dài nhất, để mũi tên đứng yên dưới ngón tay khi bấm liền. Bảng ghi ngày giỗ giữ hai ô "Ngày âm
+  lịch", "Tháng âm lịch" ở trên tờ lịch, vì nhiều nhà nhớ giỗ theo ngày âm.
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi

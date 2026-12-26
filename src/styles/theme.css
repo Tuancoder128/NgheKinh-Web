@@ -17,6 +17,8 @@
   --vermilion: #b8352a;
   --player-cream: #f4ead0;
   --player-gold: #e8c77a;
+  /* Nền nâu sau tờ lịch công phu, như nền ảnh mẫu của tờ lịch (LunarCalendar.css). */
+  --practice-brown: linear-gradient(170deg, #53331b, #5f3a1a 55%, #7a4e27);
   --shape-small: 12px;
   --shape-medium: 16px;
   --shape-large: 24px;

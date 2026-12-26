@@ -11,8 +11,8 @@ interface SheetProps {
   /** Tên của bảng cho trình đọc màn hình. */
   label: string;
   /**
-   * "player": bảng của màn đang phát, nền theo màu bài (biến --pl-*); "practice": bảng lịch công phu, nền nâu trầm
-   * cùng màu lịch.
+   * "player": bảng của màn đang phát, nền theo màu bài (biến --pl-*); "practice": bảng lịch công phu, nền nâu sau tờ
+   * lịch giấy kem.
    */
   variant?: 'app' | 'player' | 'practice';
   /** Biến màu của màn đang phát (bảng nằm ngoài khung màn đó nên phải truyền vào). */

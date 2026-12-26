@@ -425,8 +425,8 @@
   color: #3a2208;
 }
 
-/* Các nút tới nhanh: hai nút một hàng, màn hình rộng thì cả bốn nút một hàng. Hình nằm cạnh chữ; chữ to không vừa thì
-   hình lên trên chữ. */
+/* Các nút tới nhanh: hai nút một hàng, nút ngày giỗ trải hết hàng cuối; màn hình rộng thì tất cả nằm một hàng. Hình nằm
+   cạnh chữ; chữ to không vừa thì hình lên trên chữ. */
 .home-jump {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -453,12 +453,22 @@
   color: var(--primary);
 }
 
-@media (min-width: 600px) {
-  .home-jump {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
+.home-jump__button--wide {
+  grid-column: 1 / -1;
 }
 
-.home__categories {
-  padding-bottom: 4px;
+/* Ngày giỗ gần nhất, dưới tên nút. */
+.home-jump__note {
+  display: block;
+  color: var(--on-surface-variant);
+}
+
+@media (min-width: 720px) {
+  .home-jump {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .home-jump__button--wide {
+    grid-column: auto;
+  }
 }

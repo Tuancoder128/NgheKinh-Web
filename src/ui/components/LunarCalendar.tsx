@@ -1,36 +1,51 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lunarDayLabel, SHORT_WEEKDAYS, weekdayLabel } from '../../domain/dates';
 import { dayOfWeek, plusDays, sameDate, today, type LocalDate } from '../../domain/localDate';
-import { lunarMonthsLabel, monthDays, monthOf, plusMonths, type CalendarDay, type SolarMonth } from '../../domain/lunarMonth';
+import {
+  clampMonth,
+  compareMonths,
+  lunarMonthsLabel,
+  monthDays,
+  monthOf,
+  plusMonths,
+  type CalendarDay,
+  type SolarMonth,
+} from '../../domain/lunarMonth';
 import { Icon } from '../Icon';
+import { LotusMark, PaperHills, PaperPond } from './LunarCalendarArt';
 import './LunarCalendar.css';
 
-/** Lịch lùi được tới năm này, đủ để tìm ngày mất của ông bà, cụ kỵ. */
-const FIRST_YEAR = 1900;
-/** Lần giỗ sắp tới xa nhất là 385 ngày nữa: đang tháng 12 thì có thể rơi vào năm sau nữa. */
-const YEARS_AHEAD = 2;
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 /** Phím mũi tên đi mấy ngày. */
 const KEY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+/** Dòng "Âm lịch" dài nhất hay gặp (tháng có Tết ghi tên hai năm): lịch chừa sẵn chỗ cho dòng này. */
+const LONGEST_MONTHS = 'tháng Chạp năm Bính Tuất, tháng Giêng năm Đinh Hợi';
 
 interface LunarCalendarProps {
   /** Tháng đang mở. */
   view: SolarMonth;
   onView: (view: SolarMonth) => void;
-  /** Ngày đang chọn, để tô đậm; null khi chưa chọn hay không nằm trong tháng đang mở. */
-  chosen: LocalDate | null;
-  onPick: (day: CalendarDay) => void;
+  /** Tháng đầu và tháng cuối lịch đi tới được. */
+  first: SolarMonth;
+  last: SolarMonth;
+  /** Ngày tô vàng: ngày đang chọn, hay những ngày đã tụng. */
+  marked: (date: LocalDate) => boolean;
+  /** Chạm một ngày để chọn; không có thì lịch chỉ để xem. */
+  onPick?: (day: CalendarDay) => void;
+  /** Lời đọc thêm về một ngày cho trình đọc màn hình, như "đã tụng". */
+  note?: (date: LocalDate) => string | null;
 }
 
 /**
- * Lịch tháng có cả ngày dương (số to) và ngày âm (số nhỏ ở dưới) như lịch treo tường, để chọn một ngày. Mùng 1 ghi cả
- * tháng ("1/11"). Mũi tên hai bên sang tháng trước, tháng sau; hai ô ở giữa tới thẳng một tháng của nhiều năm trước.
+ * Tờ lịch tháng có cả ngày dương (số to) và ngày âm (số nhỏ ở dưới) như lịch treo tường, vẽ theo ảnh mẫu người dùng đưa
+ * (26/12/2026): giấy kem, thanh thứ màu nâu, Chủ nhật, mùng 1, rằm chữ vàng, hoa sen ở góc. Dùng để chọn ngày giỗ
+ * (MemorialDays.tsx) và làm lịch công phu (PracticeCalendar.tsx). Mùng 1 ghi cả tháng ("1/11"). Mũi tên hai bên sang tháng
+ * trước, tháng sau; hai ô ở giữa tới thẳng một tháng của nhiều năm trước.
  *
- * Lịch lúc nào cũng cao sáu hàng: bác bấm mũi tên liền mấy lần thì nút đứng yên dưới ngón tay, không chạm nhầm một ngày.
+ * Lịch lúc nào cũng cao sáu hàng, dòng "Âm lịch" luôn chừa đủ chỗ cho dòng dài nhất: bác bấm mũi tên liền mấy lần thì mọi
+ * thứ đứng yên dưới ngón tay, không chạm nhầm một ngày.
  */
-export function LunarCalendar({ view, onView, chosen, onPick }: LunarCalendarProps) {
+export function LunarCalendar({ view, onView, first, last, marked, onPick, note }: LunarCalendarProps) {
   const now = today();
-  const lastYear = now.year + YEARS_AHEAD;
   const days = useMemo(() => monthDays(view), [view.year, view.month]);
   const grid = useRef<HTMLDivElement>(null);
   /** Ngày vừa tới bằng phím mũi tên. */
@@ -39,8 +54,9 @@ export function LunarCalendar({ view, onView, chosen, onPick }: LunarCalendarPro
     if (cursor) grid.current?.querySelector<HTMLElement>(`[data-day="${cursor.day}"]`)?.focus();
   }, [cursor]);
 
-  const inView = (date: LocalDate) => date.year === view.year && date.month === view.month;
+  const inView = (date: LocalDate) => compareMonths(date, view) === 0;
   // Phím Tab chỉ dừng ở một ngày, từ đó đi bằng phím mũi tên: khỏi phải bấm Tab ba mươi lần mới qua được lịch.
+  const chosen = days.find((day) => marked(day.date))?.date;
   const tabStop = [cursor, chosen, now].find((date) => date && inView(date)) ?? days[0].date;
   const onKeyDown = (event: KeyboardEvent) => {
     const step = KEY_STEPS[event.key];
@@ -48,7 +64,7 @@ export function LunarCalendar({ view, onView, chosen, onPick }: LunarCalendarPro
     if (!step || !day) return;
     event.preventDefault();
     const next = plusDays({ ...view, day }, step);
-    if (next.year < FIRST_YEAR || next.year > lastYear) return;
+    if (compareMonths(next, first) < 0 || compareMonths(next, last) > 0) return;
     if (!inView(next)) onView(monthOf(next));
     setCursor(next);
   };
@@ -60,10 +76,10 @@ export function LunarCalendar({ view, onView, chosen, onPick }: LunarCalendarPro
           type="button"
           class="lunar-calendar__arrow lunar-calendar__arrow--back pressable"
           aria-label="Tháng trước"
-          disabled={view.year === FIRST_YEAR && view.month === 1}
+          disabled={compareMonths(view, first) <= 0}
           onClick={() => onView(plusMonths(view, -1))}
         >
-          <Icon name="keyboardArrowRight" size={30} />
+          <Icon name="keyboardArrowRight" size={34} />
         </button>
         <div class="lunar-calendar__month">
           <select
@@ -72,19 +88,20 @@ export function LunarCalendar({ view, onView, chosen, onPick }: LunarCalendarPro
             value={view.month}
             onChange={(event) => onView({ ...view, month: Number(event.currentTarget.value) })}
           >
-            {MONTHS.map((month) => (
+            {range(view.year === first.year ? first.month : 1, view.year === last.year ? last.month : 12).map((month) => (
               <option key={month} value={month}>
                 Tháng {month}
               </option>
             ))}
           </select>
+          <span class="lunar-calendar__divider" aria-hidden="true" />
           <select
             class="lunar-calendar__select"
             aria-label="Năm dương lịch"
             value={view.year}
-            onChange={(event) => onView({ ...view, year: Number(event.currentTarget.value) })}
+            onChange={(event) => onView(clampMonth({ ...view, year: Number(event.currentTarget.value) }, first, last))}
           >
-            {Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i).map((year) => (
+            {range(first.year, last.year).map((year) => (
               <option key={year} value={year}>
                 {year}
               </option>
@@ -95,21 +112,28 @@ export function LunarCalendar({ view, onView, chosen, onPick }: LunarCalendarPro
           type="button"
           class="lunar-calendar__arrow pressable"
           aria-label="Tháng sau"
-          disabled={view.year === lastYear && view.month === 12}
+          disabled={compareMonths(view, last) >= 0}
           onClick={() => onView(plusMonths(view, 1))}
         >
-          <Icon name="keyboardArrowRight" size={30} />
+          <Icon name="keyboardArrowRight" size={34} />
         </button>
       </div>
-      <p class="t-body-large lunar-calendar__lunar" aria-live="polite">
-        <span>
+      <div class="lunar-calendar__rule">
+        <LotusMark />
+      </div>
+      <p class="lunar-calendar__lunar" aria-live="polite">
+        <PaperHills />
+        <span class="lunar-calendar__pill">
           <span class="visually-hidden">
             Tháng {view.month} năm {view.year}.{' '}
           </span>
-          Âm lịch: {lunarMonthsLabel(days)}
+          Âm lịch: {keepTogether(lunarMonthsLabel(days))}
+        </span>
+        <span class="lunar-calendar__pill lunar-calendar__pill--room" aria-hidden="true">
+          Âm lịch: {keepTogether(LONGEST_MONTHS)}
         </span>
       </p>
-      <div class="lunar-calendar__weekdays t-title-small" aria-hidden="true">
+      <div class="lunar-calendar__weekdays" aria-hidden="true">
         {SHORT_WEEKDAYS.map((name) => (
           <span key={name}>{name}</span>
         ))}
@@ -117,45 +141,77 @@ export function LunarCalendar({ view, onView, chosen, onPick }: LunarCalendarPro
       <div
         class="lunar-calendar__days"
         ref={grid}
-        role="group"
+        role={onPick ? 'group' : 'list'}
         aria-label={`Lịch tháng ${view.month} năm ${view.year}`}
-        onKeyDown={onKeyDown}
+        onKeyDown={onPick ? onKeyDown : undefined}
       >
         {days.map((day, index) => {
           const { date, lunar } = day;
-          const selected = chosen !== null && sameDate(chosen, date);
+          const isMarked = marked(date);
           const isToday = sameDate(date, now);
           const weekday = dayOfWeek(date);
           const classes = [
-            'lunar-day pressable',
+            'lunar-day',
             weekday === 7 ? 'lunar-day--sunday' : '',
             lunar.day === 1 || lunar.day === 15 ? 'lunar-day--special' : '',
             isToday ? 'lunar-day--today' : '',
-            selected ? 'lunar-day--chosen' : '',
+            isMarked ? 'lunar-day--marked' : '',
+            onPick ? 'lunar-day--button pressable' : '',
           ];
-          const lunarLabel = `${lunarDayLabel(lunar.day, lunar.month)}${lunar.isLeapMonth ? ' nhuận' : ''} âm lịch`;
+          const spoken = [
+            isToday ? 'Hôm nay' : null,
+            weekdayLabel(date),
+            `${lunarDayLabel(lunar.day, lunar.month)}${lunar.isLeapMonth ? ' nhuận' : ''} âm lịch`,
+            note?.(date),
+          ];
+          const cell = {
+            class: classes.filter(Boolean).join(' '),
+            // Ngày mùng 1 dương lịch đứng đúng cột thứ, các ngày sau tự nối theo.
+            style: index === 0 ? { gridColumnStart: weekday } : undefined,
+            'aria-label': spoken.filter(Boolean).join(', '),
+          };
+          const numbers = (
+            <>
+              <span class="lunar-day__solar">{date.day}</span>
+              <span class="lunar-day__lunar">{lunar.day === 1 ? `1/${lunar.month}` : lunar.day}</span>
+            </>
+          );
+          if (!onPick) {
+            return (
+              <span key={date.day} role="listitem" {...cell}>
+                {numbers}
+              </span>
+            );
+          }
           return (
             <button
               key={date.day}
               type="button"
-              class={classes.filter(Boolean).join(' ')}
-              // Ngày mùng 1 dương lịch đứng đúng cột thứ, các ngày sau tự nối theo.
-              style={index === 0 ? { gridColumnStart: weekday } : undefined}
+              {...cell}
               data-day={date.day}
               tabIndex={sameDate(date, tabStop) ? 0 : -1}
-              aria-pressed={selected}
-              aria-label={`${isToday ? 'Hôm nay, ' : ''}${weekdayLabel(date)}, ${lunarLabel}`}
+              aria-pressed={isMarked}
               onClick={() => {
                 setCursor(null);
                 onPick(day);
               }}
             >
-              <span class="lunar-day__solar">{date.day}</span>
-              <span class="lunar-day__lunar">{lunar.day === 1 ? `1/${lunar.month}` : lunar.day}</span>
+              {numbers}
             </button>
           );
         })}
       </div>
+      <PaperPond />
     </div>
   );
+}
+
+/** Chật phải xuống dòng thì không cắt giữa "tháng Chạp", "năm Bính Ngọ". */
+function keepTogether(months: string): string {
+  return months.replaceAll('tháng ', 'tháng\u00a0').replace(/năm (\S+) /g, 'năm\u00a0$1\u00a0');
+}
+
+/** Các số từ [from] tới [to]. */
+function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, index) => from + index);
 }

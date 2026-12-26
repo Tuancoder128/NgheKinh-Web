@@ -44,10 +44,10 @@
   color: var(--on-surface);
 }
 
-/* Bảng chỉ chứa lịch công phu: cùng màu nâu trầm với lịch, thanh nắm vàng mờ. */
+/* Bảng lịch công phu: nền nâu sau tờ lịch giấy kem (--practice-brown ở theme.css), thanh nắm vàng mờ. */
 .sheet--practice {
-  background: #21160e;
-  color: #f5e9d6;
+  background: var(--practice-brown);
+  color: #fbecd4;
 }
 
 .sheet--practice .sheet__handle {
