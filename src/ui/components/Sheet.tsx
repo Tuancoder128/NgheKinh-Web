@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef } from 'preact/hooks';
 import { Icon } from '../Icon';
-import { useIsTopOverlay, useLatest, usePresence } from '../hooks';
+import { DOUBLE_TAP_MS, useIsTopOverlay, useLatest, usePresence } from '../hooks';
 import './Sheet.css';
 
 interface SheetProps {
@@ -21,8 +21,6 @@ interface SheetProps {
 }
 
 const EXIT_MS = 260;
-/** Bảng vừa mở chừng này thì chạm nền mờ không đóng: bác chạm nút mở bảng hai lần liền, lần sau rơi vào nền mờ. */
-const DOUBLE_TAP_MS = 500;
 
 /**
  * Bảng kéo lên từ đáy (ModalBottomSheet bên Android): nền mờ phía sau, chạm nền mờ, bấm Esc, kéo thanh nắm xuống hay
@@ -61,6 +59,7 @@ export function Sheet({ open, onClose, label, variant = 'app', style, children }
 
   if (!mounted) return null;
 
+  // Bác chạm đúp nút mở bảng: lần chạm thứ hai rơi vào nền mờ, không phải để đóng.
   const onScrimClick = () => {
     if (Date.now() - openedAt.current > DOUBLE_TAP_MS) onClose();
   };

@@ -1,0 +1,40 @@
+/* Nói để ghi ngày giỗ (MemorialVoice.tsx). Nút to, câu hỏi, phần đang nghe: kiểu chung ở Voice.css. */
+
+.memorial-voice {
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+.memorial-voice p {
+  margin: 0;
+}
+
+/* Nút mời nói ở đầu bảng ghi: gọn hơn một chút, nhường chỗ cho phần chọn bằng tay ở dưới. */
+.memorial-voice--invite {
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.memorial-voice--invite .field-sheet__big {
+  min-height: 64px;
+}
+
+/* Đang nói: bảng cao hết cỡ, như lúc còn đủ các ô. Thấp đi thì lần chạm thứ hai của bác chạm đúp rơi ra ngoài bảng. */
+.memorial-form--voice {
+  flex-basis: 100dvh;
+}
+
+.memorial-voice__name {
+  font-family: var(--sans);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.memorial-voice .memorial-form__next {
+  margin: 0 0 8px;
+}

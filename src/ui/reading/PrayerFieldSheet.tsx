@@ -1,21 +1,13 @@
 import { flushSync } from 'preact/compat';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_PRAYER_FIELD_LENGTH, type PrayerProfile } from '../../data/userData';
 import { parseBirthYear } from '../../domain/birthYear';
 import type { PrayerBlank } from '../../domain/prayerFill';
 import { Sheet, SheetCloseButton } from '../components/Sheet';
-import { Spinner } from '../components/Spinner';
-import { KeyboardMicButton, SpeechLog } from '../components/Voice';
+import { KeyboardMicButton, Listening, SpeechLog } from '../components/Voice';
 import { Icon } from '../Icon';
-import {
-  closeMicrophone,
-  listen,
-  NO_VOICE_MESSAGE,
-  onIphone,
-  openingText,
-  speechSupported,
-  type SpeechRequest,
-} from '../speech';
+import { closeMicrophone, NO_VOICE_MESSAGE, onIphone, speechSupported, type SpeechRequest } from '../speech';
+import { useListening } from '../useListening';
 import './PrayerFieldSheet.css';
 
 /** Các điều về người tụng, người khấn mà người dùng nói (hay gõ) cho trang nhớ. */
@@ -214,20 +206,12 @@ function FieldSheetContent({
   const [heard, setHeard] = useState<string | null>(null);
   // Lời báo chưa lưu được, như năm sinh chưa nghe ra.
   const [error, setError] = useState<string | null>(null);
-  // Lời báo khi không nghe được giọng nói (chưa nghe rõ, micro chưa được phép, mất mạng…).
-  const [voiceError, setVoiceError] = useState<string | null>(null);
-  // Đang nghe: chữ nghe được tới lúc này; null khi không nghe.
-  const [listening, setListening] = useState<string | null>(null);
-  // iPhone: chữ báo micro đang mở, bác chờ một chút hãy nói; và micro mở một lúc rồi mà chưa nghe thấy gì.
-  const [opening, setOpening] = useState<string | null>(null);
-  const [quiet, setQuiet] = useState(false);
-  // iPhone: micro của trang có lúc không nghe được, khi đó mời bác nói bằng micro của bàn phím ([dictating]: đang nói như
-  // thế).
-  const [offerKeyboardMic, setOfferKeyboardMic] = useState(false);
+  // Lời báo khi không nghe được giọng nói (chưa nghe rõ, micro chưa được phép, mất mạng…) ở [voiceError].
+  const { state: listening, error: voiceError, offerKeyboardMic, start, stop, clearError } = useListening(open);
+  // iPhone: đang nói bằng micro của bàn phím.
   const [dictating, setDictating] = useState(false);
   // Hỏi lần lượt đã hết: hiện "Đã ghi xong".
   const [done, setDone] = useState(false);
-  const stopListening = useRef<(() => void) | null>(null);
   // Hỏi lần lượt từ đầu: hỏi hết các điều, kể cả điều đã có. Bác chạm một ô để nói lại (hay đã hỏi hết) thì chỉ hỏi
   // tiếp những điều sau còn trống. Như bản Android.
   const walkAll = useRef(guided);
@@ -236,24 +220,13 @@ function FieldSheetContent({
   const next = guided ? (fields[index + 1] ?? null) : null;
   const info = FIELDS[current];
 
-  const stop = () => {
-    stopListening.current?.();
-    stopListening.current = null;
-    setListening(null);
-  };
-  // Đóng bảng hay rời trang thì thôi nghe.
-  useEffect(() => {
-    if (!open) stop();
-  }, [open]);
-  useEffect(() => () => stopListening.current?.(), []);
-
   const goTo = (field: ProfileBlank) => {
     stop();
     setCurrent(field);
     setPending(null);
     setHeard(null);
     setError(null);
-    setVoiceError(null);
+    clearError();
     setDone(false);
   };
   // Xong điều đang hỏi: sang điều kế, hay đóng bảng khi đã hết.
@@ -310,41 +283,7 @@ function FieldSheetContent({
   // Nghe điều [field]: hỏi lần lượt thì nghe xong là lưu và sang điều kế (bác nói liền một mạch), hỏi một điều thì hiện
   // chữ máy nghe được để xem lại.
   const listenTo = (field: ProfileBlank) => {
-    stop();
-    setVoiceError(null);
-    setOpening(null);
-    setQuiet(false);
-    setListening('');
-    stopListening.current = listen(
-      {
-        onOpening: (slow) => {
-          setOpening(openingText(slow));
-          if (slow) setOfferKeyboardMic(true);
-        },
-        onListening: () => setOpening(null),
-        onQuiet: () => {
-          setQuiet(true);
-          setOfferKeyboardMic(true);
-        },
-        onPartial: (text) => {
-          setListening(text);
-          if (text) setQuiet(false);
-        },
-        onFinal: (spoken) => {
-          stopListening.current = null;
-          setListening(null);
-          if (guided) accept(field, spoken);
-          else review(field, spoken);
-        },
-        onError: (message) => {
-          stopListening.current = null;
-          setListening(null);
-          setVoiceError(message);
-          if (onIphone()) setOfferKeyboardMic(true);
-        },
-      },
-      requestFor(field),
-    );
+    start(requestFor(field), (spoken) => (guided ? accept(field, spoken) : review(field, spoken)));
   };
 
   // Nút micro: nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
@@ -365,7 +304,7 @@ function FieldSheetContent({
       setDictating(dictate);
       setHeard(null);
       setError(null);
-      setVoiceError(null);
+      clearError();
     });
   };
   const speakToKeyboard = offerKeyboardMic ? () => openEditor(true) : null;
@@ -433,15 +372,19 @@ function FieldSheetContent({
         <div class="field-sheet__actions">
           {listening != null ? (
             <Listening
-              text={listening}
-              opening={opening}
-              quiet={quiet}
-              spokenName={info.spokenName}
-              skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
-              onSkip={skipWhileListening}
-              onStop={stop}
+              state={listening}
+              prompt={`Đang nghe… bác nói ${info.spokenName} đi ạ`}
               onKeyboardMic={speakToKeyboard}
-            />
+            >
+              {guided && (
+                <button type="button" class="outlined-button pressable" onClick={skipWhileListening}>
+                  <span class="t-title-medium">{next ? 'Bỏ qua' : 'Xong'}</span>
+                </button>
+              )}
+              <button type="button" class="outlined-button pressable" onClick={stop}>
+                <span class="t-title-medium">Dừng nghe</span>
+              </button>
+            </Listening>
           ) : pending == null ? (
             <StepActions
               info={info}
@@ -477,7 +420,7 @@ function FieldSheetContent({
                     : changed.replace(/[\r\n]+/g, ' ').slice(0, MAX_PRAYER_FIELD_LENGTH),
                 );
                 setError(null);
-                setVoiceError(null);
+                clearError();
               }}
               onConfirm={confirm}
               onListen={startListening}
@@ -576,60 +519,6 @@ function StepRow({
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/**
- * Đang nghe: micro nhấp nháy, chữ nghe được hiện dần; nút "Dừng nghe" để thôi, và "Bỏ qua" (hỏi lần lượt) để sang điều
- * kế. iPhone mở micro mất vài giây ([opening]): vòng xoay, nhắc bác chờ. Mở rồi mà lâu không nghe thấy gì ([quiet]) thì
- * nhắc bác nói to hơn, kèm cách nói bằng micro của bàn phím; vẫn đang nghe.
- */
-function Listening({
-  text,
-  opening,
-  quiet,
-  spokenName,
-  skipLabel,
-  onSkip,
-  onStop,
-  onKeyboardMic,
-}: {
-  text: string;
-  /** Chữ báo micro đang mở; null khi đã mở. */
-  opening: string | null;
-  quiet: boolean;
-  spokenName: string;
-  /** Chữ trên nút bỏ qua điều này; null thì không có nút đó. */
-  skipLabel: string | null;
-  onSkip: () => void;
-  onStop: () => void;
-  onKeyboardMic: (() => void) | null;
-}) {
-  return (
-    <div class="field-listening" aria-live="polite">
-      <span class={opening ? 'field-listening__mic field-listening__mic--opening' : 'field-listening__mic'}>
-        {opening ? <Spinner size={44} stroke={4} color="currentColor" /> : <Icon name="mic" size={44} />}
-      </span>
-      <p class="t-title-large field-listening__heard">
-        {text || (opening ?? `Đang nghe… bác nói ${spokenName} đi ạ`)}
-      </p>
-      {quiet && !opening && (
-        <p class="t-body-large field-sheet__muted">
-          Máy chưa nghe thấy gì. Bác nói to hơn chút, hay đưa điện thoại lại gần miệng nhé.
-        </p>
-      )}
-      {onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
-      <div class="field-sheet__row">
-        {skipLabel && (
-          <button type="button" class="outlined-button pressable" onClick={onSkip}>
-            <span class="t-title-medium">{skipLabel}</span>
-          </button>
-        )}
-        <button type="button" class="outlined-button pressable" onClick={onStop}>
-          <span class="t-title-medium">Dừng nghe</span>
-        </button>
-      </div>
     </div>
   );
 }

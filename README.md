@@ -1501,6 +1501,15 @@ Bản Android, iOS chưa có.
   tên", chỉ cần tên là lưu được. Trong danh sách, người chỉ có tên đứng sau các ngày giỗ, ghi "Chưa nhớ ngày giỗ". Nhớ
   ra thì bác chạm vào tên, bỏ dấu, chọn ngày. Quên chọn ngày mà bấm "Lưu" thì lời nhắc chỉ luôn ô này. Chưa có ngày thì
   không có lời nhắc nào, bảng ghi rõ điều đó.
+- **Nói để ghi** (người dùng nhờ, 26/12/2026): nút to "Bấm rồi nói ngày giỗ" ở đầu bảng ghi. Bác bấm một lần rồi nói một
+  câu: "Giỗ ông nội ngày mười lăm tháng ba". Thiếu điều nào thì trang hỏi tiếp đúng điều đó ("Giỗ ông nội ngày nào ạ?")
+  và nghe luôn, bác không phải bấm lại. Nói từng điều, hay nói ngày trước tên sau cũng được. Không nhớ ngày thì nói "không
+  nhớ", hay bấm "Không nhớ ngày".
+  - Nói xong thì trang hiện lại tên, ngày và lần giỗ tới; bác bấm "Đúng rồi, lưu" mới lưu, vì nghe nhầm một ngày là năm
+    nào cũng nhắc sai. Bấm "Nói lại" thì chỉ cần nói chỗ sai.
+  - Hiểu "rằm", "mùng", "tháng Giêng", "tháng Chạp", và ngày dương lịch nói cả năm ("15 tháng 3 năm 2010 dương lịch").
+    Nói cả năm mà không nói âm hay dương thì trang hỏi lại. Ngày dương mà thiếu năm thì chưa đổi sang ngày âm được, trang
+    nhờ bác nói cả năm.
 - **Nhắc ở Trang chủ** từ 7 ngày trước, ngay trong thẻ Hôm nay: "Còn 3 ngày nữa là ngày giỗ". Đúng ngày thì bấm vào là
   mở Văn khấn Gia tiên, đã điền sẵn "là ngày giỗ của ông nội và bà nội".
 - **Nhắc bằng thông báo:** đang bật nhắc tụng mỗi ngày thì trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ, dòng trên cùng
@@ -1524,7 +1533,8 @@ Bản Android, iOS chưa có.
   ([báo Tiền Phong](https://tienphong.vn/xa-hoi/8102/Truoc-nam-1975-Viet-Nam-su-dung-2-mui-gio.html)). Chạm một ngày trước
   năm 1976 thì bảng nhắc bác chọn theo ngày nhà mình vẫn cúng.
 - **Riêng tư:** tên người đã khuất và ngày giỗ chỉ nằm trong máy (`nk.memorialDays`, `nk.undatedMemorials`, có trong bản
-  sao), không gửi lên máy chủ nhắc tụng.
+  sao), không gửi lên máy chủ nhắc tụng. Riêng lúc bác nói thì tiếng nói đi qua bộ nhận giọng nói của trình duyệt (Chrome
+  là của Google, Safari là của Apple), như ở ô tìm kiếm và bảng người khấn; trang không giữ lại tiếng.
 
 Cách làm:
 
@@ -1540,6 +1550,13 @@ Cách làm:
   chỗ nhắc giỗ chỉ gặp người đã có ngày, và thẻ trình duyệt còn chạy bản trước vẫn đọc đúng các ngày giỗ.
 - Đánh dấu "Không nhớ ngày giỗ" xong thì bảng chừa lại chỗ của phần vừa ẩn, để ô đánh dấu đứng yên: bác chạm hai lần liền
   cũng không trúng nhầm một nút tên ở trên. Ô đánh dấu là `src/ui/components/CheckRow.tsx`, dùng chung với Cài đặt.
+- Nói để ghi: `src/domain/spokenMemorial.ts` hiểu câu nói, `src/ui/components/MemorialVoice.tsx` hỏi và nghe. Phần nghe
+  dùng chung với bảng người khấn (`src/ui/useListening.ts`, `Listening` trong `Voice.tsx`), nên trên iPhone cũng chỉ có
+  một lượt micro và có nút "Nói bằng micro của bàn phím" (xem "đợt 4", "đợt 5" ở trên). Nói tới đâu ghi vào bảng tới đó:
+  bấm "Dừng nghe" thì chọn tiếp bằng tay từ chỗ ấy.
+- Lúc nói thì bảng vẫn cao như cũ, và cú chạm tới ngay sau khi một phần vừa hiện ra thì bỏ qua (`useIgnoreDoubleTap` trong
+  `src/ui/hooks.ts`): bác chạm đúp cũng không trúng nút khác. Trước đây chạm đúp nút "Ngày giỗ trong nhà" thì lần chạm sau
+  rơi vào một nút trong bảng vừa mở.
 - `nhac-tung.json` (tệp trang để sẵn cho `public/push-sw.js`) có thêm phần `memorials`: lời nhắc của từng ngày, viết sẵn
   cho 400 ngày. `push-sw.js` vẫn đọc được tệp của bản trước. Máy chủ `push-server/` không đổi.
 - Bảng ghi mở chồng lên bảng danh sách. Phím Esc trước đây đóng cả hai bảng cùng lúc, nay chỉ đóng bảng trên cùng
@@ -1564,12 +1581,22 @@ Cách làm:
   nhớ ra thì thêm ngày; đã có ngày mà đánh dấu thì hết nhắc; không lọt vào thông báo, tệp lịch; bản sao mang đủ.
 - Chạm thật và phím thật trên ô "Không nhớ ngày giỗ" (Chrome, bốn cỡ màn hình): một lần, hai lần liền, phím cách, Enter;
   ô không lệch chút nào, tên đang gõ còn nguyên.
-- 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng. axe-core không báo lỗi.
+- Nói để ghi, hiểu câu nói: 230 câu, đủ cách nói ngày, tên có chữ dễ lẫn (họ Đỗ, tên Dương, bà Rằm, chú Ba), câu máy hay
+  nghe nhầm. Phần đọc số tách ra dùng chung với năm sinh: 266.000 câu năm sinh vẫn hiểu y như trước.
+- Nói để ghi, trên bản build bằng bộ nghe giả (máy tính không có micro): 34 tình huống kiểu iPhone, 33 kiểu Chrome trên
+  Android. Nói một câu, nói từng điều, thiếu ngày, thiếu tháng, không nhớ ngày; ngày dương, ngày không có trong lịch; máy
+  chưa hiểu, mất mạng, chưa cho dùng micro; dừng giữa chừng, đóng bảng, ẩn trang; ghi liền ba người; sửa người đã ghi; nói
+  bằng micro của bàn phím. Ô tìm kiếm và bảng người khấn vẫn nghe như trước, bảng người khấn trông không đổi.
+- Nói để ghi, chạm thật (Chrome, bốn cỡ màn hình): chạm đúp từng nút, dùng bàn phím, bấm "Đóng" lúc đang nghe thì micro tắt.
+- 280 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng, mọi bước của phần nói. axe-core không báo lỗi.
 
 - [ ] Điện thoại thật: mở bảng "Thêm ngày giỗ", chạm một ngày trên lịch, bấm mũi tên đổi tháng, chọn năm khác; xem chữ có
   rõ, ô có dễ chạm không.
 - [ ] Điện thoại thật: ở bảng "Thêm ngày giỗ", gõ một tên, chạm ô "Không nhớ ngày giỗ" rồi "Lưu tên"; đóng trang, mở lại
   xem tên còn trong danh sách không.
+- [ ] iPhone thật (Safari): bấm "Bấm rồi nói ngày giỗ", nói "Giỗ ông nội ngày mười lăm tháng ba", xem có hiện đúng không.
+  Rồi thử chỉ nói "bà nội", xem trang có hỏi tiếp ngày và nghe luôn không. Không ra chữ thì mở trang với `?chandoan=giong`.
+- [ ] Android thật (Chrome): như trên.
 - [ ] Điện thoại thật: ghi một ngày giỗ vào ngày mai, xem thẻ Hôm nay và thông báo tới giờ nhắc có báo "Mai là giỗ…"
   không.
 - [ ] Điện thoại thật, đang bật nhắc mỗi ngày: ghi một ngày giỗ đúng 7 ngày nữa, tới giờ nhắc xem có báo "Còn 7 ngày nữa

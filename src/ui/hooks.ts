@@ -71,6 +71,27 @@ export function useOverlay(id: string): { open: boolean; show: () => void; hide:
   };
 }
 
+/** Bác chạm đúp thì hai lần chạm cách nhau chưa tới chừng này. */
+export const DOUBLE_TAP_MS = 500;
+
+/**
+ * Phần vừa hiện ra, hay [view] vừa đổi, thì bỏ qua cú chạm tới ngay sau đó: bác chạm đúp một nút, lần chạm thứ hai rơi
+ * vào nút khác vừa hiện ra đúng chỗ ấy. Đặt hàm trả về vào onClickCapture của phần đó.
+ */
+export function useIgnoreDoubleTap(view: unknown): (event: Event) => void {
+  const seen = useRef(view);
+  const changedAt = useRef(Date.now());
+  if (seen.current !== view) {
+    seen.current = view;
+    changedAt.current = Date.now();
+  }
+  return (event) => {
+    if (Date.now() - changedAt.current >= DOUBLE_TAP_MS) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+}
+
 /**
  * Lớp phủ đang mở này có nằm trên cùng không. Lúc mở, nhớ số lớp phủ đang mở (gồm cả lớp này); có lớp khác mở chồng lên
  * thì số đó tăng và lớp này bị che: đặt nó "inert" (không bấm, không Tab tới, trình đọc màn hình không đọc).

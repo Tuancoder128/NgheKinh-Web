@@ -175,17 +175,18 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `busy()`, `due()` đọc phải là signal, không thì hộp không hiện lại. Đừng hỏi bằng `registration.update()`: lúc trình duyệt
   vừa khởi động nó chậm chừng 2 giây. Thử: `npm run preview`, mở trang hai lần, build lại, mở lại trang là phải hiện hộp;
   chỉ xem hộp thì mở `?chandoan=banmoi`.
-- Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn): `src/ui/speech.ts` (Chrome: mỗi điều một lượt nghe) và
-  `src/ui/speechIphone.ts`. iOS 27 có lỗi (WebKit bug 326069; cách làm ghi ở đầu tệp đó, README mục "đợt 4", "đợt 5"): lượt
-  nghe tắt sau vài giây thì chừng 40 giây sau các lượt khác "điếc", mở mà chỉ thu được im lặng. Vì vậy trên iPhone đừng bỏ, ở
-  chỗ nào dùng micro cũng vậy: một lượt micro dùng chung, nghe xong để mở thêm 30 giây (`park()`), đừng tắt ngay; phát lặp
-  đoạn im lặng lúc micro mở (`holdAudio()`, không đóng `AudioContext` đó); nhớ bộ thu tốt hay hỏng để chờ trước khi mời nói
-  (`CaptureUnit`, `readiness()`); nút "Nói bằng micro của bàn phím". Đừng đọc câu hỏi bằng `speechSynthesis` (làm lượt đang
-  mở tắt theo). Phần mới có phát tiếng ngoài trình phát chung thì gọi `yieldToSound()` trước, như `unlockBell()`,
+- Nói để điền chữ (ô tìm kiếm, bảng người tụng, người khấn, bảng ghi ngày giỗ): `src/ui/speech.ts` (Chrome: mỗi điều một
+  lượt nghe) và `src/ui/speechIphone.ts`; chỗ mới cần nghe thì dùng `src/ui/useListening.ts`. iOS 27 có lỗi (WebKit bug
+  326069; cách làm ghi ở đầu `speechIphone.ts`, README mục "đợt 4", "đợt 5"): lượt nghe tắt sau vài giây thì chừng 40
+  giây sau các lượt khác "điếc", mở mà chỉ thu được im lặng. Vì vậy trên iPhone đừng bỏ, ở chỗ nào dùng micro cũng vậy:
+  một lượt micro dùng chung, nghe xong để mở thêm 30 giây (`park()`), đừng tắt ngay; phát lặp đoạn im lặng lúc micro mở
+  (`holdAudio()`, không đóng `AudioContext` đó); nhớ bộ thu tốt hay hỏng để chờ trước khi mời nói (`CaptureUnit`,
+  `readiness()`); nút "Nói bằng micro của bàn phím". Đừng đọc câu hỏi bằng `speechSynthesis` (làm lượt đang mở tắt
+  theo). Phần mới có phát tiếng ngoài trình phát chung thì gọi `yieldToSound()` trước, như `unlockBell()`,
   `YouTubeEmbed`: micro còn mở, hay kiểu âm thanh còn là đang thu, thì iPhone phát tiếng rất nhỏ; lúc nghe thì
-  `navigator.audioSession.type` phải là `'auto'` (`prepareAudio()`). Chẩn đoán: mở trang với `?chandoan=giong`, hay chạm năm
-  lần liền vào dòng "Phiên bản web" cuối tab Cài đặt (mở từ biểu tượng không có thanh địa chỉ), thì bảng nói hiện nhật ký
-  nghe, có nút "Chép nhật ký".
+  `navigator.audioSession.type` phải là `'auto'` (`prepareAudio()`). Chẩn đoán: mở trang với `?chandoan=giong`, hay chạm
+  năm lần liền vào dòng "Phiên bản web" cuối tab Cài đặt (mở từ biểu tượng không có thanh địa chỉ), thì bảng nói hiện
+  nhật ký nghe, có nút "Chép nhật ký".
 - Signals: hàm vừa đọc vừa ghi cùng một signal mà có thể bị gọi trong `effect()` thì đọc bằng `.peek()` (hoặc gọi trong
   `untracked`), nếu không sẽ lỗi "Cycle detected".
 - Phần của đợt sau bật/tắt bằng `FEATURES` trong `src/app/features.ts`; đang tắt thì bấm vào báo "Phần này đang được
@@ -212,7 +213,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `MEMORIAL_NOTICE_DAYS`, câu viết ra ở `MEMORIAL_SCHEDULE` ngay dưới). Trong tệp lịch, mỗi lần nhắc là một sự kiện riêng:
   đừng gộp thành nhiều `VALARM` của một sự kiện, có lịch chỉ giữ cái đầu. Bác không nhớ ngày thì đánh dấu một ô, chỉ lưu
   tên (người dùng nhờ, 26/12/2026): để ở khoá riêng `nk.undatedMemorials`, đừng gộp vào `memorialDays`, vì những chỗ nhắc
-  giỗ đều coi ai trong đó cũng có ngày.
+  giỗ đều coi ai trong đó cũng có ngày. Nói để ghi (`MemorialVoice.tsx`, hiểu câu nói ở `src/domain/spokenMemorial.ts`;
+  người dùng nhờ, 26/12/2026) thì luôn hiện lại cho bác xem rồi mới lưu: đừng tự lưu, nghe nhầm một ngày là năm nào cũng
+  nhắc sai.
 - Lịch âm dương (`src/ui/components/LunarCalendar.tsx`) dùng chung cho bảng ghi ngày giỗ và lịch công phu, vẽ theo ảnh
   mẫu người dùng đưa (26/12/2026): giấy kem, thanh thứ nâu, hoa sen, số to là ngày dương, số nhỏ là ngày âm; giữ màu
   riêng ở cả hai giao diện. Chữ vàng đậm hơn ảnh và số màu nâu trong ô vàng là chủ ý, cho đủ tương phản: đừng đổi sang

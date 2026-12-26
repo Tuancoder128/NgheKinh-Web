@@ -1,3 +1,124 @@
+/* Các bảng hỏi rồi nghe bác nói (Voice.tsx): người khấn (PrayerFieldSheet.tsx), ngày giỗ (MemorialVoice.tsx). */
+
+.field-sheet__muted {
+  color: var(--on-surface-variant);
+}
+
+.field-sheet__question strong {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.field-sheet__question {
+  margin-bottom: 4px !important;
+}
+
+.field-sheet__error {
+  margin-top: 8px !important;
+  color: var(--error);
+}
+
+/* Nút micro thật to, cả bề ngang. */
+.field-sheet__big {
+  width: 100%;
+  min-height: 76px;
+  gap: 12px;
+  padding: 8px 20px;
+}
+
+.field-sheet__big .t-title-large,
+.field-sheet__confirm .t-title-large {
+  font-family: var(--sans);
+}
+
+.field-sheet__row {
+  display: flex;
+  gap: 12px;
+}
+
+.field-sheet__row:empty {
+  display: none;
+}
+
+.field-sheet__row > .outlined-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 12px;
+}
+
+.field-sheet__confirm {
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 20px;
+}
+
+/* Đang nghe: micro nhấp nháy, chữ nghe được hiện dần. */
+.field-listening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.field-listening__mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  animation: field-listening-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes field-listening-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 16px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+.field-listening__heard {
+  min-height: 1.75rem;
+  font-family: var(--sans);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.field-listening__quiet {
+  color: var(--on-surface-variant);
+}
+
+/* Điện thoại xoay ngang: micro nhỏ lại để hàng nút ở dưới không bị khuất. */
+@media (max-height: 480px) {
+  .field-listening {
+    gap: 8px;
+  }
+
+  .field-listening__mic {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* Hàng nút lúc đang nghe ("Bỏ qua", "Dừng nghe"): cả bề ngang. */
+.field-listening .field-sheet__row {
+  align-self: stretch;
+}
+
+/* iPhone: đang mở micro, chưa nghe được (vòng xoay, không nhấp nháy). */
+.field-listening__mic--opening {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  animation: none;
+}
+
 .keyboard-mic {
   width: 100%;
   min-height: 56px;

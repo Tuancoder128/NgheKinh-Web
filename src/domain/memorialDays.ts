@@ -129,7 +129,7 @@ export function memorialDates(memorials: readonly MemorialDay[], from: LocalDate
 }
 
 /** Chữ đầu là vai vế thì viết thường khi đứng giữa câu: "giỗ ông nội", "giỗ cụ Nguyễn Văn An". */
-const KINSHIP = new Set(
+export const KINSHIP: ReadonlySet<string> = new Set(
   ('ông bà cụ cố kỵ kị tổ cha mẹ bố ba má thầy u bầm tía chồng vợ anh chị em con cháu bác chú thím cô dì dượng cậu mợ ' +
     'o mệ ngoại nội thân người các').split(' '),
 );
@@ -140,7 +140,7 @@ function inSentence(name: string): string {
 }
 
 /** Tên những người cùng ngày giỗ, viết giữa câu: "ông nội", "ông nội và bà nội", "ông nội, bà nội và cụ Lê Văn An". */
-export function memorialNames(memorials: readonly MemorialName[]): string {
+export function memorialNames(memorials: readonly Pick<MemorialName, 'name'>[]): string {
   const names = memorials.map((memorial) => inSentence(memorial.name));
   return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} và ${names[names.length - 1]}`;
 }
