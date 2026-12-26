@@ -425,8 +425,8 @@
   color: #3a2208;
 }
 
-/* Các nút tới nhanh: hai nút một hàng, nút ngày giỗ trải hết hàng cuối; màn hình rộng thì tất cả nằm một hàng. Hình nằm
-   cạnh chữ; chữ to không vừa thì hình lên trên chữ. */
+/* Các nút tới nhanh, hình nằm cạnh chữ. Điện thoại: hai nút một hàng, nút ngày giỗ trải hết hàng cuối; chữ to không vừa
+   thì hình lên trên chữ. */
 .home-jump {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -453,22 +453,38 @@
   color: var(--primary);
 }
 
+/* Bốn tên ngắn rộng bằng nhau: chật thì cả bốn nút cùng đưa hình lên trên chữ, không nút thế này nút thế kia. */
+.home-jump__button > .t-title-medium {
+  min-width: min(5em, 100%);
+}
+
+/* Rộng hết hàng nên hình luôn đủ chỗ nằm cạnh chữ: nhiều người cùng ngày giỗ thì chữ xuống dòng. */
 .home-jump__button--wide {
   grid-column: 1 / -1;
+  flex-wrap: nowrap;
 }
 
 /* Ngày giỗ gần nhất, dưới tên nút. */
 .home-jump__note {
   display: block;
   color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
 }
 
+/* Màn hình rộng: đủ chỗ thì cả năm nút một hàng, nút ngày giỗ rộng hơn vì tên dài; không đủ thì nút đó xuống hàng dưới. */
 @media (min-width: 720px) {
   .home-jump {
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .home-jump__button {
+    flex: 1 1 10rem;
+    flex-wrap: nowrap;
   }
 
   .home-jump__button--wide {
-    grid-column: auto;
+    flex-basis: auto;
+    padding-inline: 16px;
   }
 }

@@ -1423,7 +1423,8 @@ Trang chủ, tìm kiếm, nghe:
 
 - **Ba nút tới nhanh** "Nghe kinh", "Văn khấn", "Văn cúng" ngay trên phần Tụng kinh. Trang chủ dài hơn năm màn hình điện
   thoại (chữ to nhất thì tới mười màn), bác không cuộn hết thì không biết có các mục đó. Thứ tự các mục giữ nguyên. Từ
-  26/12/2026 có thêm nút "Niệm Phật" và nút "Ngày giỗ trong nhà", thành năm nút.
+  26/12/2026 có thêm nút "Niệm Phật" và nút "Ngày giỗ trong nhà", thành năm nút. Màn hình rộng thì cả năm nút một hàng;
+  hẹp hơn thì nút ngày giỗ trải hết hàng cuối. Điện thoại hẹp mà chữ to thì bốn nút kia cùng đưa hình lên trên chữ.
 - Thẻ Hôm nay: bài nên tụng hôm nay mà bác đang tụng dở thì hiện hàng "Tụng tiếp" kèm chỗ đang dở. Trước đây chỉ có nút
   "Tụng ngay", không biết là đã tụng tới đâu.
 - Thanh phát nhỏ: tên bài dài hiện hai hàng (lấy chỗ của tên người tụng), trước đây chỉ thấy mấy chữ đầu.
