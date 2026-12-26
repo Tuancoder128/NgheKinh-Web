@@ -197,7 +197,7 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Niệm Phật (chỉ có ở bản web, `src/domain/beads.ts`, `BeadsScreen.tsx`): cả phần giữa màn là một nút, đếm lúc
   `pointerdown`, còn `click` chỉ để mở tiếng chuông và nhận bàn phím, trình đọc màn hình. Đừng đổi sang đếm bằng
   `click`: tay run chạm lâu, trượt tay là mất hạt. Đừng đặt thêm nút trong vùng đó, và đừng thêm tiếng mõ (người dùng
-  không muốn).
+  không muốn). Câu "A Di Đà Phật" (không có "Nam mô") đã bỏ theo lời người dùng: đừng thêm lại.
 - Ngày giỗ trong nhà (chỉ có ở bản web, `src/domain/memorialDays.ts`): lưu ngày, tháng âm lịch (`nk.memorialDays`), ngày
   dương tính lại mỗi năm. Tháng nhuận không tính, ngày 30 của tháng thiếu là ngày 29. Tên viết giữa câu thì qua
   `memorialNames` ("giỗ ông nội", "giỗ cụ Lê Văn An"). Ngày rằm, mùng 1, ngày vía vẫn ở `specialDays.ts`, dùng chung với

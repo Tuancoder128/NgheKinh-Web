@@ -11,10 +11,12 @@ export interface BeadPhrase {
   readonly text: string;
 }
 
-/** Các câu niệm để chọn; câu đầu là câu có sẵn khi mở lần đầu. */
+/**
+ * Các câu niệm để chọn; câu đầu là câu có sẵn khi mở lần đầu, và thay cho câu không còn trong danh sách. Câu "A Di Đà Phật"
+ * đã bỏ (người dùng bảo, 26/12/2026): máy nào đang chọn câu đó thì nay là "Nam mô A Di Đà Phật", số hạt giữ nguyên.
+ */
 export const BEAD_PHRASES: readonly BeadPhrase[] = [
   { id: 'nam-mo-a-di-da', text: 'Nam mô A Di Đà Phật' },
-  { id: 'a-di-da', text: 'A Di Đà Phật' },
   { id: 'thich-ca', text: 'Nam mô Bổn Sư Thích Ca Mâu Ni Phật' },
   { id: 'quan-the-am', text: 'Nam mô Quán Thế Âm Bồ Tát' },
   { id: 'duoc-su', text: 'Nam mô Dược Sư Lưu Ly Quang Vương Phật' },

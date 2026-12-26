@@ -1424,8 +1424,9 @@ Người dùng nhờ (26/12/2026), cho cả bác mắt kém không đọc đư�
   đang niệm mà qua nửa đêm thì chuỗi dở vẫn đếm tiếp.
 - **Tay run, chạm lỡ:** hai lần chạm cách nhau chưa tới 0,15 giây chỉ tính một; chạm lâu hay trượt tay vẫn tính; vuốt
   mép màn hình để quay lại thì không tính. Đếm nhầm thì bấm "Bớt 1 hạt".
-- **"Đổi câu":** sáu câu niệm để chọn, đếm chuỗi này lại từ đầu, và bật tắt "Rung nhẹ mỗi hạt" (chỉ có trên điện thoại
-  Android, vì iPhone không cho trang web rung).
+- **"Đổi câu":** năm câu niệm để chọn, đếm chuỗi này lại từ đầu, và bật tắt "Rung nhẹ mỗi hạt" (chỉ có trên điện thoại
+  Android, vì iPhone không cho trang web rung). Câu "A Di Đà Phật" đã bỏ theo lời người dùng, còn "Nam mô A Di Đà Phật";
+  máy nào đang chọn câu cũ thì tự chuyển sang câu này, số hạt, số chuỗi giữ nguyên.
 - **"Hồi hướng"** mở bảng như khi tụng xong một bài, ghi số chuỗi, số câu hôm nay. Thời gian niệm tính vào lịch công
   phu.
 - Như màn đọc: kín màn hình trên điện thoại, giữ màn hình sáng. Vừa nghe bài vừa niệm được: thanh phát nhỏ nằm dưới hàng
@@ -1436,8 +1437,8 @@ ngón tay đặt xuống (`pointerdown`), không chờ `click`: chạm lâu hay 
 
 Đã thử trên bản build, bằng trình duyệt trên máy tính giả lần chạm của điện thoại:
 
-- 19 tình huống: chạm một cái, chạm đúp, hai ngón, chạm lâu, vuốt mép, bàn phím, trình đọc màn hình, đủ chuỗi, tắt
-  chuông, bớt hạt, đổi câu, đếm lại, hồi hướng, hôm sau mở lại, dữ liệu hỏng, lịch công phu, tìm kiếm.
+- 20 tình huống: chạm một cái, chạm đúp, hai ngón, chạm lâu, vuốt mép, bàn phím, trình đọc màn hình, đủ chuỗi, tắt
+  chuông, bớt hạt, đổi câu, đang chọn câu đã bỏ, đếm lại, hồi hướng, hôm sau mở lại, dữ liệu hỏng, lịch công phu, tìm kiếm.
 - Rung đúng lúc, tắt rung thì thôi; niệm lúc đang phát bài; niệm lúc qua nửa đêm.
 - 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng: không tràn, không chật. axe-core không báo
   lỗi.
