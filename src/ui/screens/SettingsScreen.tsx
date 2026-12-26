@@ -13,10 +13,10 @@ import {
   calendarExport,
   dismissTextSizeHint,
   keepListenedAudio,
-  memorialDays,
   lastBackupAt,
   prayerProfile,
   pushRegistration,
+  remindedMemorials,
   reminderSettings,
   setAppTextSize,
   setKeepListenedAudio,
@@ -234,7 +234,7 @@ function MemorialSettings() {
   const pushOn = pushRegistration.value !== null;
   // Máy chủ chỉ biết giờ nhắc, không biết ngày giỗ, nên phải nhắc mỗi ngày thì mới có lời nhắc ngày giỗ.
   const reminded = pushOn && daily;
-  const signature = memorialSignature(memorialDays.value);
+  const signature = memorialSignature(remindedMemorials.value);
   const silent = signature !== '' && !reminded && calendarExport.value?.memorials !== signature;
   const steps =
     pushWay.value === 'none'
@@ -273,7 +273,7 @@ function ReminderCard() {
   const wantPicker = useRef(false);
   const preset = REMINDER_TIMES.some(([hour, minute]) => hour === settings.hour && minute === settings.minute);
   const enabled = settings.daily || settings.specialDays;
-  const memorialCount = memorialDays.value.length;
+  const memorialCount = remindedMemorials.value.length;
   const byPush = pushWay.value !== 'none';
   const pushOn = byPush && pushRegistration.value !== null;
   const change = (next: Partial<ReminderSettings>) => setReminderSettings({ ...reminderSettings.peek(), ...next });
@@ -407,7 +407,7 @@ function CalendarStatus({ settings, exported }: { settings: ReminderSettings; ex
     exported.settings.specialDays !== settings.specialDays ||
     exported.settings.hour !== settings.hour ||
     exported.settings.minute !== settings.minute;
-  const memorialsChanged = (exported.memorials ?? '') !== memorialSignature(memorialDays.value);
+  const memorialsChanged = (exported.memorials ?? '') !== memorialSignature(remindedMemorials.value);
   const until = exported.until ? parseIsoDate(exported.until) : null;
   // Lời nhắc theo ngày âm lịch còn chưa tới một tháng (hay đã hết): nhắc bác thêm tiếp.
   const endingSoon = until !== null && isoDate(until) < isoDate(plusDays(today(), 30));

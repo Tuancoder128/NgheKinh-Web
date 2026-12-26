@@ -57,7 +57,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Lớp phủ mới (bảng, hộp hỏi, màn phủ cả trang) phải mở bằng `useOverlay` / `openOverlay`: có lớp phủ thì `.screens`,
   `.bottom-chrome` thành `inert`, lớp bị che cũng `inert` (`useIsTopOverlay`), và đóng lớp phủ thì tiêu điểm về lại nút
   đã mở nó (`openers` trong `src/app/nav.ts`). Đừng tự trả tiêu điểm trong lớp phủ nữa. Bảng mở chồng lên bảng khác thì
-  Esc, nút quay lại chỉ đóng bảng trên cùng; muốn thay bảng đang mở bằng bảng khác thì gọi `replaceOverlay`.
+  Esc, nút quay lại chỉ đóng bảng trên cùng; muốn thay bảng đang mở bằng bảng khác thì gọi `replaceOverlay`. Nút mở
+  bảng mà bảng đóng xong thì không còn nữa (như "Chọn ngày giỗ chung"): trao tiêu điểm cho khung quanh nút rồi mới mở.
+- Bác tay run hay chạm đúp: bảng, hộp hỏi, phần vừa hiện ra thì bỏ qua cú chạm trong nửa giây đầu (`useIgnoreDoubleTap`
+  trong `src/ui/hooks.ts`; `ConfirmDialog` có sẵn). Bài thử tự động bấm thì cũng phải chờ hết nửa giây đó.
 - Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn. Nút bấm
   xong thì biến mất (thẻ hỏi, nút nổi) thì gọi `focusCurrentTitle()` (`src/app/focusTitle.ts`).
 - Màn đọc (bài tụng, văn khấn) hiện kín màn hình trên điện thoại (`useFullscreenWhileReading`). Nút rời màn đọc phải có
@@ -216,6 +219,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   giỗ đều coi ai trong đó cũng có ngày. Nói để ghi (`MemorialVoice.tsx`, hiểu câu nói ở `src/domain/spokenMemorial.ts`;
   người dùng nhờ, 26/12/2026) thì luôn hiện lại cho bác xem rồi mới lưu: đừng tự lưu, nghe nhầm một ngày là năm nào cũng
   nhắc sai.
+- Giỗ chung (`SharedMemorial.tsx`; người dùng chọn, 26/12/2026): người chưa nhớ ngày được nhắc vào một ngày chung mỗi
+  năm, `nk.sharedMemorialDay`, âm lịch hay dương lịch (`solar`, như 27/7). Chỗ nào nhắc giỗ thì đọc `remindedMemorials`,
+  đừng đọc thẳng `memorialDays` kẻo sót giỗ chung; gọi tên giỗ bằng `memorialTitle`, lời trong văn khấn bằng
+  `memorialInPrayer`. Mỗi nhà cúng một ngày khác nhau: đừng ghi ngày nào là đúng lệ, đừng tự chọn sẵn cho bác. Đừng đưa
+  nút chọn ngày chung vào bảng ghi tên: bác dễ tưởng xong rồi, quên lưu tên.
 - Lịch âm dương (`src/ui/components/LunarCalendar.tsx`) dùng chung cho bảng ghi ngày giỗ và lịch công phu, vẽ theo ảnh
   mẫu người dùng đưa (26/12/2026): giấy kem, thanh thứ nâu, hoa sen, số to là ngày dương, số nhỏ là ngày âm; giữ màu
   riêng ở cả hai giao diện. Chữ vàng đậm hơn ảnh và số màu nâu trong ô vàng là chủ ý, cho đủ tương phản: đừng đổi sang

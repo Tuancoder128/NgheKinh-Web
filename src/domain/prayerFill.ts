@@ -31,7 +31,7 @@ export function isEditableBlank(key: string): key is PrayerBlank {
  * @param wishes điều cầu nguyện, như "bình an, sức khỏe"
  * @param shrine nơi đến lễ (Điện, Phủ, Đền); rỗng thì đọc "Điện, Phủ này"
  * @param birthYear năm sinh, như "1955"; có thì đọc ngay sau tên, rỗng thì thôi
- * @param memorial hôm nay giỗ ai, như "ông nội"; có thì đọc ngay sau ngày, "…, là ngày giỗ của ông nội", rỗng thì thôi
+ * @param memorial hôm nay giỗ ai, như "là ngày giỗ của ông nội" (memorialInPrayer), đọc ngay sau ngày; rỗng thì thôi
  */
 export interface PrayerFill {
   readonly date: string;
@@ -73,7 +73,7 @@ export function fillPrayerBlanks(line: ReadingLine, fill: PrayerFill): ReadingLi
       ? []
       : [
           { text: ', ', kind: null },
-          { text: `là ngày giỗ của ${fill.memorial}`, kind: 'DATE' },
+          { text: fill.memorial, kind: 'DATE' },
         ];
   for (const match of source.matchAll(DATE_BLANK)) {
     blanks.push({ ...wholeRange(match), pieces: [{ text: fill.date, kind: 'DATE' }, ...memorial] });

@@ -92,6 +92,11 @@
   line-height: 1.5rem;
 }
 
+/* Nền sáng hơn nền hộp: chữ nâu của nút trên nền hộp ở giao diện Sáng hơi nhạt, mắt kém khó đọc. */
+.dialog__button.outlined-button {
+  background: var(--surface-low);
+}
+
 /* Việc khó lấy lại (xoá, thay dữ liệu): nút đồng ý đỏ son, chữ trắng đậm, như nút "Dừng", "Đóng". */
 .dialog__button--danger {
   background: var(--vermilion);

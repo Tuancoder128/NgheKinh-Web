@@ -4,10 +4,10 @@ import { showText } from '../data/messages';
 import type { Chant } from '../data/model';
 import {
   chantProgress,
-  memorialDays,
   prayerProfile,
   progressFraction,
   pushRegistration,
+  remindedMemorials,
   reminderSettings,
   setPushRegistration,
 } from '../data/userData';
@@ -283,7 +283,7 @@ function upcomingMemorials(index: CatalogIndex) {
   const prayer = index.prayerById.get(FAMILY_PRAYER_ID);
   const invited = prayer ? { id: prayer.id, title: prayer.title } : null;
   return Object.fromEntries(
-    Object.entries(memorialNotices(memorialDays.peek(), today(), DAYS_AHEAD)).map(
+    Object.entries(memorialNotices(remindedMemorials.peek(), today(), DAYS_AHEAD)).map(
       ([day, { title, text, today: onTheDay }]) => [day, { title, text, prayer: onTheDay ? invited : null }],
     ),
   );
@@ -357,7 +357,7 @@ export function startPushReminder(): void {
     writeNotice().catch((error: unknown) => console.warn('Chưa để sẵn được lời nhắc', error));
   };
   effect(() => {
-    void [reminderSettings.value, prayerProfile.value, chantProgress.value, memorialDays.value, catalogIndex.value];
+    void [reminderSettings.value, prayerProfile.value, chantProgress.value, remindedMemorials.value, catalogIndex.value];
     window.clearTimeout(noticeTimer);
     noticeTimer = pushRegistration.value ? window.setTimeout(saveNotice, SETTLE_MS) : undefined;
   });

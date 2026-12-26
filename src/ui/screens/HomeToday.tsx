@@ -7,19 +7,19 @@ import {
   chantPlan,
   chantProgress,
   dailyChantMinutes,
-  memorialDays,
   positions,
   practiceLog,
   progressFraction,
+  remindedMemorials,
   type ChantPlan,
 } from '../../data/userData';
 import { lunarShortLabel, weekdayLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
-import { isoDate, today } from '../../domain/localDate';
+import { isoDate } from '../../domain/localDate';
 import { toLunar } from '../../domain/lunar';
 import {
   FAMILY_PRAYER_ID,
-  memorialNames,
+  memorialTitle,
   nearestMemorials,
   TEMPLE_PRAYER_ID,
   type MemorialGroup,
@@ -31,7 +31,7 @@ import * as player from '../../player/engine';
 import { chantMinutesOf, chantPartTitle } from '../../reading/chantLines';
 import { openMemorialDays } from '../components/MemorialDays';
 import { PracticeSheet } from '../components/PracticeCalendar';
-import { useNow, useOverlay } from '../hooks';
+import { useOverlay, useToday } from '../hooks';
 import { Icon, TopicIcon } from '../Icon';
 
 const PRACTICE_SHEET = 'practice-calendar';
@@ -133,7 +133,7 @@ function portionEnd(plan: ChantPlan): string | null {
  * không thấy bác đang tụng dở tới đâu).
  */
 export function TodayPanel({ index }: { index: CatalogIndex }) {
-  const date = today(new Date(useNow(60_000, true)));
+  const date = useToday();
   const special = specialDayOf(date);
   const chant = special ? index.standaloneChants.find((item) => item.id === suggestedChantId(special)) : undefined;
   const resume = latestResume(index);
@@ -143,7 +143,7 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   const listening = latestListening(index);
   const practice = practiceStreak(practiceLog.value, date);
   const moonDay = [1, 15].includes(toLunar(date).day);
-  const memorial = nearestMemorials(memorialDays.value, date, MEMORIAL_SHOWN_DAYS);
+  const memorial = nearestMemorials(remindedMemorials.value, date, MEMORIAL_SHOWN_DAYS);
   const sheet = useOverlay(PRACTICE_SHEET);
   return (
     <section class="today-panel">
@@ -274,7 +274,7 @@ function MemorialRow({ group, index }: { group: MemorialGroup; index: CatalogInd
         <span class="t-title-medium resume-row__label">
           {daysLeft === 0 ? 'Hôm nay là ngày giỗ' : daysLeft === 1 ? 'Mai là ngày giỗ' : `Còn ${daysLeft} ngày nữa là ngày giỗ`}
         </span>
-        <span class="t-title-large">Giỗ {memorialNames(memorials)}</span>
+        <span class="t-title-large">{capitalized(memorialTitle(memorials))}</span>
         <span class="t-body-medium resume-row__detail">
           {prayer ? `Bấm để đọc ${prayer.title}` : `${weekdayLabel(date, false)} · ${lunar.day}/${lunar.month} âm lịch`}
         </span>

@@ -1,12 +1,13 @@
-import { lunarDayLabel, weekdayLabel } from './dates';
+import { weekdayLabel } from './dates';
 import { isoDate, plusDays, type LocalDate } from './localDate';
 import {
   FAMILY_PRAYER_ID,
   MEMORIAL_NOTICE_DAYS,
   memorialCountdown,
   memorialDates,
-  memorialNames,
-  type MemorialDay,
+  memorialTitle,
+  yearlyDayLabel,
+  type Memorial,
 } from './memorialDays';
 import { specialDayOf, suggestedChantId, type SpecialDay } from './specialDays';
 
@@ -36,8 +37,8 @@ const MEMORIAL_TIME = '0600';
 
 export interface CalendarRequest {
   readonly settings: ReminderSettings;
-  /** Ngày giỗ trong nhà bác đã ghi. */
-  readonly memorials: readonly MemorialDay[];
+  /** Ngày giỗ trong nhà bác đã ghi, có cả giỗ chung. */
+  readonly memorials: readonly Memorial[];
   /** Ngày đầu tiên có nhắc (hôm nay). */
   readonly from: LocalDate;
   /** Địa chỉ trang Nghe Kinh, không có phần "#…". */
@@ -141,14 +142,13 @@ export function reminderCalendar(request: CalendarRequest): string {
         ),
       );
     }
-    const { day, month } = group.memorials[0];
-    const lunar = `${capitalize(lunarDayLabel(day, month))} âm lịch`;
+    const day = capitalize(yearlyDayLabel(group.memorials[0]));
     lines.push(
       ...event(
         uid,
         at(group.date, MEMORIAL_TIME),
-        `Giỗ ${memorialNames(group.memorials)}`,
-        prayer ? `${lunar}. Đọc ${prayer}: ${prayerUrl}` : `${lunar}. Mở Nghe Kinh: ${prayerUrl}`,
+        capitalize(memorialTitle(group.memorials)),
+        prayer ? `${day}. Đọc ${prayer}: ${prayerUrl}` : `${day}. Mở Nghe Kinh: ${prayerUrl}`,
         prayerUrl,
       ),
     );

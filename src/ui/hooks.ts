@@ -1,6 +1,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { closeOverlay, openOverlay, overlays } from '../app/nav';
+import { today, type LocalDate } from '../domain/localDate';
 
 /**
  * Hiện / ẩn có hiệu ứng: [mounted] còn vẽ (kể cả lúc đang ẩn dần), [shown] là trạng thái đích để CSS chuyển dần.
@@ -58,6 +59,9 @@ export function useNow(intervalMs: number, enabled: boolean): number {
   }, [intervalMs, enabled]);
   return now;
 }
+
+/** Hôm nay; trang mở qua nửa đêm thì tự đổi. */
+export const useToday = (): LocalDate => today(new Date(useNow(60_000, true)));
 
 /**
  * Một lớp phủ (bảng kéo lên…) gắn với lịch sử trình duyệt: mở là thêm một mục lịch sử, nên nút quay lại của điện

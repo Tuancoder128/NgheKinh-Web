@@ -41,6 +41,11 @@ export function lunarDayLabel(day: number, month: number): string {
   return `${day <= 10 ? 'mùng' : 'ngày'} ${day} tháng ${lunarMonthName(month)}`;
 }
 
+/** "11/4/2027": ngày dương lịch, ngắn gọn. */
+export function shortDateLabel({ day, month, year }: LocalDate): string {
+  return `${day}/${month}/${year}`;
+}
+
 /** "Chủ Nhật, 11/4/2027": thứ và ngày dương lịch, ngắn gọn; ngày sắp tới thì khỏi ghi năm ([withYear] là false). */
 export function weekdayLabel(date: LocalDate, withYear = true): string {
   return `${WEEKDAYS[dayOfWeek(date) - 1]}, ${date.day}/${date.month}${withYear ? `/${date.year}` : ''}`;

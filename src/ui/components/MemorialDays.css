@@ -49,6 +49,30 @@
   padding-block: 8px;
 }
 
+/* Mời chọn ngày giỗ chung, ngay dưới những người chưa nhớ ngày giỗ (SharedMemorial.tsx). */
+.shared-memorial {
+  border-radius: var(--shape-medium);
+}
+
+.shared-memorial--invite {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  background: var(--surface-high);
+}
+
+.shared-memorial p {
+  margin: 0;
+}
+
+/* Nền sáng hơn khung: chữ nâu của nút trên nền khung ở giao diện Sáng hơi nhạt, mắt kém khó đọc. */
+.shared-memorial__button {
+  min-height: 56px;
+  padding-block: 8px;
+  background: var(--surface-low);
+}
+
 .memorial-reminder {
   outline: none;
   display: flex;
@@ -175,6 +199,27 @@
 .memorial-select option {
   background: var(--surface-high);
   color: var(--on-surface);
+}
+
+/* Bảng chọn ngày giỗ chung: mỗi ngày một dòng; chọn "Ngày khác" thì có thêm hai ô ở dưới. */
+.shared-memorial__intro {
+  margin: 0 0 14px;
+  color: var(--on-surface-variant);
+}
+
+.shared-memorial__choice {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shared-memorial__other {
+  margin-top: 14px;
+}
+
+.memorial-form .radio-rows + .memorial-form__footer,
+.shared-memorial__other + .memorial-form__footer {
+  margin-top: 18px;
 }
 
 .memorial-form__hint {

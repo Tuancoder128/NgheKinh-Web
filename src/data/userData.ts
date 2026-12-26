@@ -1,7 +1,7 @@
 import { computed, signal, type Signal } from '@preact/signals';
 import { NO_BEADS, type Beads } from '../domain/beads';
 import { MAX_TURNS } from '../domain/chantTurns';
-import type { MemorialDay, MemorialName } from '../domain/memorialDays';
+import type { Memorial, MemorialDay, MemorialName, YearlyDay } from '../domain/memorialDays';
 import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
 import { DEFAULT_REMINDER, type ReminderSettings } from '../domain/reminderCalendar';
 
@@ -636,18 +636,11 @@ export function updatePrayerProfile(transform: (profile: PrayerProfile) => Praye
 const isMemorialName = (item: unknown): item is Record<string, unknown> & MemorialName =>
   isObject(item) && typeof item.id === 'string' && typeof item.name === 'string' && item.name !== '';
 const isMemorialNames = (value: unknown): value is MemorialName[] => Array.isArray(value) && value.every(isMemorialName);
+const isIntegerUpTo = (max: number, value: unknown) =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= max;
+const isLunarDay = (item: Record<string, unknown>) => isIntegerUpTo(30, item.day) && isIntegerUpTo(12, item.month);
 const isMemorialDays = (value: unknown): value is MemorialDay[] =>
-  Array.isArray(value) &&
-  value.every(
-    (item) =>
-      isMemorialName(item) &&
-      Number.isInteger(item.day) &&
-      (item.day as number) >= 1 &&
-      (item.day as number) <= 30 &&
-      Number.isInteger(item.month) &&
-      (item.month as number) >= 1 &&
-      (item.month as number) <= 12,
-  );
+  Array.isArray(value) && value.every((item) => isMemorialName(item) && isLunarDay(item));
 
 /** Ngày giỗ trong nhà (chỉ có ở bản web), theo thứ tự bác ghi. Chỉ nằm trong máy và trong bản sao của bác. */
 export const memorialDays = persisted('memorialDays', [] as MemorialDay[], isMemorialDays);
@@ -657,6 +650,26 @@ export const memorialDays = persisted('memorialDays', [] as MemorialDay[], isMem
  * có ngày, và bản trước của trang (thẻ trình duyệt chưa tải lại) vẫn đọc đúng ngày giỗ.
  */
 export const undatedMemorials = persisted('undatedMemorials', [] as MemorialName[], isMemorialNames);
+
+/** Ngày dương lịch năm nào cũng có, nên không nhận 29/2. */
+const isSolarDay = ({ day, month }: Record<string, unknown>) =>
+  isIntegerUpTo(12, month) && isIntegerUpTo(new Date(Date.UTC(2001, month as number, 0)).getUTCDate(), day);
+const isYearlyDay = (value: unknown): value is YearlyDay =>
+  isObject(value) && (value.solar === undefined ? isLunarDay(value) : value.solar === true && isSolarDay(value));
+
+/** Ngày cúng chung mỗi năm cho những người chưa nhớ ngày giỗ; null khi bác chưa chọn. */
+export const sharedMemorialDay = persisted(
+  'sharedMemorialDay',
+  null as YearlyDay | null,
+  (value): value is YearlyDay | null => value === null || isYearlyDay(value),
+);
+
+/** Mọi giỗ được nhắc: của từng người đã có ngày, và giỗ chung khi bác đã chọn ngày cho những người chưa nhớ. */
+export const remindedMemorials = computed((): readonly Memorial[] => {
+  const people = undatedMemorials.value;
+  const day = sharedMemorialDay.value;
+  return day && people.length > 0 ? [...memorialDays.value, { ...day, people }] : memorialDays.value;
+});
 
 function withMemorial<T extends MemorialName>(list: readonly T[], memorial: T): T[] {
   const known = list.some((item) => item.id === memorial.id);
@@ -678,6 +691,11 @@ export function saveMemorialDay(memorial: MemorialDay): void {
 export function saveUndatedMemorial(memorial: MemorialName): void {
   save(undatedMemorials, 'undatedMemorials', withMemorial(undatedMemorials.peek(), memorial));
   dropMemorial(memorialDays, 'memorialDays', memorial.id);
+}
+
+/** Chọn ngày giỗ chung; null là thôi, không nhắc giỗ chung nữa. */
+export function saveSharedMemorialDay(day: YearlyDay | null): void {
+  save(sharedMemorialDay, 'sharedMemorialDay', day);
 }
 
 /** Xoá một người khỏi danh sách, đã có ngày giỗ hay mới chỉ có tên. */

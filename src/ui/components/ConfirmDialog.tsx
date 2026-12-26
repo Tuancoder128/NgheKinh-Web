@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useId, useRef } from 'preact/hooks';
-import { useIsTopOverlay, useLatest, usePresence } from '../hooks';
+import { useIgnoreDoubleTap, useIsTopOverlay, useLatest, usePresence } from '../hooks';
 import './ConfirmDialog.css';
 
 interface DialogFrameProps {
@@ -22,6 +22,8 @@ export function DialogFrame({ open, id, onDismiss, large = false, children }: Di
   const { mounted, shown } = usePresence(open, 200);
   const top = useIsTopOverlay(open);
   const panel = useRef<HTMLDivElement>(null);
+  // Bác chạm đúp nút mở hộp: lần chạm thứ hai rơi vào nút trong hộp hay nền mờ, không phải để trả lời.
+  const ignoreDoubleTap = useIgnoreDoubleTap(open);
   const latestDismiss = useLatest(onDismiss);
   const latestTop = useLatest(top);
   useEffect(() => {
@@ -44,6 +46,7 @@ export function DialogFrame({ open, id, onDismiss, large = false, children }: Di
     <div
       class={`dialog-layer${shown ? ' dialog-layer--shown' : ''}${large ? ' dialog-layer--large' : ''}`}
       inert={!top}
+      onClickCapture={ignoreDoubleTap}
     >
       <div class="dialog-scrim" onClick={large ? undefined : onDismiss} />
       <div

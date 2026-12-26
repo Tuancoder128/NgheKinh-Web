@@ -7,6 +7,7 @@ import * as player from '../../player/engine';
 import { prepareBell, ringBell, suspendBell, unlockBell } from '../../reading/bell';
 import { chantingNow, liveReadingTextSize, PracticeTimer, reportChanting } from '../../reading/practice';
 import { useBeads } from '../components/BeadsCard';
+import { RadioRow } from '../components/RadioRow';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { useLatest, useOverlay } from '../hooks';
 import { Icon, TopicIcon } from '../Icon';
@@ -49,11 +50,10 @@ export function BeadsScreen({ screenKey, active }: { screenKey: number; active: 
   useBeadsLifecycle(screenKey, active, counting, practice);
 
   const lastCount = useRef(-Infinity);
-  /** Đếm một câu; false khi là chạm đúp nên không tính. */
-  const count = (): boolean => {
-    const now = performance.now();
-    if (now - lastCount.current < DOUBLE_TOUCH_MS) return false;
-    lastCount.current = now;
+  /** Đếm một câu, bác chạm lúc [at]; false khi là chạm đúp nên không tính. */
+  const count = (at = performance.now()): boolean => {
+    if (Math.abs(at - lastCount.current) < DOUBLE_TOUCH_MS) return false;
+    lastCount.current = at;
     const next = countBead(savedBeads.peek(), new Date());
     saveBeads(next);
     practice.onActivity();
@@ -78,11 +78,13 @@ export function BeadsScreen({ screenKey, active }: { screenKey: number; active: 
   const releasedAt = useRef(-Infinity);
   const onPointerDown = (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (count()) countedBy.current = event.pointerId;
+    // Giờ ngón tay chạm, không phải giờ trang xử lý: máy yếu đang bận mở tiếng thì cú chạm đúp được xử lý muộn.
+    if (count(event.timeStamp)) countedBy.current = event.pointerId;
   };
   const onPointerUp = () => {
-    releasedAt.current = performance.now();
     openBell();
+    // Ghi giờ sau khi mở tiếng: lần đầu máy yếu mở mất hơn nửa giây, ghi trước thì click của lần chạm này đếm thêm một hạt.
+    releasedAt.current = performance.now();
   };
   const onPointerCancel = (event: PointerEvent) => {
     // Vuốt từ mép màn hình để quay lại, kéo thanh thông báo xuống: không phải bác đếm.
@@ -231,28 +233,21 @@ function PhraseSheet({ open, onClose, beads }: { open: boolean; onClose: () => v
     <Sheet open={open} onClose={onClose} label="Đổi câu niệm">
       <SheetHeader title="Bác niệm câu nào?" onClose={onClose} />
       <div class="sheet-body beads-sheet">
-        <div class="beads-sheet__phrases" role="radiogroup" aria-label="Câu niệm">
-          {BEAD_PHRASES.map((phrase) => {
-            const selected = phrase.id === chosen.id;
-            return (
-              <button
-                key={phrase.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                class={selected ? 'beads-phrase beads-phrase--selected pressable' : 'beads-phrase pressable'}
-                onClick={() => {
-                  saveBeads({ ...beads, phrase: phrase.id });
-                  onClose();
-                }}
-              >
-                <Icon name={selected ? 'checkCircle' : 'radioButtonUnchecked'} />
-                <span class="t-title-large">
-                  <PhraseText phrase={phrase} />
-                </span>
-              </button>
-            );
-          })}
+        <div class="radio-rows" role="radiogroup" aria-label="Câu niệm">
+          {BEAD_PHRASES.map((phrase) => (
+            <RadioRow
+              key={phrase.id}
+              selected={phrase.id === chosen.id}
+              onSelect={() => {
+                saveBeads({ ...beads, phrase: phrase.id });
+                onClose();
+              }}
+            >
+              <span class="t-title-large">
+                <PhraseText phrase={phrase} />
+              </span>
+            </RadioRow>
+          ))}
         </div>
         {beads.bead > 0 && beads.bead < BEADS_PER_ROUND && (
           <button

@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { flushSync } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { lunarDayLabel, lunarMonthName } from '../../domain/dates';
-import { today, type LocalDate } from '../../domain/localDate';
+import { lunarDayLabel, lunarMonthName, shortDateLabel } from '../../domain/dates';
+import { today } from '../../domain/localDate';
 import type { CalendarDay } from '../../domain/lunarMonth';
 import { memorialNames } from '../../domain/memorialDays';
 import {
@@ -201,7 +201,7 @@ export function MemorialVoice({
         ))}
       {stage?.kind === 'calendar' && (
         <>
-          <Question parts={[`Ngày ${shortDate(stage.solar.date)} là `, 'ngày âm hay ngày dương', ' ạ?']} />
+          <Question parts={[`Ngày ${shortDateLabel(stage.solar.date)} là `, 'ngày âm hay ngày dương', ' ạ?']} />
           <p class="t-body-large field-sheet__muted">Giấy tờ thường ghi ngày dương lịch.</p>
           <ChoiceButton label="Ngày âm lịch" onClick={() => proceed(draft, typing)} />
           <ChoiceButton
@@ -222,7 +222,7 @@ export function MemorialVoice({
               {draft.undated ? draft.name : `Giỗ ${memorialNames([draft])}`}
             </p>
             {draft.picked && !draft.undated && (
-              <p class="t-body-large">Ngày {shortDate(draft.picked.date)} dương lịch là:</p>
+              <p class="t-body-large">Ngày {shortDateLabel(draft.picked.date)} dương lịch là:</p>
             )}
           </div>
           {children}
@@ -368,5 +368,3 @@ function requestFor(question: MemorialQuestion): SpeechRequest {
     pauseMs: question === 'all' ? SENTENCE_PAUSE_MS : ANSWER_PAUSE_MS,
   };
 }
-
-const shortDate = ({ day, month, year }: LocalDate) => `${day}/${month}/${year}`;

@@ -3,7 +3,7 @@ import { memorialSignature } from '../domain/memorialDays';
 import { reminderCalendar, specialDaysUntil, type ReminderSettings } from '../domain/reminderCalendar';
 import { catalogIndex } from './catalog';
 import { saveFile } from './saveFile';
-import { markCalendarExported, memorialDays } from './userData';
+import { markCalendarExported, remindedMemorials } from './userData';
 
 /** Tên tệp lịch tải về. */
 export const CALENDAR_FILE_NAME = 'nghe-kinh-nhac-tung-kinh.ics';
@@ -12,7 +12,7 @@ export const CALENDAR_FILE_NAME = 'nghe-kinh-nhac-tung-kinh.ics';
 export function addRemindersToCalendar(settings: ReminderSettings): void {
   const from = today();
   const index = catalogIndex.peek();
-  const memorials = memorialDays.peek();
+  const memorials = remindedMemorials.peek();
   const content = reminderCalendar({
     settings,
     memorials,
