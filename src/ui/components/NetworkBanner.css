@@ -47,6 +47,14 @@
   margin: 0;
 }
 
+/* Nút mở bảng các bài có sẵn trong máy. */
+.net-banner__stored {
+  margin-top: 10px;
+  border-color: currentColor;
+  color: inherit;
+  font-size: 1rem;
+}
+
 .net-banner__title {
   margin: 0 0 2px;
   font-weight: 700;

@@ -242,6 +242,9 @@ audio.addEventListener('seeked', () => {
   seekCount.value += 1;
 });
 audio.addEventListener('ended', () => {
+  // Nghe tới hết bài, kể cả khi bài sắp lặp lại: dấu "Đã nghe", bài kế của nút "Nghe tiếp".
+  const track = currentTrack.value;
+  if (track) userData.markHeard(track.id);
   if (sleepTimer.value.kind === 'endOfTrack') {
     // Hẹn giờ "khi hết bài này": dừng ở cuối bài; bấm phát thì nghe tiếp bài kế.
     pausedAtEnd = true;

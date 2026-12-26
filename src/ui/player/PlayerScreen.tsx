@@ -8,6 +8,7 @@ import { formatClock } from '../../domain/text';
 import * as player from '../../player/engine';
 import type { LoopMode } from '../../player/engine';
 import { Icon } from '../Icon';
+import { StoreButton } from '../components/StoredAudio';
 import { useNow, usePresence } from '../hooks';
 import { InfoSheet, OptionSheet, QueueSheet } from './PlayerSheets';
 import {
@@ -194,13 +195,14 @@ function PlayerScreen({ track }: { track: Track }) {
           </button>
         </div>
 
-        {pills.length > 0 && (
-          <div class="player__pills">
-            {pills.map((pill) => (
-              <span class="status-pill t-label-large">{pill}</span>
-            ))}
-          </div>
-        )}
+        <div class="player__pills">
+          {pills.map((pill, i) => (
+            <span key={i} class="status-pill t-label-large">
+              {pill}
+            </span>
+          ))}
+          <StoreButton key="store" track={track} />
+        </div>
 
         <GoldenSeekBar positionMs={player.positionMs.value} durationMs={player.durationMs.value} onSeekTo={player.seekTo} />
 

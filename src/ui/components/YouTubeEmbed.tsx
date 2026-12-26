@@ -84,8 +84,6 @@ const PLAYLIST_SLOW_MS = 15_000;
 /** Giữ danh sách video đã lấy chừng này lâu (playlist có thể thêm video mới): mở lại playlist trong lúc đó thì phát ngay. */
 const PLAYLIST_CACHE_MS = 6 * 60 * 60_000;
 
-/** Chừng này lâu không mở màn video nào thì bỏ trình phát cho nhẹ máy; lần sau mở video thì tạo lại. */
-const IDLE_DESTROY_MS = 30 * 60_000;
 /** Dựng trình phát quá chừng này chưa xong (mạng rớt giữa chừng) thì lần cần tới sau đó dựng lại từ đầu. */
 const CREATE_STALE_MS = 20_000;
 
@@ -98,6 +96,15 @@ const CREATE_STALE_MS = 20_000;
 const PREPARE_AT_HOME = navigator.vendor.startsWith('Apple');
 /** Mở Trang chủ chừng này rồi mới dựng sẵn trình phát, để trang tải xong phần của mình trước. */
 const PREPARE_DELAY_MS = 1_000;
+
+/**
+ * Chừng này lâu không mở màn video nào thì bỏ trình phát cho nhẹ máy (nó tốn RAM gần bằng cả trang), lần sau mở video
+ * thì dựng lại. Safari thì giữ lâu, vì có trình phát sẵn mới tự phát có tiếng được ([PREPARE_AT_HOME]); trình duyệt khác
+ * dựng lại vẫn tự phát được, chỉ chờ thêm một chút.
+ */
+const IDLE_DESTROY_MS = PREPARE_AT_HOME ? 30 * 60_000 : 2 * 60_000;
+/** Bác vào tụng kinh, đọc văn khấn, niệm Phật: bỏ luôn, chờ màn mới mở xong đã (trừ Safari, như trên). */
+const READING_DESTROY_MS = PREPARE_AT_HOME ? IDLE_DESTROY_MS : 1_000;
 
 /** Chạm (hay Enter, Space) để thử phát khi trình duyệt chặn tự phát có tiếng. */
 const TAP_EVENTS = ['touchend', 'click', 'keydown'] as const;
@@ -540,9 +547,10 @@ export function YouTubeEmbed({ playlistId, videoId, active, control, ...callback
  * Trình phát YouTube dùng chung cho cả trang, đặt đè lên khung giữ chỗ (YouTubeEmbed) của màn video đang mở; không có màn
  * video nào thì ẩn và tạm dừng. Mọi video phát trong cùng một khung xem: Safari trên iPhone cho khung xem đã được chạm
  * một lần tự phát có tiếng các video sau, còn tạo khung mới cho mỗi màn thì lần nào cũng bị chặn. Đặt trong `.screens`
- * (ScreenStack): có lớp phủ thì cũng bị `inert` như các màn. [atHome]: đang ở Trang chủ, nơi có hàng thẻ chủ đề.
+ * (ScreenStack): có lớp phủ thì cũng bị `inert` như các màn. [atHome]: đang ở Trang chủ, nơi có hàng thẻ chủ đề;
+ * [reading]: đang ở màn tụng kinh, văn khấn, niệm Phật.
  */
-export function VideoHost({ atHome }: { atHome: boolean }) {
+export function VideoHost({ atHome, reading }: { atHome: boolean; reading: boolean }) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const fetchBox = useRef<HTMLDivElement>(null);
@@ -597,7 +605,7 @@ export function VideoHost({ atHome }: { atHome: boolean }) {
       readyPlayer()?.pauseVideo();
       const timer = prepare
         ? window.setTimeout(createPlayer, PREPARE_DELAY_MS)
-        : window.setTimeout(destroyPlayer, IDLE_DESTROY_MS);
+        : window.setTimeout(destroyPlayer, reading ? READING_DESTROY_MS : IDLE_DESTROY_MS);
       return () => window.clearTimeout(timer);
     }
     // Playlist của kênh chưa biết các video: lấy danh sách ngay, cùng lúc với dựng trình phát chung.
@@ -609,7 +617,7 @@ export function VideoHost({ atHome }: { atHome: boolean }) {
       createPlayer();
     }
     return undefined;
-  }, [request, tries, prepare]);
+  }, [request, tries, prepare, reading]);
 
   useEffect(() => {
     const onVisibility = () => {

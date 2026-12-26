@@ -3,11 +3,12 @@ import { catalogIndex, type CatalogIndex } from '../data/catalog';
 import { dropResumedExcept, showText } from '../data/messages';
 import { clearLastQueue, countPlay, keepListenedAudio, lastQueue, positionOf } from '../data/userData';
 import { isoDate, today } from '../domain/localDate';
-import { CACHE_AFTER_MS, cacheTrack, reconcileAudioCache } from '../player/audioCache';
+import { CACHE_AFTER_MS, cacheTrack } from '../player/audioCache';
 import * as player from '../player/engine';
 import { paletteStyle, playerPaletteOf } from '../player/palette';
 import { isDarkTheme, PAGE_BAR_COLORS, setStatusBarColor } from './appearance';
 import { overlays } from './nav';
+import { tidyStoredAudio } from './storedAudio';
 
 /** Nghe liền chừng này thì tính là hôm nay đã nghe bài đó, cho mục "Bài hay nghe" ở Của tôi. */
 const PLAY_COUNT_AFTER_MS = 60_000;
@@ -19,7 +20,7 @@ export function isPlayerShown(): boolean {
 
 /**
  * Nối trình phát với khung trang: báo lỗi phát bằng thông báo; sang bài khác thì bỏ thẻ "Nghe tiếp từ…" của bài cũ;
- * cất bài đã nghe vào máy để nghe khi không có mạng; đếm số ngày đã nghe từng bài; mở lại trang thì hiện lại bài nghe
+ * cất bài tụng đã nghe vào máy để nghe khi không có mạng; đếm số ngày đã nghe từng bài; mở lại trang thì hiện lại bài nghe
  * gần nhất ở thanh phát nhỏ; màu theo bài (biến --pl-* trên :root, để cả các bảng kéo lên nằm ngoài màn đang phát cũng
  * dùng được); màu thanh trạng thái của điện thoại theo màn đang hiện.
  */
@@ -40,15 +41,21 @@ export function startPlaybackWiring(): void {
     for (const [name, value] of Object.entries(paletteStyle(playerPaletteOf(category)))) style.setProperty(name, value);
   });
 
-  // Nghe khi không có mạng: bài nghe liền quá nửa phút thì cất vào máy (xem audioCache.ts).
+  // Nghe khi không có mạng: bài tụng nghe liền quá nửa phút thì trang tự cất vào máy (xem audioCache.ts).
   effect(() => {
     const track = player.currentTrack.value;
     if (!track || !player.isPlaying.value || !keepListenedAudio.value) return;
-    const timer = window.setTimeout(() => void cacheTrack(track), CACHE_AFTER_MS);
+    const timer = window.setTimeout(() => cacheTrack(track), CACHE_AFTER_MS);
     return () => window.clearTimeout(timer);
   });
-  // Lúc trang vừa mở còn bận nạp danh mục: đối chiếu bài đã cất sau đó một lát.
-  window.setTimeout(() => void reconcileAudioCache(), 5_000);
+  // Dọn bài đã cất, mỗi lần mở trang một lần: đọc xong danh mục một lát mới dọn, lúc trang đã thôi bận.
+  let tidied = false;
+  effect(() => {
+    const index = catalogIndex.value;
+    if (!index || tidied) return;
+    tidied = true;
+    window.setTimeout(() => void tidyStoredAudio(index), 5_000);
+  });
 
   // "Bài hay nghe" ở Của tôi: bài nghe liền một phút thì tính là hôm nay đã nghe (mỗi ngày tính một lần).
   effect(() => {

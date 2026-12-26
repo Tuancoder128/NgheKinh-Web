@@ -69,12 +69,21 @@ export default defineConfig({
       workbox: {
         // Lưu sẵn cả trang, danh mục, lời kinh và ảnh để mở được khi không có mạng. Audio đã nghe thì trang tự cất
         // (src/player/audioCache.ts) và audio-sw.js trả bài từ máy.
-        globPatterns: ['**/*.{js,css,html,svg,webp,woff2,json,txt}', 'icons/{favicon-48,icon-192}.png'],
+        globPatterns: ['**/*.{js,css,html,svg,webp,avif,woff2,json,txt}', 'icons/{favicon-48,icon-192}.png'],
         // Bỏ qua dấu ?v=… của biểu tượng khi tìm trong phần lưu sẵn (hai mẫu đầu là mặc định của Workbox).
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         // Trang xem trước của từng bài (s/…): không lưu sẵn (cả trăm trang, chỉ người nhận đường dẫn mới mở), và mở
         // thẳng từ mạng chứ không thay bằng khung trang chính, để trang đó tự chuyển sang đúng bài.
-        globIgnores: ['s/**'],
+        // Ảnh Đức Phật ở Trang chủ: lưu sẵn bản AVIF (138 KB). Bản WebP (300 KB) chỉ cho máy đời cũ không mở được AVIF
+        // (iPhone trước iOS 16): máy nào dùng tới thì mới lưu (runtimeCaching).
+        globIgnores: ['s/**', 'images/duc-phat-bo-de.webp'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/images\/duc-phat-bo-de\.webp$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'nk-anh' },
+          },
+        ],
         // push-sw.js: hiện thông báo nhắc tụng kinh (src/app/pushReminder.ts).
         importScripts: ['audio-sw.js', 'push-sw.js'],
         navigateFallback: 'index.html',

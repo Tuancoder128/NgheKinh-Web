@@ -1,8 +1,10 @@
-import { useMemo } from 'preact/hooks';
-import { playAndOpen } from '../../app/actions';
+import { useId, useMemo, useState } from 'preact/hooks';
+import { nextTrackIndex, playAndOpen, playNextAndOpen } from '../../app/actions';
 import { back } from '../../app/nav';
 import { catalogIndex } from '../../data/catalog';
 import type { Category, Track } from '../../data/model';
+import { heardSet } from '../../data/userData';
+import { isLecture, talkYears } from '../../domain/listening';
 import { formatLength } from '../../domain/text';
 import { endColor, gradient } from '../colors';
 import { InAppNotice } from '../components/InAppNotice';
@@ -12,14 +14,18 @@ import { Icon, TopicIcon } from '../Icon';
 import './Category.css';
 
 /**
- * Một chủ đề (CategoryScreen.kt bên Android): thẻ đầu màu của chủ đề có nút "Phát tất cả", rồi các bài. Mở từ đường
- * dẫn người thân gửi ([sharedTrack]) thì trên cùng có thẻ bài được gửi.
+ * Một chủ đề (CategoryScreen.kt bên Android): thẻ đầu màu của chủ đề có nút "Phát tất cả", rồi các bài. Bản web có thêm
+ * nút "Nghe tiếp" khi bác đã nghe chủ đề này, và nút chọn năm khi bài nào cũng ghi năm giảng (danh sách pháp thoại hơn
+ * 200 bài). Mở từ đường dẫn người thân gửi ([sharedTrack]) thì trên cùng có thẻ bài được gửi.
  */
 export function CategoryScreen({ id, sharedTrack = null }: { id: string; sharedTrack?: Track | null }) {
   const index = catalogIndex.value;
   const category = index?.categoryById.get(id);
   const tracks = useMemo(() => index?.tracksIn(id) ?? [], [index, id]);
   const sharedIndex = sharedTrack ? tracks.findIndex((track) => track.id === sharedTrack.id) : -1;
+  const years = useMemo(() => talkYears(tracks.map((track) => track.description)), [tracks]);
+  const [year, setYear] = useState<number | null>(null);
+  const shown = years && year !== null ? tracks.filter((_, i) => years.of[i] === year) : tracks;
   return (
     <>
       <header class="top-bar">
@@ -41,14 +47,10 @@ export function CategoryScreen({ id, sharedTrack = null }: { id: string; sharedT
                 <InAppNotice why="kinh có thể tắt khi tắt màn hình. Mở bằng trình duyệt thì nghe được cả lúc tắt màn hình." />
               </>
             )}
-            <CategoryHeader
-              category={category}
-              trackCount={tracks.length}
-              totalSec={tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0)}
-              onPlayAll={() => playAndOpen(tracks, 0)}
-            />
-            {tracks.map((track, i) => (
-              <TrackRow key={track.id} track={track} onClick={() => playAndOpen(tracks, i)} />
+            <CategoryHeader category={category} tracks={tracks} />
+            {years && <YearChips years={years.list} selected={year} count={shown.length} onSelect={setYear} />}
+            {shown.map((track, i) => (
+              <TrackRow key={track.id} track={track} onClick={() => playAndOpen(shown, i)} />
             ))}
           </div>
         </div>
@@ -79,14 +81,46 @@ function SharedTrackCard({ track, onPlay }: { track: Track; onPlay: () => void }
   );
 }
 
-interface CategoryHeaderProps {
-  category: Category;
-  trackCount: number;
-  totalSec: number;
-  onPlayAll: () => void;
+interface YearChipsProps {
+  years: readonly number[];
+  selected: number | null;
+  /** Số bài đang hiện. */
+  count: number;
+  onSelect: (year: number | null) => void;
 }
 
-function CategoryHeader({ category, trackCount, totalSec, onPlayAll }: CategoryHeaderProps) {
+/** Chọn năm giảng cho danh sách ngắn lại: "Tất cả" hay một năm. */
+function YearChips({ years, selected, count, onSelect }: YearChipsProps) {
+  const id = useId();
+  return (
+    <div class="year-chips" role="group" aria-labelledby={id}>
+      <p id={id} class="t-title-medium year-chips__label">
+        Chọn năm giảng
+      </p>
+      {[null, ...years].map((year) => (
+        <button
+          key={year ?? 0}
+          type="button"
+          class={year === selected ? 'filter-chip filter-chip--selected year-chip pressable' : 'filter-chip year-chip pressable'}
+          aria-pressed={year === selected}
+          onClick={() => onSelect(year)}
+        >
+          {year === selected && <Icon name="check" size={18} />}
+          {year ?? 'Tất cả'}
+        </button>
+      ))}
+      <p class="t-body-large year-chips__count" role="status">
+        {selected === null ? '' : `${count} bài giảng năm ${selected}`}
+      </p>
+    </div>
+  );
+}
+
+/** Thẻ đầu chủ đề: đã nghe chủ đề này rồi thì nút to là "Nghe tiếp" kèm tên bài, "Phát từ bài đầu" là nút phụ. */
+function CategoryHeader({ category, tracks }: { category: Category; tracks: readonly Track[] }) {
+  const next = nextTrackIndex(category.id, tracks);
+  const heardCount = isLecture(category.id) ? tracks.filter((track) => heardSet.value.has(track.id)).length : 0;
+  const totalSec = tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0);
   return (
     <div class="category-header" style={{ background: gradient(category.colors) }}>
       <TopicIcon iconKey={category.icon} size={150} class="category-header__watermark" />
@@ -96,17 +130,31 @@ function CategoryHeader({ category, trackCount, totalSec, onPlayAll }: CategoryH
       <h2 class="t-headline-small category-header__title">{category.title}</h2>
       {category.subtitle && <p class="t-body-medium category-header__subtitle">{category.subtitle}</p>}
       <p class="t-label-large category-header__count">
-        {[`${trackCount} bài`, formatLength(totalSec)].filter(Boolean).join(' · ')}
+        {[`${tracks.length} bài`, formatLength(totalSec), heardCount > 0 && `đã nghe ${heardCount} bài`]
+          .filter(Boolean)
+          .join(' · ')}
       </p>
       <button
         type="button"
-        class="filled-button pressable category-header__play"
+        class={next === null ? 'filled-button pressable category-header__play' : 'filled-button pressable category-header__play category-header__play--next'}
         style={{ color: endColor(category.colors) }}
-        onClick={onPlayAll}
+        onClick={() => (next === null ? playAndOpen(tracks, 0) : playNextAndOpen(tracks, next))}
       >
         <Icon name="playArrow" />
-        Phát tất cả
+        {next === null ? (
+          'Phát tất cả'
+        ) : (
+          <span class="category-header__next">
+            <span class="t-title-large">Nghe tiếp</span>
+            <span class="t-body-large">{tracks[next].title}</span>
+          </span>
+        )}
       </button>
+      {next !== null && next > 0 && (
+        <button type="button" class="outlined-button pressable category-header__first" onClick={() => playAndOpen(tracks, 0)}>
+          Phát từ bài đầu
+        </button>
+      )}
     </div>
   );
 }

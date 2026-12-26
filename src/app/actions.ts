@@ -4,17 +4,21 @@ import type { Category, Track } from '../data/model';
 import {
   chantProgress,
   favoriteSet,
+  heard,
   lastChant,
   positions,
+  recents,
   restoreChantProgress,
   toggleFavorite,
   unhideInstallFab,
 } from '../data/userData';
+import { listKind, nextTrackId } from '../domain/listening';
 import * as player from '../player/engine';
 import { playTracks } from '../player/playTracks';
 import { unlockBell } from '../reading/bell';
 import { FEATURES } from './features';
 import { navigate, openOverlay, screens } from './nav';
+import { openStoredAudio } from './storedAudio';
 
 /** Phát danh sách [tracks] từ bài [index] rồi mở màn đang phát (onOpenPlayer bên Android). */
 export function playAndOpen(tracks: readonly Track[], index: number): void {
@@ -104,22 +108,48 @@ export function openCategory(category: Category): void {
 }
 
 /**
+ * Bài nên nghe tiếp trong chủ đề [categoryId] gồm các bài [tracks] (nút "Nghe tiếp" ở đầu danh sách): số thứ tự của bài;
+ * null khi chưa nghe bài nào, hay đã hết bài. Đọc các signal, nên thành phần gọi hàm này tự vẽ lại khi bác nghe thêm.
+ */
+export function nextTrackIndex(categoryId: string, tracks: readonly Track[]): number | null {
+  // Phát hết danh sách không phải là signal, nhưng lúc đó tiếng dừng: isPlaying đổi.
+  void player.isPlaying.value;
+  const current = player.currentTrack.value?.id ?? null;
+  const id = nextTrackId(
+    tracks.map((track) => track.id),
+    listKind(categoryId),
+    {
+      current: player.isQueueFinished() ? null : current,
+      recents: recents.value,
+      positions: positions.value,
+      heard: heard.value,
+    },
+  );
+  return id === null ? null : tracks.findIndex((track) => track.id === id);
+}
+
+/**
  * Chạm một thẻ ở hàng "Chủ đề" của Trang chủ: mở chủ đề và phát luôn, không phải bấm thêm lần nữa (người dùng nhờ; bên
  * Android thì chỉ mở). Chủ đề gồm video: màn video tự phát. Chủ đề gồm bài nghe: mở danh sách bài và phát ngay trong
- * lúc bác chạm (trình duyệt chỉ cho phát tiếng khi đó): bài của chủ đề đang ở thanh phát nhỏ, không có thì bài nghe dở
- * gần nhất, chưa nghe dở bài nào thì bài đầu.
+ * lúc bác chạm (trình duyệt chỉ cho phát tiếng khi đó): bài nên nghe tiếp ([nextTrackIndex]), không có thì bài đầu.
  */
 export function playCategory(category: Category, index: CatalogIndex): void {
   openCategory(category);
   if (category.videos.length > 0) return;
   const tracks = index.tracksIn(category.id);
-  const current = player.currentTrack.value?.id;
-  // positions: bài nghe gần nhất trước, không có bài đã nghe hết.
-  const wanted = [player.isQueueFinished() ? undefined : current, ...positions.value.keys()];
-  const at = wanted.map((id) => tracks.findIndex((track) => track.id === id)).find((i) => i >= 0) ?? 0;
-  // Bài đang ở thanh phát nhỏ: phát tiếp (đang phát thì vẫn phát, không ngắt quãng).
-  if (tracks[at]?.id === current) player.play();
+  playFrom(tracks, nextTrackIndex(category.id, tracks) ?? 0);
+}
+
+/** Phát [tracks] từ bài [at]. Bài đó đang ở thanh phát nhỏ thì phát tiếp (đang phát thì vẫn phát, không ngắt quãng). */
+function playFrom(tracks: readonly Track[], at: number): void {
+  if (!player.isQueueFinished() && tracks[at]?.id === player.currentTrack.value?.id) player.play();
   else playTracks(tracks, at);
+}
+
+/** Nút "Nghe tiếp" ở đầu danh sách bài: phát [tracks] từ bài [at] rồi mở màn đang phát. */
+export function playNextAndOpen(tracks: readonly Track[], at: number): void {
+  playFrom(tracks, at);
+  openOverlay('player');
 }
 
 /** Mở chuyên đề [id] (như "Các đời Đức Pháp chủ"). */
@@ -158,6 +188,9 @@ export function onMessageAction(message: UserMessage): void {
     case 'installFabHidden':
       // "Hiện lại" nút nổi thêm vào màn hình chính vừa lỡ tay ẩn.
       unhideInstallFab();
+      break;
+    case 'storeFull':
+      openStoredAudio();
       break;
     case 'text':
       break;

@@ -12,6 +12,7 @@ import { RestoreLinkDialog } from '../ui/components/RestoreLinkDialog';
 import { ResumeToast } from '../ui/components/ResumeToast';
 import { ShareSheet } from '../ui/components/ShareSheet';
 import { SnackbarHost } from '../ui/components/Snackbar';
+import { StoredAudioSheets } from '../ui/components/StoredAudio';
 import { UpdateDialog } from '../ui/components/UpdateDialog';
 import { BodhiLeaf } from '../ui/Icon';
 import { PlayerOverlay } from '../ui/player/PlayerScreen';
@@ -45,6 +46,8 @@ export function App() {
       <ShareSheet />
       {/* Bảng ghi ngày giỗ trong nhà, mở từ Trang chủ hay Cài đặt. */}
       <MemorialSheets />
+      {/* Bảng các bài có sẵn trong máy, mở từ màn đang phát, Cài đặt hay thẻ báo mất mạng. */}
+      <StoredAudioSheets />
       {/* Bảng nhắc thêm Nghe Kinh vào màn hình chính, hiện đúng lúc bác cần (src/app/installNudge.ts). */}
       <InstallSheet />
       {/* Hộp hỏi lấy lại bản sao khi mở đường dẫn bản sao (src/app/restoreLink.ts). */}

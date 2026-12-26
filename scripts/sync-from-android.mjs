@@ -74,8 +74,11 @@ async function syncCatalog() {
 async function syncImages() {
   const nodpi = path.join(res, 'drawable-nodpi');
   await mkdir(out('public/images'), { recursive: true });
-  // Ảnh bìa Trang chủ: Đức Phật thiền định dưới cội Bồ-đề (đã là WebP).
-  await copyFile(path.join(nodpi, 'duc_phat_bo_de.webp'), out('public/images/duc-phat-bo-de.webp'));
+  // Ảnh bìa Trang chủ: Đức Phật thiền định dưới cội Bồ-đề (đã là WebP), thêm bản AVIF nhẹ hơn một nửa. Bản WebP cho máy
+  // đời cũ không mở được AVIF.
+  const buddha = path.join(nodpi, 'duc_phat_bo_de.webp');
+  await copyFile(buddha, out('public/images/duc-phat-bo-de.webp'));
+  await sharp(buddha).avif({ quality: 50 }).toFile(out('public/images/duc-phat-bo-de.avif'));
   // Lá Bồ-đề thật ở màn đang phát: giữ nguyên màu và vân lá.
   await sharp(path.join(nodpi, 'la_bo_de.png')).webp({ quality: 90, alphaQuality: 100 })
     .toFile(out('public/images/la-bo-de.webp'));

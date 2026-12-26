@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { shareBackup } from '../../app/share';
 import { readBackup, restoreBackup, type Backup } from '../../data/backup';
 import { addRemindersToCalendar, CALENDAR_FILE_NAME } from '../../data/reminders';
-import { cachedAudio, canPlayOffline, clearAudioCache, MAX_CACHE_BYTES, savesData } from '../../player/audioCache';
+import { openStoredAudio } from '../../app/storedAudio';
+import { canPlayOffline, MAX_CACHE_BYTES, savesData, UNUSED_DAYS } from '../../player/audioCache';
 import { catalogIndex } from '../../data/catalog';
 import {
   APP_TEXT_SIZE_LABELS,
@@ -29,6 +30,7 @@ import {
 } from '../../data/userData';
 import { showText } from '../../data/messages';
 import { isoDayLabel, timeLabel } from '../../domain/dates';
+import { megabytes } from '../../domain/text';
 import { DEVICE, pushWay } from '../../app/pushReminder';
 import { isoDate, parseIsoDate, plusDays, today } from '../../domain/localDate';
 import { memorialSignature } from '../../domain/memorialDays';
@@ -46,8 +48,9 @@ import {
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallCard } from '../components/InstallCard';
 import { MemorialList } from '../components/MemorialDays';
+import { storedSummary } from '../components/StoredAudio';
 import { useOverlay } from '../hooks';
-import { Icon, TrashIcon } from '../Icon';
+import { Icon } from '../Icon';
 import { toggleSpeechDebug } from '../speech';
 import { PushReminder } from './PushReminder';
 import './Settings.css';
@@ -448,29 +451,26 @@ function openCalendarHint(): string {
 
 /**
  * Nghe khi không có mạng. Bên Android không có thẻ này: ExoPlayer tự cất phần audio đã phát. Trên web trang phải tải
- * lại cả bài để cất, tốn thêm 4G, nên có ô để tắt, cho biết đang cất bao nhiêu và nút xoá cho đỡ chật máy.
+ * lại cả bài để cất, tốn thêm 4G và chỗ trong máy, nên chỉ tự cất bài tụng (nghe đi nghe lại), có ô để tắt; bài giảng
+ * thì bác bấm "Cất vào máy" mới cất (src/player/audioCache.ts).
  */
 function OfflineAudioCard() {
-  const entries = cachedAudio.value;
   const keep = keepListenedAudio.value;
-  const confirm = useOverlay('settings-clear-audio');
-  const count = Object.keys(entries).length;
-  const bytes = Object.values(entries).reduce((sum, entry) => sum + entry.bytes, 0);
-  const size = megabytes(bytes);
+  const summary = storedSummary();
   return (
     <SettingsCard title="Nghe khi không có mạng">
       <p class="t-body-medium settings__muted">
-        Bài nào bác nghe quá nửa phút thì được cất vào máy, lần sau nghe lại không cần mạng. Lần cất đầu tốn thêm dung
-        lượng mạng bằng cỡ bài đó. Cất tối đa {megabytes(MAX_CACHE_BYTES)} MB, đầy thì bài lâu không nghe nhất được xoá
-        bớt.
+        Bài kinh tụng bác nghe thì Nghe Kinh tự cất vào máy, để lần sau nghe không cần mạng; {UNUSED_DAYS} ngày không
+        nghe thì tự xoá. Bài giảng (chừng 28 MB một bài) thì bác muốn giữ bài nào, mở bài đó rồi bấm “Cất vào máy”. Cất
+        tối đa {megabytes(MAX_CACHE_BYTES)} MB.
       </p>
       <CheckRow
-        title="Cất bài đã nghe vào máy"
+        title="Tự cất bài kinh tụng đã nghe"
         description="Bỏ chọn nếu bác dùng 4G mà gói cước ít dung lượng."
         checked={keep}
         onChange={setKeepListenedAudio}
       />
-      <p class="t-title-small settings__gap">{count > 0 ? `Đang cất ${count} bài, chừng ${size} MB.` : 'Chưa cất bài nào.'}</p>
+      <p class="t-title-small settings__gap">{summary ? `Trong máy đang có ${summary}.` : 'Chưa có bài nào trong máy.'}</p>
       {keep && !canPlayOffline() && (
         <p class="t-body-medium settings__muted settings__gap">
           Trang cần được mở một lần khi có mạng rồi mới cất bài được. Bác tải lại trang là xong.
@@ -478,37 +478,20 @@ function OfflineAudioCard() {
       )}
       {keep && savesData() && (
         <p class="t-body-medium settings__muted settings__gap">
-          Điện thoại đang bật tiết kiệm dữ liệu nên trang không cất bài.
+          Điện thoại đang bật tiết kiệm dữ liệu nên trang không tự cất bài.
         </p>
       )}
-      {count > 0 && (
+      {summary && (
         <div class="settings__actions">
-          <button type="button" class="outlined-button pressable" onClick={confirm.show}>
-            <TrashIcon size={18} />
-            <span>Xoá các bài đã cất</span>
+          <button type="button" class="outlined-button pressable" onClick={openStoredAudio}>
+            <Icon name="formatListBulleted" size={20} />
+            <span>Xem, xoá từng bài</span>
           </button>
         </div>
       )}
-      <ConfirmDialog
-        open={confirm.open}
-        title="Xoá các bài đã cất?"
-        confirmLabel="Xoá"
-        destructive
-        dismissLabel="Không xoá"
-        onDismiss={confirm.hide}
-        onConfirm={() => {
-          confirm.hide();
-          void clearAudioCache();
-        }}
-      >
-        {count} bài đã cất (chừng {size} MB) sẽ được xoá khỏi máy. Khi có mạng bác vẫn nghe được các bài đó như thường.
-      </ConfirmDialog>
     </SettingsCard>
   );
 }
-
-/** Số MB, làm tròn (chưa tới 1 MB thì ghi 1). */
-const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / (1024 * 1024)));
 
 /**
  * Sao lưu ra tệp, lấy lại từ tệp. Bên Android điện thoại tự sao lưu vào tài khoản Google; bản web giữ mọi thứ trong

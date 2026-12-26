@@ -106,3 +106,6 @@ export function formatLength(sec: number | null | undefined): string | null {
   if (m > 0) return `${m} phút`;
   return `${sec} giây`;
 }
+
+/** Số MB, làm tròn (chưa tới 1 MB thì ghi 1). */
+export const megabytes = (bytes: number): number => Math.max(1, Math.round(bytes / (1024 * 1024)));

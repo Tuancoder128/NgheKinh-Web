@@ -39,7 +39,8 @@ Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện te
 - **Không bao giờ** dùng chữ "app" hay "ứng dụng" trong chữ hiện trên trang (tiêu đề, thông báo, nhãn đọc màn hình,
   manifest). Nói "trang", "Nghe Kinh", hoặc nói thẳng việc cần làm.
 - Không chép nguyên câu bên Android có chữ "ứng dụng" (ví dụ "Chữ trong cả ứng dụng đổi ngay khi bấm.").
-- Ảnh bìa Trang chủ (`HomeHero`, `Home.css`): chữ trên ảnh (ngày, lời chào, câu nhắc giữ sự tôn kính) không bao giờ được
+- Ảnh bìa Trang chủ (`HomeHero`, `Home.css`) có hai bản: AVIF cho máy đời mới, WebP cho máy đời cũ; đổi ảnh thì đổi cả
+  hai (`npm run sync-android` tạo cả hai). Chữ trên ảnh (ngày, lời chào, câu nhắc giữ sự tôn kính) không bao giờ được
   che, cắt ngang hay đè lên hình Đức Phật, kể cả vầng hào quang. Dưới 1000 px khung cao thêm theo chữ, ảnh bám đáy khung
   và luôn rộng bằng khung, cao đúng tỉ lệ (đừng dùng `object-fit: cover` ở đó: khung cao hơn ảnh thì cover phóng ảnh theo
   bề cao, vầng hào quang lấn lên chữ); từ 1000 px chữ nằm bên trái tượng. Câu nhắc nằm trên một dòng, chạy liên tục từ
@@ -105,18 +106,23 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Trình phát: một thẻ `<audio>` cho cả trang (`src/player/engine.ts`), điều khiển trên màn hình khoá qua Media Session
   (`src/player/mediaSession.ts`). Bài đã cất để nghe khi không có mạng (`src/player/audioCache.ts`) mở bằng địa chỉ
   `audio-offline/<mã bài>` cùng trang; `public/audio-sw.js` (sw.js nạp vào) trả bài từ Cache Storage, kể cả từng đoạn
-  khi tua. Chỉ có ở bản build: thử bằng `npm run preview`.
+  khi tua. Chỉ có ở bản build: thử bằng `npm run preview`. Trang chỉ tự cất bài tụng; bài giảng (28 MB một bài, thường
+  nghe một lần) chỉ cất khi bác bấm "Cất vào máy", tất cả tối đa 400 MB: người dùng đã chọn vậy cho nhẹ máy, đừng quay
+  lại kiểu bài nào cũng cất. Danh mục có thêm chủ đề gồm bài tụng thì thêm mã vào `CHANTED` trong
+  `src/domain/listening.ts`, không thì trang coi là bài giảng.
 - Video YouTube: trình phát chính thức của YouTube (IFrame API, `youtube-nocookie.com`), `src/player/youtube.ts` và
   `src/ui/components/YouTubeEmbed.tsx`. Mở ra là tự phát có tiếng; không bao giờ phát không tiếng hay hiện nút bật tiếng
   (người dùng không muốn). Cả trang dùng chung một trình phát (`VideoHost`, đầu `<main class="screens">`), đặt đè lên
   khung giữ chỗ `.video-player` của màn video: đừng tạo trình phát riêng cho từng màn (Safari trên iPhone chỉ cho khung
   xem đã được chạm ▶ tự phát có tiếng). Trên Safari, trình phát được dựng sẵn từ Trang chủ (`PREPARE_AT_HOME`), để lệnh
   phát tới khung xem trong vòng 1 giây từ lúc bác chạm thẻ thì mới được phát có tiếng: đừng bỏ, đừng chèn việc phải chờ
-  vào giữa cú chạm và lệnh phát. Trình duyệt chặn (sự kiện `onAutoplayBlocked`) thì nhắc chạm ▶. Trình duyệt
-  trong app (Electron) không chặn tự phát: thử bằng cách dừng video rồi gửi sự kiện `onAutoplayBlocked` giả (`MessageEvent`
-  có `source` là khung xem của YouTube). Playlist của kênh: đừng nạp theo mã playlist vào trình phát chung (YouTube phát
-  và báo nhầm danh sách của lần nạp trước); lấy mã các video bằng trình phát ẩn dựng mới (`fetchPlaylist`) rồi nạp danh
-  sách mã video.
+  vào giữa cú chạm và lệnh phát. Trình phát nằm chờ tốn chừng 57 MB RAM nên trình duyệt khác thì bỏ sau 2 phút để không,
+  hay ngay khi vào màn đọc; Safari thì giữ 30 phút, kể cả lúc tụng, đừng bỏ sớm hơn. Trình duyệt chặn (sự kiện
+  `onAutoplayBlocked`) thì nhắc chạm ▶. Trình duyệt trong app (Electron) không chặn tự phát: thử bằng cách dừng video rồi
+  gửi sự kiện `onAutoplayBlocked` giả (`MessageEvent` có `source` là khung xem của YouTube), hay bằng Chrome thật chạy
+  ẩn với hồ sơ tạm (chạm qua DevTools Protocol). Playlist của kênh: đừng nạp theo mã playlist vào trình phát chung
+  (YouTube phát và báo nhầm danh sách của lần nạp trước); lấy mã các video bằng trình phát ẩn dựng mới
+  (`fetchPlaylist`) rồi nạp danh sách mã video.
 - Chạm thẻ ở hàng "Chủ đề" của Trang chủ là phát luôn, không phải bấm thêm (người dùng nhờ): `playCategory` trong
   `src/app/actions.ts`. Chủ đề gồm bài nghe thì mở danh sách bài và phát tiếp chỗ nghe dở.
 - Nút "Gửi cho người thân" (màn Đang phát, Tụng kinh, Văn khấn; chỉ có ở bản web): `src/app/share.ts` mở bảng gửi

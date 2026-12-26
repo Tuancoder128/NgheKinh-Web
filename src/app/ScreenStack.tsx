@@ -28,6 +28,7 @@ let appStarted = false;
 export function ScreenStack() {
   const list = screens.value;
   const top = list[list.length - 1];
+  const topName = top?.route.name;
   // Có lớp phủ (màn đang phát, bảng kéo lên, hộp hỏi) che lên thì các màn bên dưới không bấm, không Tab tới được, trình
   // đọc màn hình cũng không đọc.
   const covered = overlays.value.length > 0;
@@ -43,7 +44,10 @@ export function ScreenStack() {
        * Trình phát YouTube dùng chung, đặt đè lên khung video của màn video đang mở (xem YouTubeEmbed.tsx). Đứng trước các
        * màn: phím Tab, trình đọc màn hình tới video trước danh sách video, như thứ tự trên màn hình.
        */}
-      <VideoHost atHome={top?.route.name === 'home'} />
+      <VideoHost
+        atHome={topName === 'home'}
+        reading={topName === 'chant' || topName === 'prayer' || topName === 'beads'}
+      />
       {list.map((entry) => (
         <ScreenFrame key={entry.key} entry={entry} active={entry === top} />
       ))}

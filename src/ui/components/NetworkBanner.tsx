@@ -1,4 +1,5 @@
 import { useRef } from 'preact/hooks';
+import { openStoredAudio } from '../../app/storedAudio';
 import { closeNetworkNotice, networkNotice, type NetworkNotice } from '../../data/network';
 import { cachedAudio } from '../../player/audioCache';
 import { usePresence } from '../hooks';
@@ -29,16 +30,23 @@ export function NetworkBanner() {
 }
 
 function OfflineContent() {
+  const count = Object.keys(cachedAudio.value).length;
   return (
     <div class="net-banner__offline">
       <Icon name="wifiOff" size={28} class="net-banner__icon" />
       <div class="net-banner__text">
         <p class="t-title-medium net-banner__title">Điện thoại đang không có mạng</p>
         <p class="t-body-large">
-          {Object.keys(cachedAudio.value).length > 0
-            ? 'Bác vẫn tụng kinh, đọc văn khấn và nghe lại các bài đã nghe được. Muốn nghe bài khác, xem video thì bật Wi-Fi hoặc 4G nhé.'
+          {count > 0
+            ? `Bác vẫn tụng kinh, đọc văn khấn và nghe được ${count} bài có sẵn trong máy. Muốn nghe bài khác, xem video thì bật Wi-Fi hoặc 4G nhé.`
             : 'Bác vẫn tụng kinh, đọc văn khấn được. Muốn nghe kinh, xem video thì bật Wi-Fi hoặc 4G nhé.'}
         </p>
+        {count > 0 && (
+          <button type="button" class="outlined-button pressable net-banner__stored" onClick={openStoredAudio}>
+            <Icon name="headphones" size={22} />
+            Xem bài nghe được
+          </button>
+        )}
       </div>
       <button type="button" class="icon-button pressable" onClick={closeNetworkNotice} aria-label="Đóng thông báo">
         <Icon name="close" size={26} />

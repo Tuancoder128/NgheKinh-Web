@@ -299,16 +299,21 @@ function pushRecent(key: string, videos: Record<string, RecentVideo>): void {
   }
 }
 
-/** Xoá danh sách nghe gần đây, cùng số ngày nghe từng bài ("Bài hay nghe" cũng lấy từ những bài đã nghe). */
+/**
+ * Xoá danh sách nghe gần đây, cùng số ngày nghe từng bài ("Bài hay nghe" cũng lấy từ những bài đã nghe). Dấu "Đã nghe"
+ * thì giữ.
+ */
 export function clearRecents(): void {
+  if (heardList.peek() === null) save(heardList, 'heard', heard.peek());
   save(recents, 'recents', []);
   save(recentVideos, 'recentVideos', {});
   save(playCountList, 'playCounts', []);
 }
 
-/** Lưu vị trí nghe dở; bỏ lưu nếu mới nghe vài giây hoặc đã nghe gần hết. */
+/** Lưu vị trí nghe dở; bỏ lưu nếu mới nghe vài giây. Đã nghe gần hết thì cũng bỏ, và coi là bài đã nghe hết. */
 export function savePosition(trackId: string, positionMs: number, durationMs: number): void {
   const finished = durationMs > 0 && positionMs >= durationMs - END_MARGIN_MS;
+  if (finished) markHeard(trackId);
   const rest = positionList.peek().filter(([id]) => id !== trackId);
   const keep = positionMs >= MIN_RESUME_MS && !finished;
   const next = keep ? [[trackId, Math.round(positionMs)] as [string, number], ...rest] : rest;
@@ -343,6 +348,35 @@ export function countPlay(trackId: string, isoDate: string): void {
   if (old?.[2] === isoDate) return;
   const entry: [string, number, string] = [trackId, (old?.[1] ?? 0) + 1, isoDate];
   save(playCountList, 'playCounts', [entry, ...list.filter(([id]) => id !== trackId)].slice(0, MAX_PLAY_COUNTS));
+}
+
+/** Đủ cho mọi bài trong danh mục (hơn 300 bài). */
+const MAX_HEARD = 1_000;
+
+/**
+ * Bài đã nghe hết, mới nhất trước (chỉ có ở bản web): dấu "Đã nghe" ở bài giảng, và để nút "Nghe tiếp" biết bài kế. null
+ * khi chưa ghi lần nào: máy đã dùng Nghe Kinh từ trước khi có danh sách này thì suy ra từ số ngày nghe từng bài.
+ */
+const heardList = persisted(
+  'heard',
+  null as readonly string[] | null,
+  (value): value is readonly string[] | null => value === null || isStringArray(value),
+);
+
+/** Bài đã nghe hết, mới nhất trước. Chưa ghi lần nào thì là những bài đã nghe quá một phút mà không còn chỗ nghe dở. */
+export const heard = computed<readonly string[]>(
+  () => heardList.value ?? playCountList.value.map(([id]) => id).filter((id) => !positions.value.has(id)),
+);
+export const heardSet = computed(() => new Set(heard.value));
+// Ghi lại ngay từ lần mở trang đầu tiên có danh sách này, chứ không suy ra mãi: bài mới nghe hơn một phút rồi bấm "Nghe
+// từ đầu" thì chưa phải là đã nghe.
+if (heardList.peek() === null) save(heardList, 'heard', heard.peek());
+
+/** Bác vừa nghe hết bài [trackId]. */
+export function markHeard(trackId: string): void {
+  const list = heard.peek();
+  if (heardList.peek() !== null && list[0] === trackId) return;
+  save(heardList, 'heard', [trackId, ...list.filter((id) => id !== trackId)].slice(0, MAX_HEARD));
 }
 
 /** Hàng đợi đang nghe: mã các bài và bài đang nghe trong đó. */
@@ -706,7 +740,7 @@ export function setPushRegistration(registration: PushRegistration | null): void
   save(pushRegistration, 'pushReminder', registration);
 }
 
-/** Cất bài đã nghe vào máy để nghe khi không có mạng (bên Android luôn cất; trên web bác tắt được cho đỡ tốn 4G). */
+/** Tự cất bài tụng đã nghe vào máy để nghe khi không có mạng (src/player/audioCache.ts); bác tắt được cho đỡ tốn 4G. */
 export const keepListenedAudio = persisted('keepAudio', true, (value): value is boolean => typeof value === 'boolean');
 
 export function setKeepListenedAudio(keep: boolean): void {

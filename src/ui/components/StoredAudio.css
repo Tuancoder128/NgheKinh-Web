@@ -1,0 +1,95 @@
+/* Bài có sẵn trong máy (StoredAudio.tsx, chỉ có ở bản web). */
+
+/* Nút "Cất vào máy" ở màn đang phát, cùng hàng với các dòng báo ("Tắt sau 12:00"…). */
+.store-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 16px 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 199, 122, 0.6);
+  color: var(--player-cream);
+  font: 500 1rem/1.5rem var(--sans);
+  letter-spacing: 0.009em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stored-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 16px 24px;
+  outline: none;
+}
+
+.stored-audio p {
+  margin: 0;
+}
+
+/* Một bài: chạm vào tên để nghe, thùng rác ở cuối dòng để xoá. */
+.stored-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  border-radius: var(--shape-medium);
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+
+.stored-row--keeping {
+  gap: 14px;
+  padding: 10px 6px 10px 14px;
+}
+
+.stored-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 4px 10px 12px;
+  border-radius: inherit;
+  text-align: left;
+}
+
+.stored-row__play {
+  flex: none;
+  color: var(--primary);
+}
+
+.stored-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.stored-row__meta,
+.stored-row__remove {
+  color: var(--on-surface-variant);
+}
+
+.stored-row__cancel {
+  flex: none;
+  font-size: 1rem;
+}
+
+.stored-audio__empty {
+  padding: 8px 4px 0;
+}
+
+.stored-audio__note {
+  padding: 4px;
+  color: var(--on-surface-variant);
+}
+
+.stored-audio__clear {
+  flex: none;
+  min-height: 56px;
+  padding-block: 8px;
+}

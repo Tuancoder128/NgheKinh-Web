@@ -13,12 +13,13 @@ const GZIP = 'g';
 const PLAIN = 'j';
 
 /**
- * Trong đường dẫn chỉ giữ chỗ nghe dở của chừng này bài nghe gần nhất (làm tròn tới giây) và số lần nghe của chừng này
- * bài nghe gần nhất, cho đường dẫn gọn (tệp sao lưu vẫn giữ hết). Người nghe nhiều nhất, đường dẫn cũng chỉ vài nghìn
- * ký tự.
+ * Trong đường dẫn chỉ giữ chỗ nghe dở của chừng này bài nghe gần nhất (làm tròn tới giây), số lần nghe của chừng này bài
+ * nghe gần nhất, và chừng này bài nghe hết gần nhất, cho đường dẫn gọn (tệp sao lưu vẫn giữ hết). Người nghe nhiều nhất,
+ * đường dẫn cũng chỉ vài nghìn ký tự.
  */
 const LINK_POSITIONS = 50;
 const LINK_PLAY_COUNTS = 50;
+const LINK_HEARD = 50;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -33,6 +34,7 @@ function compact(data: Record<string, unknown>): Record<string, unknown> {
       );
   }
   if (Array.isArray(result.playCounts)) result.playCounts = result.playCounts.slice(0, LINK_PLAY_COUNTS);
+  if (Array.isArray(result.heard)) result.heard = result.heard.slice(0, LINK_HEARD);
   return result;
 }
 

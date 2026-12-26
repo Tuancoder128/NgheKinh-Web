@@ -12,7 +12,7 @@ import { FEATURES } from '../../app/features';
 import { installWay } from '../../app/install';
 import { catalogIndex, categoryCount, type CatalogIndex } from '../../data/catalog';
 import type { Category } from '../../data/model';
-import { positions, recents } from '../../data/userData';
+import { heard, positions, recents } from '../../data/userData';
 import { greeting, todayLabel } from '../../domain/dates';
 import { today } from '../../domain/localDate';
 import { ChantCard, HighlightCard, PlaylistRow, PrayerCard, SpotlightBanner, YouTubeChannelHeader } from '../components/Cards';
@@ -50,7 +50,7 @@ export function HomeScreen() {
   const { catalog } = index;
   // Bài đã nghe, đang nghe dở nằm ở tab Của tôi: không gợi ý lại ở "Gợi ý cho bác" (bên Android ghi "cho bạn"; trên
   // trang, chữ nào cũng gọi là "bác").
-  const listened = new Set(recents.value);
+  const listened = new Set([...recents.value, ...heard.value]);
   const saved = positions.value;
   const featured = catalog.tracks.filter((track) => track.featured && !listened.has(track.id) && !saved.has(track.id));
   const spotlights = catalog.spotlights.filter((spotlight) => spotlight.people.length > 0);
@@ -235,13 +235,17 @@ function HomeHero() {
   const now = new Date(useNow(60_000, true));
   return (
     <div class="home-hero">
-      <img
-        class="home-hero__image"
-        src="./images/duc-phat-bo-de.webp"
-        alt="Đức Phật thiền định dưới cội Bồ-đề"
-        decoding="async"
-        fetchpriority="high"
-      />
+      {/* Bản AVIF nhẹ hơn một nửa; máy đời cũ không mở được AVIF thì tự lấy bản WebP (vite.config.ts). */}
+      <picture class="home-hero__picture">
+        <source type="image/avif" srcset="./images/duc-phat-bo-de.avif" />
+        <img
+          class="home-hero__image"
+          src="./images/duc-phat-bo-de.webp"
+          alt="Đức Phật thiền định dưới cội Bồ-đề"
+          decoding="async"
+          fetchpriority="high"
+        />
+      </picture>
       <div class="home-hero__shade" />
       <div class="home-hero__text">
         <p class="t-title-medium home-hero__date">{todayLabel(today(now))}</p>

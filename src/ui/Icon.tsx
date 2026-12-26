@@ -9,6 +9,7 @@ import clear from '@material-design-icons/svg/round/clear.svg?raw';
 import copyright from '@material-design-icons/svg/round/copyright.svg?raw';
 import close from '@material-design-icons/svg/round/close.svg?raw';
 import download from '@material-design-icons/svg/round/download.svg?raw';
+import downloadDone from '@material-design-icons/svg/round/download_done.svg?raw';
 import favorite from '@material-design-icons/svg/round/favorite.svg?raw';
 import favoriteBorder from '@material-design-icons/svg/round/favorite_border.svg?raw';
 import formatListBulleted from '@material-design-icons/svg/round/format_list_bulleted.svg?raw';
@@ -100,6 +101,7 @@ const MATERIAL = {
   cloudUpload,
   copyright,
   download,
+  downloadDone,
   favorite,
   favoriteBorder,
   formatListBulleted,

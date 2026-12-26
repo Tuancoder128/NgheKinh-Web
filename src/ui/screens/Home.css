@@ -20,6 +20,11 @@
   background: linear-gradient(#0e240c calc(100% - var(--hero-h) / 2), transparent 0);
 }
 
+/* Thẻ <picture> chỉ để chọn kiểu ảnh: bố cục coi như không có, ảnh vẫn đặt theo khung .home-hero. */
+.home-hero__picture {
+  display: contents;
+}
+
 /*
  * Ảnh dọc, phủ hết bề ngang. Trên điện thoại lấy phần từ tán cây tới tay Đức Phật (như BiasAlignment −0,45). Màn hình
  * rộng thì ảnh phóng to theo bề ngang: dời ảnh lên cho đầu Đức Phật (ở 39% chiều cao ảnh, tức 54% bề ngang ảnh) nằm ở

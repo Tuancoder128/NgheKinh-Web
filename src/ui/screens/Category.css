@@ -56,6 +56,59 @@
   background: #fff;
 }
 
+.category-header__play .icon {
+  flex: none;
+}
+
+/* "Nghe tiếp" kèm tên bài: hai, ba dòng chữ trong một nút. */
+.category-header__play--next {
+  max-width: 100%;
+  padding-block: 10px;
+  border-radius: 28px;
+}
+
+.category-header__next {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.category-header__first {
+  margin-top: 10px;
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #fff;
+}
+
+/* Chọn năm giảng (danh sách pháp thoại, chỉ có ở bản web). */
+.year-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 16px 8px;
+}
+
+.year-chips p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.year-chip {
+  min-height: 48px;
+  color: var(--on-surface);
+  font-size: 1rem;
+}
+
+.year-chip.filter-chip--selected {
+  padding-left: 12px;
+  color: var(--on-secondary-container);
+}
+
+.year-chips__count:empty {
+  display: none;
+}
+
 /* Bài người thân gửi qua đường dẫn (chỉ có ở bản web): thẻ trên cùng, nút to "Nghe bài này". */
 .shared-card {
   display: flex;

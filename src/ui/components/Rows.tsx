@@ -2,8 +2,10 @@ import { useComputed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { catalogIndex } from '../../data/catalog';
 import type { Category, Track } from '../../data/model';
-import { favoriteSet, positions, toggleFavorite } from '../../data/userData';
+import { favoriteSet, heardSet, positions, toggleFavorite } from '../../data/userData';
+import { isLecture } from '../../domain/listening';
 import { formatClock, formatLength } from '../../domain/text';
+import { cachedAudio } from '../../player/audioCache';
 import { currentTrack, isPlaying } from '../../player/engine';
 import { gradient } from '../colors';
 import { BodhiLeaf, Icon, TopicIcon } from '../Icon';
@@ -38,7 +40,10 @@ interface TrackRowProps {
   onToggleFavorite?: () => void;
 }
 
-/** Một bài kinh: ảnh bìa (có vạch nhấp nhô khi đang phát), tên, người tụng, độ dài, chỗ nghe dở, nút lưu. */
+/**
+ * Một bài kinh: ảnh bìa (có vạch nhấp nhô khi đang phát), tên, người tụng, độ dài, chỗ nghe dở, nút lưu. Bản web có thêm
+ * dấu "Đã nghe" ở bài giảng (bài tụng thì nghe đi nghe lại, không cần dấu) và "Có sẵn trong máy" ở bài đã cất.
+ */
 export function TrackRow({ track, onClick, onToggleFavorite }: TrackRowProps) {
   const category = catalogIndex.value?.categoryById.get(track.categoryId);
   // Mỗi dòng chỉ vẽ lại khi giá trị của chính nó đổi, không phải cả danh sách.
@@ -46,6 +51,8 @@ export function TrackRow({ track, onClick, onToggleFavorite }: TrackRowProps) {
   const playing = useComputed(() => isCurrent.value && isPlaying.value);
   const favorite = useComputed(() => favoriteSet.value.has(track.id));
   const resumeMs = useComputed(() => positions.value.get(track.id) ?? 0);
+  const done = useComputed(() => isLecture(track.categoryId) && resumeMs.value === 0 && heardSet.value.has(track.id));
+  const stored = useComputed(() => cachedAudio.value[track.id] !== undefined);
   const length = formatLength(track.durationSec);
   const meta = [track.reciter, length].filter(Boolean).join(' · ');
   // Trình đọc màn hình đọc đủ như mắt thấy: hai bài cùng tên của hai thầy khác nhau thì nghe ra khác nhau.
@@ -54,6 +61,8 @@ export function TrackRow({ track, onClick, onToggleFavorite }: TrackRowProps) {
     track.reciter,
     length,
     resumeMs.value > 0 ? `đang nghe dở, tới ${formatClock(resumeMs.value)}` : null,
+    done.value ? 'đã nghe' : null,
+    stored.value ? 'có sẵn trong máy' : null,
     isCurrent.value ? (playing.value ? 'đang phát' : 'đang tạm dừng') : null,
   ]
     .filter(Boolean)
@@ -90,10 +99,26 @@ export function TrackRow({ track, onClick, onToggleFavorite }: TrackRowProps) {
           {track.title}
         </span>
         {meta && <span class="track-row__meta t-body-large clamp-2">{meta}</span>}
-        {resumeMs.value > 0 && (
-          <span class="track-row__resume t-body-large">
-            <Icon name="schedule" size={18} />
-            Đang nghe dở · {formatClock(resumeMs.value)}
+        {(resumeMs.value > 0 || done.value || stored.value) && (
+          <span class="track-row__marks t-body-large">
+            {resumeMs.value > 0 && (
+              <span class="track-row__mark track-row__resume">
+                <Icon name="schedule" size={18} />
+                Đang nghe dở · {formatClock(resumeMs.value)}
+              </span>
+            )}
+            {done.value && (
+              <span class="track-row__mark">
+                <Icon name="check" size={18} />
+                Đã nghe
+              </span>
+            )}
+            {stored.value && (
+              <span class="track-row__mark">
+                <Icon name="downloadDone" size={18} />
+                Có sẵn trong máy
+              </span>
+            )}
           </span>
         )}
       </span>

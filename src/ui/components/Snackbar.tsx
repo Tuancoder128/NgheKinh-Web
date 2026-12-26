@@ -32,6 +32,7 @@ function Snackbar({ message }: { message: UserMessage }) {
     message.kind === 'unfavorited' ||
     message.kind === 'chantRemoved' ||
     message.kind === 'installFabHidden' ||
+    message.kind === 'storeFull' ||
     (message.kind === 'text' && message.long);
   const dismiss = useLatest((acted: boolean) => {
     if (leaving) return;

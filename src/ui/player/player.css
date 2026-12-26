@@ -36,6 +36,9 @@
   display: flex;
   flex-direction: column;
   padding: calc(var(--safe-top) + 8px) 24px calc(var(--safe-bottom) + 8px);
+  /* Máy nhỏ mà bác chọn chữ to nhất thì cao hơn màn hình: cuộn được, khỏi mất hàng nút dưới cùng. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
 }
 
 .player__header {
@@ -179,9 +182,14 @@
   flex: none;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 8px;
   margin-top: 10px;
+}
+
+.player__pills:empty {
+  display: none;
 }
 
 .status-pill {
@@ -333,11 +341,28 @@
   color: var(--player-gold);
 }
 
-/* Chiều cao thấp (điện thoại xoay ngang): thu gọn khoảng cách để vừa màn hình. */
+/* Chiều cao thấp: thu gọn khoảng cách để vừa màn hình. */
 @media (max-height: 560px) {
   .player__title-row { margin-top: 8px; }
   .seek { margin-top: 6px; }
   .player-toolbar { margin-top: 8px; }
+}
+
+/* Điện thoại xoay ngang: hai cột, bên trái là tên chủ đề, lá và tên bài, bên phải là thanh tua và các nút. */
+@media (max-height: 560px) and (min-width: 560px) {
+  .player {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+    column-gap: 32px;
+  }
+  .player__header { grid-area: 1 / 1; }
+  .player__art { grid-area: 2 / 1; }
+  .player__title-row { grid-area: 3 / 1; }
+  .player__pills { grid-area: 4 / 1; align-self: center; }
+  .seek { grid-area: 1 / 2 / span 2; align-self: end; }
+  .player__controls { grid-area: 3 / 2; align-self: center; }
+  .player-toolbar { grid-area: 4 / 2; }
 }
 
 /* ---- Bảng kéo lên của màn đang phát ---- */

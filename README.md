@@ -131,7 +131,8 @@ Khác bản Android:
   hợp ngày (bấm là mở bài). Đã soát tệp: đúng chuẩn iCalendar, Tết 2027 và 2028, tháng Năm nhuận 2028 đúng ngày, ngày
   rằm không bị nhắc hai lần.
 - Cài đặt → "Nghe khi không có mạng" (bản build): nghe một bài quá nửa phút thì bài được cất; phát lại thì mở từ máy,
-  nghe tiếp đúng chỗ và tua được mà không tải lại từ archive.org; nút "Xoá các bài đã cất".
+  nghe tiếp đúng chỗ và tua được mà không tải lại từ archive.org; nút "Xoá các bài đã cất". (Từ 26/12/2026 chỉ bài
+  tụng tự cất, và xoá được từng bài: mục "Nhẹ máy, dễ nghe tiếp".)
 - Cài đặt → "Sao lưu dữ liệu": tạo tệp `nghe-kinh-sao-luu-<ngày>.json`; "Lấy lại từ tệp" hỏi trước khi thay, chọn nhầm
   tệp thì báo, lấy lại xong thì giao diện và các danh sách đổi ngay.
 
@@ -148,10 +149,9 @@ Khác bản Android:
   dấu chứ không phải công tắc: bỏ chọn không xoá được lời nhắc đã có trong lịch. Trong lịch, ngày rằm, mùng 1, ngày vía
   có sẵn hai năm, hết thì thêm lại (thẻ sẽ nhắc); lời nhắc hằng ngày không ghi bài đang tụng dở (lịch không biết), mà mở
   Trang chủ, nơi có "Tụng tiếp".
-- Nghe khi không có mạng: bên Android cất ngầm phần audio đã phát. Trang web phải tải lại cả bài để cất (tốn thêm 4G
-  một lần), chỉ làm khi đã nghe quá nửa phút, và chỉ ở bản build (cần service worker, `public/audio-sw.js`). Có thẻ
-  trong Cài đặt để tắt, xem đang cất bao nhiêu và xoá. Tối đa 800 MB như bên Android, máy còn ít chỗ thì ít hơn. Lời
-  báo mất mạng nói thêm "nghe lại các bài đã nghe" khi máy đã cất bài.
+- Nghe khi không có mạng: bên Android cất ngầm phần audio đã phát, tối đa 800 MB. Trang web phải tải lại cả bài để cất
+  (tốn thêm 4G một lần), và chỉ ở bản build (cần service worker, `public/audio-sw.js`). Từ 26/12/2026 trang chỉ tự cất
+  bài tụng, bài giảng thì bác bấm "Cất vào máy", tất cả tối đa 400 MB: mục "Nhẹ máy, dễ nghe tiếp".
 - Sao lưu: bên Android điện thoại tự sao lưu (tài khoản Google). Trang web có hai nút "Sao lưu ra tệp" và "Lấy lại từ
   tệp". Tệp không gồm bài đã cất, lời nhắc đã thêm vào lịch và thông báo đã bật, vì đó là của riêng từng máy.
 - Chuyên đề: nền màu trải hết bề ngang, ảnh mỗi vị rộng tối đa 416 px, nên máy rộng thấy cả các vị hai bên. Hàng mốc
@@ -332,8 +332,8 @@ máy không mở được (lỗi khác với khi bác tự đóng bảng) thì t
   nay nằm trong bảng này. Cuối bảng dặn bác đừng gửi bản sao cho người khác; bác đã ghi họ tên, năm sinh hay địa chỉ ở
   phần văn khấn thì dặn thêm là bản sao có cả những điều đó.
 - **Bản sao là một đường dẫn** `#/lay-lai/1g<dữ liệu>` (`src/data/backupLink.ts`). Nó có cùng dữ liệu với tệp sao lưu,
-  nén gzip, mã base64url, và chỉ giữ chỗ nghe dở, số ngày nghe của 50 bài gần nhất cho gọn. Độ dài đường dẫn, tính
-  bằng mã bài thật trong danh mục:
+  nén gzip, mã base64url, và chỉ giữ chỗ nghe dở, số ngày nghe của 50 bài gần nhất, 50 bài nghe hết gần nhất cho gọn.
+  Độ dài đường dẫn, tính bằng mã bài thật trong danh mục:
   - dùng ít (5 bài lưu, 7 ngày công phu): khoảng 1.000 ký tự;
   - dùng vừa (15 bài lưu, 90 ngày công phu): khoảng 2.500 ký tự;
   - dùng nhiều (40 bài lưu, đủ 6 bài tụng, 400 ngày công phu, 50 bài nghe dở): khoảng 5.000 ký tự.
@@ -472,7 +472,7 @@ Còn lại:
 - **Đợt B (nhanh hơn, ít tốn dữ liệu):** lần đầu mở trang, máy tải trước khoảng 860 KB; có thể giảm còn khoảng 0,5 MB.
   - Xong 24/12: biểu tượng trong manifest không còn trong danh sách tải trước (bớt 218 KB).
   - Bài Lương Hoàng Sám (507 KB chữ) chỉ tải khi mở.
-  - Ảnh bìa Trang chủ 300 KB đổi sang bản nhỏ cho điện thoại, khoảng 80 KB.
+  - Xong 26/12: ảnh bìa Trang chủ dùng bản AVIF 138 KB, trước đây 300 KB (mục "Nhẹ máy, dễ nghe tiếp").
   - Tách code các phần ít dùng: video, Cài đặt, chuyên đề, tiểu sử, bảng gửi.
 - **Đợt C (thử trên điện thoại thật):**
   - Xiaomi: kín màn hình và nút quay lại, gửi qua Zalo/Facebook, nghe khi mất mạng, nhắc tụng bằng thông báo và bằng tệp
@@ -872,9 +872,10 @@ không muốn vậy: "không chặn nút bật tiếng, auto có tiếng luôn".
 - Không bao giờ phát không tiếng, không còn nút bật tiếng. Trước khi phát luôn bật tiếng (YouTube nhớ trạng thái tắt
   tiếng, kể cả từ lần sửa trước).
 - Cả trang dùng chung một trình phát YouTube (`VideoHost`, đầu `<main class="screens">` trong `ScreenStack.tsx`), đặt
-  đè lên khung giữ chỗ `.video-player` của màn video đang mở; rời màn video thì ẩn và tạm dừng, 30 phút không mở video
-  nào thì bỏ cho nhẹ máy. Lý do: Safari trên iPhone cho khung xem đã được chạm ▶ một lần tự phát có tiếng các video sau
-  (video kế, chủ đề khác, playlist khác); trước đây mỗi màn tạo khung xem mới nên lần nào cũng bị chặn.
+  đè lên khung giữ chỗ `.video-player` của màn video đang mở; rời màn video thì ẩn và tạm dừng, một lúc không mở video
+  nào thì bỏ cho nhẹ máy (iPhone 30 phút; trình duyệt khác 2 phút, từ 26/12/2026). Lý do: Safari trên iPhone cho khung
+  xem đã được chạm ▶ một lần tự phát có tiếng các video sau (video kế, chủ đề khác, playlist khác); trước đây mỗi màn tạo
+  khung xem mới nên lần nào cũng bị chặn.
 - Mở màn video, bấm một video trong danh sách: trình phát nhận lệnh ngay trong lúc bác chạm (layout effect,
   `control.load`, `control.playAt`), không đợi vẽ xong, để trình duyệt thấy video phát do bác chạm.
 - Vẫn bị chặn (iPhone khi trình phát chưa kịp dựng sẵn, xem mục sau; Chrome khi mở thẳng đường dẫn, chưa bấm gì): video
@@ -1488,6 +1489,63 @@ Cách làm:
 - [ ] Điện thoại thật: ghi một ngày giỗ vào ngày mai, xem thẻ Hôm nay và thông báo tới giờ nhắc có báo "Mai là giỗ…"
   không.
 - [ ] Lịch của iPhone, Android: bấm "Thêm vào lịch" khi đã ghi ngày giỗ, xem có báo trước 3 ngày và 1 ngày không.
+
+## Nhẹ máy, dễ nghe tiếp
+
+Người dùng nhờ (26/12/2026) tìm chỗ còn làm cho dễ dùng hơn và đỡ tốn bộ nhớ máy. Đo thì cả trang chỉ chiếm chừng 2 MB.
+Chỗ nặng là bài nghe: bài nào nghe quá nửa phút trang cũng cất cả bài vào máy, tới 800 MB, mà 319 trong 331 bài là bài
+giảng, trung bình 28 MB, thường chỉ nghe một lần. Bản Android, iOS chưa có những phần dưới đây.
+
+Cất bài nghe (`src/player/audioCache.ts`, `src/app/storedAudio.ts`, `src/ui/components/StoredAudio.tsx`):
+
+- **Bài tụng** (12 bài, cả thảy 396 MB) vẫn tự cất khi nghe quá nửa phút; 60 ngày không nghe thì tự xoá. Tắt được trong
+  Cài đặt; máy đang bật tiết kiệm dữ liệu thì không tự cất.
+- **Bài giảng** không tự cất nữa. Muốn giữ bài nào thì mở bài đó, bấm "Cất vào máy" ở dưới tên bài: nút ghi "Đang cất
+  40%", xong thì ghi "Có sẵn trong máy". Bài đó ở lại tới khi bác xoá. Cất mấy bài một lúc thì bài sau chờ tới lượt.
+- **Tối đa 400 MB** (trước đây 800 MB). Đầy thì bài tụng trang tự cất, lâu không nghe nhất, nhường chỗ. Bài bác bấm cất
+  đã chiếm hết chỗ thì báo, kèm nút mở danh sách để chọn bài xoá bớt. Mức này đặt thấp sẵn vì trình duyệt chỉ cho trang
+  biết hạn mức, tính theo cả bộ nhớ, chứ không cho biết máy còn trống bao nhiêu.
+- **Dấu "Có sẵn trong máy"** ở mọi danh sách bài. Mất mạng thì thẻ báo ghi nghe được mấy bài, có nút "Xem bài nghe được".
+- **Xoá từng bài:** Cài đặt → "Nghe khi không có mạng" → "Xem, xoá từng bài".
+- Bài giảng đã cất theo cách cũ thì tự xoá ở lần đầu mở bản này, có báo một lần. Có mạng thì vẫn nghe như thường.
+
+Danh sách bài nghe (`src/domain/listening.ts`, `src/ui/screens/CategoryScreen.tsx`):
+
+- **Nút "Nghe tiếp"** ở đầu danh sách, ghi sẵn tên bài: đang nghe dở thì đúng bài đó, đúng chỗ dở; nghe hết rồi thì bài
+  kế, bỏ qua bài giảng đã nghe. "Phát từ bài đầu" là nút phụ. Chưa nghe bài nào thì vẫn là "Phát tất cả".
+- **Dấu "Đã nghe"** ở bài giảng, "Đang nghe dở · 12:34" ở bài đang dở; đầu danh sách ghi đã nghe mấy bài. Nghe tới 20
+  giây cuối là tính đã nghe. Danh sách này ghi ở `nk.heard`, có trong bản sao; máy đã dùng từ trước thì suy ra từ số
+  ngày nghe từng bài. Xoá "Nghe gần đây" thì các dấu này vẫn còn.
+- **Chọn năm giảng** ở "Pháp thoại Chùa Huê Nghiêm" (204 bài, gần 30 màn hình điện thoại): bấm một năm thì chỉ còn các
+  bài năm đó. Chỉ hiện khi bài nào trong danh sách cũng ghi năm.
+
+Mở trang nhẹ hơn:
+
+- **Ảnh Đức Phật ở Trang chủ** có thêm bản AVIF 138 KB, nhìn như bản WebP 300 KB. Máy đời cũ không mở được AVIF (iPhone
+  trước iOS 16) thì vẫn dùng bản WebP. `scripts/sync-from-android.mjs` tạo lại bản AVIF mỗi lần chép ảnh.
+- **Trình phát YouTube** nằm chờ tốn chừng 57 MB RAM, gần bằng cả trang. Trước đây 30 phút không xem mới bỏ; nay 2 phút,
+  và vào màn tụng kinh, văn khấn hay niệm Phật thì bỏ ngay. Lần sau mở video thì dựng lại, vẫn tự phát có tiếng, chậm hơn
+  chừng nửa giây. **iPhone giữ như cũ** (dựng sẵn ở Trang chủ, 30 phút): Safari cần trình phát có sẵn mới cho tự phát có
+  tiếng.
+
+Màn đang phát: thêm nút "Cất vào máy" thì điện thoại xoay ngang không đủ chỗ, nên xoay ngang nay chia hai cột (trái: lá,
+tên bài; phải: thanh tua, các nút). Máy nhỏ mà chọn chữ to nhất thì cuộn được, trước đây hàng nút dưới cùng bị cắt.
+
+Đã thử trên bản build, bằng trình duyệt trên máy tính:
+
+- 30 tình huống: tự cất bài tụng, không tự cất bài giảng, bấm cất, chờ tới lượt, thôi giữa chừng, đứt mạng, hết chỗ, xoá
+  từng bài, xoá bài đang phát, 60 ngày không nghe, máy đang có sẵn bài giảng cũ, mất mạng, nghe tiếp, đã nghe, chọn năm.
+- Cất thật một bài giảng từ archive.org (3,3 MB) rồi phát lại từ máy, tua tới tua lui: không hỏi lại archive.org.
+- 32 phép thử cách chọn bài nghe tiếp và năm giảng, trên cả danh mục.
+- Video, bằng Chrome 159 giả điện thoại Android, để nguyên cách chặn tự phát: bốn chủ đề video chạm một lần là phát có
+  tiếng, kể cả khi trình phát vừa bị bỏ vì niệm Phật, tụng kinh hay để không lâu. Giả làm Safari thì trình phát được giữ
+  nguyên.
+- 320 tới 1440 px, xoay ngang, chữ "Vừa" tới "To nhất", nền tối và nền sáng. axe-core không báo lỗi ở bảy trạng thái
+  mới, cả hai nền.
+
+- [ ] Xiaomi và iPhone: mở một bài giảng, bấm "Cất vào máy", chờ xong rồi tắt mạng, mở lại bài đó từ "Xem bài nghe được":
+  nghe được, tua được.
+- [ ] Xiaomi: xem một video ở "Chủ đề", vào tụng kinh, quay lại mở chủ đề khác: video vẫn tự phát có tiếng.
 
 ## Nhắc tụng kinh đúng giờ bằng thông báo
 

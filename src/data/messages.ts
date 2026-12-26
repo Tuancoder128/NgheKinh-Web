@@ -21,7 +21,9 @@ export type UserMessage =
       readonly removed: RemovedChantProgress;
     }
   /** Vừa ẩn nút nổi "Thêm Nghe Kinh vào màn hình chính", kèm nút "Hiện lại" phòng khi chạm nhầm vào dấu ✕. */
-  | { readonly kind: 'installFabHidden'; readonly id: number };
+  | { readonly kind: 'installFabHidden'; readonly id: number }
+  /** Bấm "Cất vào máy" mà chỗ cất đã đầy, kèm nút mở bảng các bài có sẵn trong máy. */
+  | { readonly kind: 'storeFull'; readonly id: number };
 
 export function displayText(message: UserMessage): string {
   switch (message.kind) {
@@ -35,6 +37,8 @@ export function displayText(message: UserMessage): string {
       return `Đã xoá chỗ tụng dở của bài “${message.title}”`;
     case 'installFabHidden':
       return 'Đã ẩn nút thêm vào màn hình chính. Khi cần, bác vào Cài đặt để thêm.';
+    case 'storeFull':
+      return 'Chỗ cất bài trong máy đã đầy. Bác xoá bớt bài cũ, rồi bấm “Cất vào máy” lại nhé.';
   }
 }
 
@@ -49,6 +53,8 @@ export function actionLabel(message: UserMessage): string | null {
       return 'Lấy lại';
     case 'installFabHidden':
       return 'Hiện lại';
+    case 'storeFull':
+      return 'Xoá bớt';
   }
 }
 
@@ -78,6 +84,10 @@ export function showChantRemoved(title: string, removed: RemovedChantProgress): 
 
 export function showInstallFabHidden(): void {
   messages.value = [...messages.peek(), { kind: 'installFabHidden', id: ++nextId }];
+}
+
+export function showStoreFull(): void {
+  messages.value = [...messages.peek(), { kind: 'storeFull', id: ++nextId }];
 }
 
 export function markShown(id: number): void {
