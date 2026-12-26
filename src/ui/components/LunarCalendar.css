@@ -1,0 +1,143 @@
+/* Lịch tháng có cả ngày dương và ngày âm (LunarCalendar.tsx, chỉ có ở bản web). */
+
+/* Điện thoại hẹp: lịch lấn ra gần mép bảng để mỗi ngày đủ rộng cho ngón tay. */
+.lunar-calendar {
+  margin-inline: -12px;
+  padding: 8px 6px 10px;
+  border-radius: var(--shape-medium);
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+@media (min-width: 720px) {
+  .lunar-calendar {
+    margin-inline: 0;
+  }
+}
+
+.lunar-calendar__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lunar-calendar__arrow {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-highest);
+  color: var(--primary);
+}
+
+.lunar-calendar__arrow--back .icon {
+  transform: scaleX(-1);
+}
+
+.lunar-calendar__arrow:disabled {
+  opacity: 0.38;
+}
+
+.lunar-calendar__month {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Tháng, năm dương lịch: chữ đậm như đầu tờ lịch, mũi tên nhỏ bên phải cho biết bấm vào đổi được. */
+.lunar-calendar__select {
+  appearance: none;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 4px 26px 4px 10px;
+  border: 0;
+  border-radius: var(--shape-small);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--primary) 50%) right 14px center / 7px 7px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--primary) 50%) right 7px center / 7px 7px no-repeat;
+  color: var(--on-surface);
+  font: 700 1.125rem/1.5rem var(--sans);
+  cursor: pointer;
+}
+
+.lunar-calendar__select option {
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+
+/* Luôn chừa hai dòng: tháng có Tết ghi tên hai năm, dài gấp đôi, mà lịch ở dưới vẫn đứng yên. */
+.lunar-calendar__lunar {
+  display: grid;
+  align-content: center;
+  min-height: 3rem;
+  margin: 2px 6px 6px;
+  color: var(--on-surface-variant);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lunar-calendar__weekdays,
+.lunar-calendar__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 2px;
+}
+
+.lunar-calendar__weekdays {
+  margin-bottom: 4px;
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+
+.lunar-calendar__weekdays span:last-child,
+.lunar-day--sunday {
+  color: var(--error);
+}
+
+/* Lúc nào cũng sáu hàng: đổi tháng thì lịch không cao thấp, mũi tên đứng yên dưới ngón tay. */
+.lunar-calendar__days {
+  grid-template-rows: repeat(6, minmax(min(3.375rem, 17vw), auto));
+  row-gap: 2px;
+}
+
+.lunar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border-radius: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Chữ to theo cỡ chữ bác chọn, nhưng không to quá bề ngang một ô trên điện thoại hẹp. */
+.lunar-day__solar {
+  font: 500 min(1.25rem, 7vw) / 1.25 var(--sans);
+}
+
+.lunar-day__lunar {
+  color: var(--on-surface-variant);
+  font: 500 min(1rem, 5vw) / 1.2 var(--sans);
+}
+
+/* Mùng 1 và rằm. */
+.lunar-day--special .lunar-day__lunar {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.lunar-day--today {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.lunar-day--chosen,
+.lunar-day--chosen .lunar-day__lunar {
+  background: var(--primary);
+  color: var(--on-primary);
+}

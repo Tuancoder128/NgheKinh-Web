@@ -3,6 +3,9 @@ import { lunarYearName, toLunar, type LunarDate } from './lunar';
 
 const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 
+/** Tên thứ viết tắt trên đầu lịch; tuần bắt đầu từ thứ Hai như lịch treo tường ở Việt Nam. */
+export const SHORT_WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
 /** "Thứ Tư, 28 tháng 10, 2026" */
 export function todayLabel(date: LocalDate = today()): string {
   return `${WEEKDAYS[dayOfWeek(date) - 1]}, ${date.day} tháng ${date.month}, ${date.year}`;
@@ -12,18 +15,18 @@ export function todayLabel(date: LocalDate = today()): string {
 export function lunarDateLabel(date: LocalDate = today()): string {
   const lunar = toLunar(date);
   const day = lunar.day <= 10 ? `mùng ${lunar.day}` : String(lunar.day);
-  return `ngày ${day} tháng ${monthLabel(lunar)} năm ${lunarYearName(lunar)}`;
+  return `ngày ${day} tháng ${lunarMonthLabel(lunar)} năm ${lunarYearName(lunar)}`;
 }
 
 /** "Mùng 1 tháng 10 · Bính Ngọ", "Ngày 20 tháng Chạp · Bính Ngọ": ngày âm lịch ngắn gọn cho thẻ "Hôm nay" ở Trang chủ. */
 export function lunarShortLabel(date: LocalDate = today()): string {
   const lunar = toLunar(date);
   const day = lunar.day <= 10 ? `Mùng ${lunar.day}` : `Ngày ${lunar.day}`;
-  return `${day} tháng ${monthLabel(lunar)} · ${lunarYearName(lunar)}`;
+  return `${day} tháng ${lunarMonthLabel(lunar)} · ${lunarYearName(lunar)}`;
 }
 
 /** Tháng âm lịch: tháng 1 là "Giêng", tháng 12 là "Chạp", còn lại ghi số; có ghi tháng nhuận. */
-function monthLabel(lunar: LunarDate): string {
+export function lunarMonthLabel(lunar: LunarDate): string {
   const month = lunarMonthName(lunar.month);
   return lunar.isLeapMonth ? `${month} nhuận` : month;
 }

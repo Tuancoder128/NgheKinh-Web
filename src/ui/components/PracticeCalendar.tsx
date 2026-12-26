@@ -1,5 +1,6 @@
 import { Fragment } from 'preact';
 import { practiceLog } from '../../data/userData';
+import { SHORT_WEEKDAYS } from '../../domain/dates';
 import { practiceDurationLabel } from '../../domain/durations';
 import { today } from '../../domain/localDate';
 import { practiceSummary, type PracticeSummary } from '../../domain/practice';
@@ -7,9 +8,6 @@ import { GoldenLotus } from '../player/PlayerSheets';
 import { Icon } from '../Icon';
 import { Sheet, SheetCloseButton } from './Sheet';
 import './PracticeCalendar.css';
-
-/** Thứ trong tuần, tuần bắt đầu từ thứ Hai như lịch treo tường ở Việt Nam. */
-const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 /** Khoảng trắng không ngắt dòng: hai chữ nối bằng nó luôn nằm chung một dòng. */
 const NBSP = ' ';
@@ -67,8 +65,8 @@ export function PracticeCalendar({ summary, onClose }: { summary: PracticeSummar
         {onClose && <SheetCloseButton onClick={onClose} />}
       </div>
       <div class="practice-weekdays" aria-hidden="true">
-        {WEEKDAYS.map((name, index) => (
-          <span key={name} class={index === WEEKDAYS.length - 1 ? 'practice-weekday practice-weekday--sunday' : 'practice-weekday'}>
+        {SHORT_WEEKDAYS.map((name, index) => (
+          <span key={name} class={index === SHORT_WEEKDAYS.length - 1 ? 'practice-weekday practice-weekday--sunday' : 'practice-weekday'}>
             {name}
           </span>
         ))}

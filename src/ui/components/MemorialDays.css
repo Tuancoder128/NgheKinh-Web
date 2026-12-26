@@ -38,9 +38,10 @@
   color: var(--on-surface-variant);
 }
 
+/* Đậm hơn màu nhấn một chút: nền sáng thì chữ nhỏ vẫn đủ tương phản (4,5:1). */
 .memorial-row__action {
   flex: none;
-  color: var(--primary);
+  color: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
 }
 
 .memorial-list__add {
@@ -70,11 +71,25 @@
   padding-block: 8px;
 }
 
-/* Bảng ghi một ngày giỗ. */
+/* Bảng ghi một ngày giỗ. Chừa chỗ cho nút lưu ở đáy khi trình duyệt cuộn tới ô còn thiếu. */
 .memorial-form {
   display: flex;
   flex-direction: column;
-  padding: 4px 20px 24px;
+  padding: 4px 20px 0;
+  scroll-padding-bottom: 6.5rem;
+}
+
+.memorial-form > * {
+  flex: none;
+}
+
+/* Màn hình rộng, điện thoại xoay ngang: giỗ của ai ở bên trái, lịch ở bên phải. */
+@media (min-width: 720px) {
+  .memorial-form__columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
 }
 
 .memorial-form__group {
@@ -90,7 +105,7 @@
   font-weight: 700;
 }
 
-/* Hai cột (màn rộng thì bốn), để ông với bà, cha với mẹ luôn cạnh nhau. */
+/* Hai cột (đủ rộng thì bốn), để ông với bà, cha với mẹ luôn cạnh nhau. */
 .memorial-form__people {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -98,7 +113,7 @@
   margin-bottom: 14px;
 }
 
-@media (min-width: 600px) {
+@media (min-width: 600px) and (max-width: 719px), (min-width: 1200px) {
   .memorial-form__people {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -118,9 +133,10 @@
   color: var(--on-primary);
 }
 
+/* Hai ô cạnh nhau khi đủ chỗ cho chữ dài nhất ("Tháng Giêng" và mũi tên), không thì ô tháng xuống dòng. */
 .memorial-form__date {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 50px + 6.4rem), 1fr));
   gap: 12px;
 }
 
@@ -143,18 +159,50 @@
   color: var(--on-surface);
 }
 
+.memorial-form__hint {
+  margin: 14px 0 10px;
+  color: var(--on-surface-variant);
+}
+
 .memorial-form__next {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 12px 0 0;
-  font-weight: 600;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.memorial-form__next p {
+  margin: 0;
+}
+
+.memorial-form__next p + p {
+  margin-top: 4px;
 }
 
 .memorial-form__next .icon {
   flex: none;
-  margin-top: 1px;
+  margin-top: 2px;
   color: var(--primary);
+}
+
+/* Nút lưu nằm sẵn ở đáy bảng, nội dung cuộn bên dưới. Màn hình thấp thì nút nằm cuối bảng, nhường chỗ cho nội dung. */
+.memorial-form__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  margin-inline: -20px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--outline-variant);
+  background: var(--surface-low);
+}
+
+@media (max-height: 600px) {
+  .memorial-form__footer {
+    position: static;
+    border-top: 0;
+  }
 }
 
 .memorial-form__missing {
@@ -172,6 +220,6 @@
 
 .memorial-form__remove {
   min-height: 52px;
-  margin-top: 8px;
+  margin-block: 4px 16px;
   color: var(--error);
 }

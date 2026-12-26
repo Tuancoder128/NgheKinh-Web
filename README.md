@@ -1455,8 +1455,12 @@ Bản Android, iOS chưa có.
 - **Rằm, mùng 1:** thẻ Hôm nay có thêm hai nút "Cúng tại nhà" (Văn khấn Gia tiên) và "Lễ tại chùa" (Văn khấn Tam Bảo),
   bấm là mở bài khấn.
 - **Ghi ngày giỗ một lần, dùng cho mọi năm:** thẻ "Ngày giỗ trong nhà" ở cuối phần Văn khấn trên Trang chủ, và ở Cài
-  đặt. Bác chọn giỗ của ai (tám nút có sẵn, hay gõ tên), ngày và tháng âm lịch. Chọn xong thấy ngay "Lần tới: Chủ Nhật,
+  đặt. Bác chọn giỗ của ai (tám nút có sẵn, hay gõ tên), rồi chọn ngày. Chọn xong thấy ngay "Lần tới: Chủ Nhật,
   11/4/2027 · còn 106 ngày".
+- **Lịch có cả ngày dương và ngày âm** (người dùng nhờ, 26/12/2026) ngay trong bảng ghi: số to là ngày dương, số nhỏ ở
+  dưới là ngày âm, mùng 1 ghi cả tháng ("1/11"). Nhớ ngày âm thì chọn ở hai ô ngày, tháng, lịch mở tới lần giỗ sắp tới và
+  tô ngày đó. Chỉ biết ngày dương thì chạm vào ngày đó trên lịch, hai ô tự đổi theo. Nhớ ngày mất của nhiều năm trước thì
+  đổi tháng, năm ở đầu lịch (từ năm 1900) rồi chạm vào ngày: 15/3/2010 là 30 tháng Giêng.
 - **Nhắc ở Trang chủ** từ 7 ngày trước, ngay trong thẻ Hôm nay: "Còn 3 ngày nữa là ngày giỗ". Đúng ngày thì bấm vào là
   mở Văn khấn Gia tiên, đã điền sẵn "là ngày giỗ của ông nội và bà nội".
 - **Nhắc bằng thông báo:** đang bật nhắc tụng mỗi ngày thì trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ, dòng trên cùng
@@ -1472,7 +1476,13 @@ Bản Android, iOS chưa có.
   (như Outlook) chỉ giữ lời nhắc đầu tiên. Đổi ngày giỗ, hay lịch thêm từ bản trước chưa có lần 7 ngày, thì Cài đặt nhắc
   bác thêm lại vào lịch.
 - **Cách tính:** giỗ tính ở tháng thường, tháng nhuận không nhắc. Giỗ ngày 30 mà tháng đó chỉ có 29 ngày thì nhắc ngày
-  29.
+  29. Chạm một ngày trong tháng nhuận thì bảng ghi rõ điều này.
+- **Ngày trước năm 1976:** lịch tính theo giờ Hà Nội cho mọi năm, còn lịch in hồi đó có tháng lệch một ngày: miền Bắc
+  đổi cách tính từ 1/1/1968
+  ([Quyết định 121/CP](https://thuvienphapluat.vn/van-ban/Linh-vuc-khac/Quyet-dinh-121-CP-tinh-lich-quan-ly-lich-cua-Nha-nuoc-18212.aspx?tab=3)),
+  miền Nam dùng giờ sớm hơn một tiếng tới 13/6/1975
+  ([báo Tiền Phong](https://tienphong.vn/xa-hoi/8102/Truoc-nam-1975-Viet-Nam-su-dung-2-mui-gio.html)). Chạm một ngày trước
+  năm 1976 thì bảng nhắc bác chọn theo ngày nhà mình vẫn cúng.
 - **Riêng tư:** tên người đã khuất và ngày giỗ chỉ nằm trong máy (`nk.memorialDays`, có trong bản sao), không gửi lên
   máy chủ nhắc tụng.
 
@@ -1481,6 +1491,11 @@ Cách làm:
 - `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là thẻ và các bảng. Những ngày
   nhắc nằm một chỗ (`MEMORIAL_NOTICE_DAYS`), dùng cho cả thông báo và tệp lịch; ngay dưới là câu viết ra cho các bảng, thẻ
   (`MEMORIAL_SCHEDULE`).
+- Lịch là `src/ui/components/LunarCalendar.tsx`, các ngày trong tháng ở `src/domain/lunarMonth.ts`, dùng chung cách tính
+  ngày âm với phần còn lại của trang. Ngày giỗ vẫn lưu theo âm lịch như trước. Lịch lúc nào cũng cao sáu hàng: bấm mũi
+  tên liền mấy lần thì nút đứng yên, không chạm nhầm một ngày.
+- Nút "Lưu ngày giỗ" nằm sẵn ở đáy bảng, vì bảng có lịch dài hơn màn hình điện thoại. Từ 720 px thì giỗ của ai ở bên
+  trái, lịch ở bên phải.
 - `nhac-tung.json` (tệp trang để sẵn cho `public/push-sw.js`) có thêm phần `memorials`: lời nhắc của từng ngày, viết sẵn
   cho 400 ngày. `push-sw.js` vẫn đọc được tệp của bản trước. Máy chủ `push-server/` không đổi.
 - Bảng ghi mở chồng lên bảng danh sách. Phím Esc trước đây đóng cả hai bảng cùng lúc, nay chỉ đóng bảng trên cùng
@@ -1490,6 +1505,8 @@ Cách làm:
 
 - Tính ngày, chạy riêng: Tết, giỗ Tổ, Trung thu; năm có tháng nhuận (2025, 2028); ngày 30 của tháng thiếu; 24.000 lần
   chọn ngẫu nhiên.
+- Lịch: 1.548 tháng từ 1900 tới 2028 đủ ngày, đúng thứ, ngày âm nối liền nhau; đúng với những ngày đã biết (mùng 1 Tết
+  mười năm, tháng nhuận 2020, 2023, 2025). Chạm 1.500 ngày bất kỳ thì lần giỗ tới đúng ngày âm đó.
 - Những ngày nhắc: so với một cách tính viết riêng trên 67.000 ngày chọn ngẫu nhiên, không thiếu, không thừa. Ba mươi ngày
   liền, mỗi ngày một tín hiệu, thì báo đúng bốn ngày; ba giỗ sát nhau thì đủ mười hai lần nhắc.
 - Chrome thật trên máy tính (hồ sơ tạm, máy chủ giả): ghi ngày giỗ, chạm "Bật thông báo nhắc tụng", đóng hẳn trang rồi gửi
@@ -1497,10 +1514,13 @@ Cách làm:
   chỉ nhận giờ nhắc, múi giờ và địa chỉ nhận thông báo.
 - Lời nhắc, chạy đúng tệp `push-sw.js`: trước 7 ngày, 3 ngày, 1 ngày, sáng và tối ngày giỗ, giỗ trùng ngày rằm, chưa ghi
   tên, tệp của bản trước, không có tệp. Tệp lịch: đủ ngày, đúng giờ báo, phần nhắc tụng y như cũ.
-- Trên bản build, 21 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
-  người cùng ngày giỗ; đóng giữa chừng; qua nửa đêm; dữ liệu hỏng; bấm vào thông báo.
+- Trên bản build, 30 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
+  người cùng ngày giỗ; đóng giữa chừng; qua nửa đêm; dữ liệu hỏng; bấm vào thông báo; chọn ngày trên lịch, đổi tháng,
+  năm, tháng nhuận, đi bằng phím mũi tên.
 - 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng. axe-core không báo lỗi.
 
+- [ ] Điện thoại thật: mở bảng "Thêm ngày giỗ", chạm một ngày trên lịch, bấm mũi tên đổi tháng, chọn năm khác; xem chữ có
+  rõ, ô có dễ chạm không.
 - [ ] Điện thoại thật: ghi một ngày giỗ vào ngày mai, xem thẻ Hôm nay và thông báo tới giờ nhắc có báo "Mai là giỗ…"
   không.
 - [ ] Điện thoại thật, đang bật nhắc mỗi ngày: ghi một ngày giỗ đúng 7 ngày nữa, tới giờ nhắc xem có báo "Còn 7 ngày nữa

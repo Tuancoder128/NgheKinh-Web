@@ -1,6 +1,7 @@
 import { weekdayLabel } from './dates';
 import { isoDate, plusDays, type LocalDate } from './localDate';
 import { toLunar } from './lunar';
+import type { SolarMonth } from './lunarMonth';
 import { capitalized } from './text';
 
 // Ngày giỗ trong nhà (chỉ có ở bản web): bác ghi một lần theo âm lịch, trang tự tính ngày dương của từng năm để nhắc.
@@ -26,6 +27,9 @@ export interface MemorialDay {
   readonly day: number;
   readonly month: number;
 }
+
+/** Ngày và tháng âm lịch của một ngày giỗ, chưa kể giỗ của ai. */
+export type MemorialLunarDay = Pick<MemorialDay, 'day' | 'month'>;
 
 /** Ngày dương lịch của một lần giỗ, còn mấy ngày nữa (0 là hôm nay). */
 export interface MemorialDate {
@@ -70,15 +74,23 @@ function yearFrom(from: LocalDate): readonly LunarDay[] {
 }
 
 /** Giỗ rơi vào ngày [lunar]: tháng nhuận không tính, giỗ ở tháng thường; giỗ ngày 30 mà tháng thiếu thì là ngày 29. */
-function fallsOn(memorial: MemorialDay, lunar: LunarDay): boolean {
+function fallsOn(memorial: MemorialLunarDay, lunar: LunarDay): boolean {
   if (lunar.leap || lunar.month !== memorial.month) return false;
   return lunar.day === memorial.day || (lunar.last && lunar.day < memorial.day);
 }
 
 /** Lần giỗ sắp tới, kể cả hôm nay [from]. */
-export function nextMemorial(memorial: MemorialDay, from: LocalDate): MemorialDate {
+export function nextMemorial(memorial: MemorialLunarDay, from: LocalDate): MemorialDate {
   const daysLeft = yearFrom(from).findIndex((lunar) => fallsOn(memorial, lunar));
   return { date: plusDays(from, daysLeft), daysLeft };
+}
+
+/** Giỗ rơi vào ngày nào của một tháng dương lịch, để tô trên lịch; null khi tháng đó không có. */
+export function memorialInMonth(memorial: MemorialLunarDay, { year, month }: SolarMonth): LocalDate | null {
+  const from = { year, month, day: 1 };
+  const ahead = lunarDays(from, 31).findIndex((lunar) => fallsOn(memorial, lunar));
+  const date = plusDays(from, ahead);
+  return ahead >= 0 && date.month === month ? date : null;
 }
 
 /** Các ngày giỗ, ngày nào tới trước đứng trước. */

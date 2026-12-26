@@ -204,6 +204,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   máy chủ: đừng đưa ngày giỗ vào đó. Nhắc trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ (người dùng chọn, 26/12/2026:
   `MEMORIAL_NOTICE_DAYS`, câu viết ra ở `MEMORIAL_SCHEDULE` ngay dưới). Trong tệp lịch, mỗi lần nhắc là một sự kiện riêng:
   đừng gộp thành nhiều `VALARM` của một sự kiện, có lịch chỉ giữ cái đầu.
+- Lịch âm dương trong bảng ghi ngày giỗ (`src/ui/components/LunarCalendar.tsx`, người dùng nhờ, 26/12/2026): số to là
+  ngày dương, số nhỏ là ngày âm. Giữ hai ô "Ngày âm lịch", "Tháng âm lịch" ở trên, vì nhiều nhà nhớ giỗ theo ngày âm.
+  Lịch luôn cao sáu hàng và dòng "Âm lịch: …" luôn chừa hai dòng, để mũi tên đứng yên dưới ngón tay khi bấm liền.
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi
