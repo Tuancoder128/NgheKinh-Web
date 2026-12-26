@@ -1,7 +1,7 @@
 import { computed, signal, type Signal } from '@preact/signals';
 import { NO_BEADS, type Beads } from '../domain/beads';
 import { MAX_TURNS } from '../domain/chantTurns';
-import type { MemorialDay } from '../domain/memorialDays';
+import type { MemorialDay, MemorialName } from '../domain/memorialDays';
 import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
 import { DEFAULT_REMINDER, type ReminderSettings } from '../domain/reminderCalendar';
 
@@ -633,14 +633,14 @@ export function updatePrayerProfile(transform: (profile: PrayerProfile) => Praye
   });
 }
 
+const isMemorialName = (item: unknown): item is Record<string, unknown> & MemorialName =>
+  isObject(item) && typeof item.id === 'string' && typeof item.name === 'string' && item.name !== '';
+const isMemorialNames = (value: unknown): value is MemorialName[] => Array.isArray(value) && value.every(isMemorialName);
 const isMemorialDays = (value: unknown): value is MemorialDay[] =>
   Array.isArray(value) &&
   value.every(
     (item) =>
-      isObject(item) &&
-      typeof item.id === 'string' &&
-      typeof item.name === 'string' &&
-      item.name !== '' &&
+      isMemorialName(item) &&
       Number.isInteger(item.day) &&
       (item.day as number) >= 1 &&
       (item.day as number) <= 30 &&
@@ -652,15 +652,38 @@ const isMemorialDays = (value: unknown): value is MemorialDay[] =>
 /** Ngày giỗ trong nhà (chỉ có ở bản web), theo thứ tự bác ghi. Chỉ nằm trong máy và trong bản sao của bác. */
 export const memorialDays = persisted('memorialDays', [] as MemorialDay[], isMemorialDays);
 
-/** Thêm một ngày giỗ, hay ghi lại ngày giỗ đã có cùng mã. */
-export function saveMemorialDay(memorial: MemorialDay): void {
-  const list = memorialDays.peek();
+/**
+ * Người đã khuất mà bác không nhớ ngày giỗ, chỉ có tên. Để riêng với [memorialDays]: những chỗ nhắc giỗ chỉ gặp người đã
+ * có ngày, và bản trước của trang (thẻ trình duyệt chưa tải lại) vẫn đọc đúng ngày giỗ.
+ */
+export const undatedMemorials = persisted('undatedMemorials', [] as MemorialName[], isMemorialNames);
+
+function withMemorial<T extends MemorialName>(list: readonly T[], memorial: T): T[] {
   const known = list.some((item) => item.id === memorial.id);
-  save(memorialDays, 'memorialDays', known ? list.map((item) => (item.id === memorial.id ? memorial : item)) : [...list, memorial]);
+  return known ? list.map((item) => (item.id === memorial.id ? memorial : item)) : [...list, memorial];
 }
 
-export function removeMemorialDay(id: string): void {
-  save(memorialDays, 'memorialDays', memorialDays.peek().filter((item) => item.id !== id));
+function dropMemorial<T extends MemorialName>(target: Signal<T[]>, key: string, id: string): void {
+  const list = target.peek();
+  if (list.some((item) => item.id === id)) save(target, key, list.filter((item) => item.id !== id));
+}
+
+/** Thêm một ngày giỗ, hay ghi lại người đã có cùng mã (trước đó có thể mới chỉ có tên). */
+export function saveMemorialDay(memorial: MemorialDay): void {
+  save(memorialDays, 'memorialDays', withMemorial(memorialDays.peek(), memorial));
+  dropMemorial(undatedMemorials, 'undatedMemorials', memorial.id);
+}
+
+/** Lưu tên một người mà bác không nhớ ngày giỗ, hay ghi lại người đã có cùng mã (trước đó đã ghi ngày thì bỏ ngày). */
+export function saveUndatedMemorial(memorial: MemorialName): void {
+  save(undatedMemorials, 'undatedMemorials', withMemorial(undatedMemorials.peek(), memorial));
+  dropMemorial(memorialDays, 'memorialDays', memorial.id);
+}
+
+/** Xoá một người khỏi danh sách, đã có ngày giỗ hay mới chỉ có tên. */
+export function removeMemorial(id: string): void {
+  dropMemorial(memorialDays, 'memorialDays', id);
+  dropMemorial(undatedMemorials, 'undatedMemorials', id);
 }
 
 const isReminder = (value: unknown): value is ReminderSettings =>

@@ -210,7 +210,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `memorialNames` ("giỗ ông nội", "giỗ cụ Lê Văn An"). Ngày rằm, mùng 1, ngày vía vẫn ở `specialDays.ts`, dùng chung với
   máy chủ: đừng đưa ngày giỗ vào đó. Nhắc trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ (người dùng chọn, 26/12/2026:
   `MEMORIAL_NOTICE_DAYS`, câu viết ra ở `MEMORIAL_SCHEDULE` ngay dưới). Trong tệp lịch, mỗi lần nhắc là một sự kiện riêng:
-  đừng gộp thành nhiều `VALARM` của một sự kiện, có lịch chỉ giữ cái đầu.
+  đừng gộp thành nhiều `VALARM` của một sự kiện, có lịch chỉ giữ cái đầu. Bác không nhớ ngày thì đánh dấu một ô, chỉ lưu
+  tên (người dùng nhờ, 26/12/2026): để ở khoá riêng `nk.undatedMemorials`, đừng gộp vào `memorialDays`, vì những chỗ nhắc
+  giỗ đều coi ai trong đó cũng có ngày.
 - Lịch âm dương (`src/ui/components/LunarCalendar.tsx`) dùng chung cho bảng ghi ngày giỗ và lịch công phu, vẽ theo ảnh
   mẫu người dùng đưa (26/12/2026): giấy kem, thanh thứ nâu, hoa sen, số to là ngày dương, số nhỏ là ngày âm; giữ màu
   riêng ở cả hai giao diện. Chữ vàng đậm hơn ảnh và số màu nâu trong ô vàng là chủ ý, cho đủ tương phản: đừng đổi sang

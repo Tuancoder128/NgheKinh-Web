@@ -15,18 +15,28 @@ export const TEMPLE_PRAYER_ID = 'tam-bao';
 export const MAX_MEMORIAL_NAME_LENGTH = 60;
 
 /**
- * Một ngày giỗ.
+ * Một người đã khuất. Bác không nhớ ngày giỗ thì chỉ có tên: Nghe Kinh giữ tên, không nhắc.
  *
  * @param name giỗ của ai, như "Ông nội", "Cụ Nguyễn Văn An"
+ */
+export interface MemorialName {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Một ngày giỗ.
+ *
  * @param day ngày âm lịch, 1 tới 30
  * @param month tháng âm lịch, 1 tới 12
  */
-export interface MemorialDay {
-  readonly id: string;
-  readonly name: string;
+export interface MemorialDay extends MemorialName {
   readonly day: number;
   readonly month: number;
 }
+
+/** Người này đã có ngày giỗ, hay mới chỉ có tên. */
+export const hasDate = (memorial: MemorialName): memorial is MemorialDay => 'day' in memorial;
 
 /** Ngày và tháng âm lịch của một ngày giỗ, chưa kể giỗ của ai. */
 export type MemorialLunarDay = Pick<MemorialDay, 'day' | 'month'>;
@@ -130,7 +140,7 @@ function inSentence(name: string): string {
 }
 
 /** Tên những người cùng ngày giỗ, viết giữa câu: "ông nội", "ông nội và bà nội", "ông nội, bà nội và cụ Lê Văn An". */
-export function memorialNames(memorials: readonly MemorialDay[]): string {
+export function memorialNames(memorials: readonly MemorialName[]): string {
   const names = memorials.map((memorial) => inSentence(memorial.name));
   return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} và ${names[names.length - 1]}`;
 }

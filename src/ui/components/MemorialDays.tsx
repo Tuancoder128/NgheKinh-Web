@@ -7,9 +7,11 @@ import {
   memorialDays,
   pushRegistration,
   reminderSettings,
-  removeMemorialDay,
+  removeMemorial,
   saveMemorialDay,
+  saveUndatedMemorial,
   setReminderSettings,
+  undatedMemorials,
 } from '../../data/userData';
 import { lunarDayLabel, lunarMonthName, timeLabel, weekdayLabel } from '../../domain/dates';
 import { sameDate, today } from '../../domain/localDate';
@@ -17,6 +19,7 @@ import { compareMonths, monthOf, type CalendarDay, type SolarMonth } from '../..
 import {
   byNextDate,
   cleanMemorialName,
+  hasDate,
   MAX_MEMORIAL_NAME_LENGTH,
   MEMORIAL_SCHEDULE,
   memorialInMonth,
@@ -24,12 +27,13 @@ import {
   nearestMemorials,
   nextMemorial,
   type MemorialDate,
-  type MemorialDay,
+  type MemorialName,
 } from '../../domain/memorialDays';
 import { capitalized } from '../../domain/text';
 import { useNow, useOverlay } from '../hooks';
 import { Icon, TrashIcon } from '../Icon';
 import { PushReminder } from '../screens/PushReminder';
+import { CheckRow } from './CheckRow';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LunarCalendar } from './LunarCalendar';
 import { Sheet, SheetHeader } from './Sheet';
@@ -37,29 +41,30 @@ import './Cards.css';
 import './MemorialDays.css';
 
 // Ngày giỗ trong nhà (chỉ có ở bản web): bác ghi một lần theo âm lịch, gần tới ngày thì thẻ "Hôm nay" ở Trang chủ báo
-// (HomeToday.tsx), thông báo nhắc tụng và lịch của điện thoại cũng nhắc (pushReminder.ts, reminderCalendar.ts).
+// (HomeToday.tsx), thông báo nhắc tụng và lịch của điện thoại cũng nhắc (pushReminder.ts, reminderCalendar.ts). Không nhớ
+// ngày thì đánh dấu một ô, chỉ lưu tên: có trong danh sách, không được nhắc.
 
 const LIST_SHEET = 'memorial-days';
 const FORM_SHEET = 'memorial-form';
 const REMOVE_DIALOG = 'memorial-remove';
 
 interface FormRequest {
-  /** Ngày giỗ đang sửa; null là đang thêm. */
-  readonly memorial: MemorialDay | null;
-  /** Lưu xong thì hiện bảng các ngày giỗ: ghi ngày đầu tiên, mở thẳng từ Trang chủ. */
+  /** Người đang sửa, có ngày giỗ hay mới chỉ có tên; null là đang thêm. */
+  readonly memorial: MemorialName | null;
+  /** Lưu xong thì hiện bảng các ngày giỗ: ghi người đầu tiên, mở thẳng từ Trang chủ. */
   readonly thenList: boolean;
 }
 
 const formRequest = signal<FormRequest>({ memorial: null, thenList: false });
 
-function openForm(memorial: MemorialDay | null, thenList = false): void {
+function openForm(memorial: MemorialName | null, thenList = false): void {
   formRequest.value = { memorial, thenList };
   openOverlay(FORM_SHEET);
 }
 
-/** Mở bảng các ngày giỗ; chưa ghi ngày nào thì mở luôn bảng ghi, bác đỡ một lần bấm. */
+/** Mở bảng các ngày giỗ; chưa ghi ai thì mở luôn bảng ghi, bác đỡ một lần bấm. */
 export function openMemorialDays(): void {
-  if (memorialDays.peek().length === 0) openForm(null, true);
+  if (memorialDays.peek().length + undatedMemorials.peek().length === 0) openForm(null, true);
   else openOverlay(LIST_SHEET);
 }
 
@@ -94,9 +99,14 @@ export function MemorialButton() {
   );
 }
 
-/** Các ngày giỗ đã ghi, ngày tới trước đứng trước (chạm một dòng để sửa, xoá), và nút thêm. */
+/**
+ * Các ngày giỗ đã ghi, ngày tới trước đứng trước, rồi tới những người chưa có ngày (chạm một dòng để sửa, xoá), và nút
+ * thêm.
+ */
 export function MemorialList() {
   const memorials = byNextDate(memorialDays.value, useToday());
+  const undated = undatedMemorials.value;
+  const empty = memorials.length + undated.length === 0;
   return (
     <div class="memorial-list">
       {memorials.map((memorial) => (
@@ -109,9 +119,18 @@ export function MemorialList() {
           <span class="t-title-small memorial-row__action">Sửa</span>
         </button>
       ))}
+      {undated.map((memorial) => (
+        <button key={memorial.id} type="button" class="memorial-row pressable" onClick={() => openForm(memorial)}>
+          <span class="memorial-row__text">
+            <span class="t-title-large">{memorial.name}</span>
+            <span class="t-body-large memorial-row__next">Chưa nhớ ngày giỗ</span>
+          </span>
+          <span class="t-title-small memorial-row__action">Sửa</span>
+        </button>
+      ))}
       <button
         type="button"
-        class={memorials.length > 0 ? 'outlined-button memorial-list__add pressable' : 'filled-button memorial-list__add pressable'}
+        class={empty ? 'filled-button memorial-list__add pressable' : 'outlined-button memorial-list__add pressable'}
         onClick={() => openForm(null)}
       >
         <Icon name="add" />
@@ -228,21 +247,43 @@ const YEARS_AHEAD = 2;
  * lịch mở ngay tới lần giỗ sắp tới; bác chỉ biết ngày dương thì chạm vào ngày đó trên lịch, hai ô tự đổi theo. Chọn xong
  * thì thấy ngay lần tới rơi vào hôm nào, để bác biết đã chọn đúng. Thiếu điều gì thì bấm "Lưu" mới nhắc, nút không bao
  * giờ mờ đi.
+ *
+ * Nhiều cụ không ai còn nhớ ngày giỗ (người dùng nhờ, 26/12/2026): đánh dấu ô "Không nhớ ngày giỗ" thì phần chọn ngày
+ * biến mất, chỉ cần tên là lưu được. Ô nằm ngay trên phần chọn ngày, bác không phải cuộn qua tờ lịch mới thấy.
  */
 function MemorialForm({ memorial, thenList }: FormRequest) {
   const id = useId();
+  const dated = memorial && hasDate(memorial) ? memorial : null;
   const [name, setName] = useState(memorial?.name ?? '');
-  const [day, setDay] = useState(memorial?.day ?? 0);
-  const [month, setMonth] = useState(memorial?.month ?? 0);
+  const [day, setDay] = useState(dated?.day ?? 0);
+  const [month, setMonth] = useState(dated?.month ?? 0);
+  /** Bác không nhớ ngày giỗ, chỉ lưu tên. Ngày đang chọn dở vẫn giữ, bỏ dấu là hiện lại. */
+  const [undated, setUndated] = useState(memorial !== null && dated === null);
   /** Tháng đang mở trên lịch. */
-  const [view, setView] = useState(() => monthOf(memorial ? nextMemorial(memorial, today()).date : today()));
+  const [view, setView] = useState(() => monthOf(dated ? nextMemorial(dated, today()).date : today()));
   /** Ngày vừa chạm trên lịch; chọn bằng hai ô ngày, tháng thì là null. */
   const [picked, setPicked] = useState<CalendarDay | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
+  const dateGroup = useRef<HTMLFieldSetElement>(null);
+  /** Phần "Giỗ ngày nào?" đang ở đâu trên màn hình, ghi lại lúc bác vừa chạm ô đánh dấu. */
+  const topBefore = useRef<number | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const nameField = useRef<HTMLTextAreaElement>(null);
   const dayField = useRef<HTMLSelectElement>(null);
   const monthField = useRef<HTMLSelectElement>(null);
   const who = cleanMemorialName(name);
+
+  // Phần chọn ngày ẩn đi thì bảng ngắn lại, mọi thứ tụt xuống. Chừa lại đúng chừng đó chỗ trống để ô vừa chạm đứng yên:
+  // bác lỡ chạm hai lần liền cũng không trúng nhầm một nút tên ở trên.
+  useLayoutEffect(() => {
+    const group = dateGroup.current;
+    if (!group || !form.current || topBefore.current === null) return;
+    group.style.minHeight = '';
+    const moved = group.getBoundingClientRect().top - topBefore.current;
+    if (moved <= 0) return;
+    group.style.minHeight = `${group.offsetHeight + moved}px`;
+    form.current.scrollTop += moved;
+  }, [undated]);
 
   const choose = (nextDay: number, nextMonth: number) => {
     setDay(nextDay);
@@ -265,25 +306,37 @@ function MemorialForm({ memorial, thenList }: FormRequest) {
     const [text, field] =
       who === ''
         ? (['Bác chọn hay gõ giỗ của ai nhé.', nameField] as const)
-        : day === 0
-          ? (['Bác chọn ngày giỗ nhé.', dayField] as const)
-          : month === 0
-            ? (['Bác chọn tháng giỗ nhé.', monthField] as const)
-            : [null, null];
+        : undated
+          ? [null, null]
+          : day === 0
+            ? (['Bác chọn ngày giỗ nhé. Không nhớ thì đánh dấu ô “Không nhớ ngày giỗ”.', dayField] as const)
+            : month === 0
+              ? (['Bác chọn tháng giỗ nhé.', monthField] as const)
+              : [null, null];
     setMissing(text);
     if (field) {
       field.current?.focus();
+      // Chưa có ngày thì đưa cả phần "Giỗ ngày nào?" lên đầu bảng: lời nhắc chỉ vào ô đánh dấu, nằm trên ô chọn ngày.
+      if (field === dayField && form.current && dateGroup.current) {
+        form.current.scrollTop += dateGroup.current.getBoundingClientRect().top - form.current.getBoundingClientRect().top;
+      }
       return;
     }
-    const saved: MemorialDay = { id: memorial?.id ?? Date.now().toString(36), name: who, day, month };
-    saveMemorialDay(saved);
+    const saved: MemorialName = { id: memorial?.id ?? Date.now().toString(36), name: who };
+    if (undated) saveUndatedMemorial(saved);
+    else saveMemorialDay({ ...saved, day, month });
     if (thenList) replaceOverlay(LIST_SHEET);
     else closeOverlay(FORM_SHEET);
-    showText(`Đã ghi giỗ ${memorialNames([saved])}, ${lunarDayLabel(day, month)} âm lịch.`);
+    showText(
+      undated
+        ? `Đã lưu tên ${memorialNames([saved])}. Nhớ ra ngày giỗ thì bác ghi thêm nhé.`
+        : `Đã ghi giỗ ${memorialNames([saved])}, ${lunarDayLabel(day, month)} âm lịch.`,
+    );
   };
 
   return (
     <form
+      ref={form}
       class="sheet-body memorial-form"
       noValidate
       onSubmit={(event) => {
@@ -339,59 +392,79 @@ function MemorialForm({ memorial, thenList }: FormRequest) {
             />
           </label>
         </fieldset>
-        <fieldset class="memorial-form__group">
+        <fieldset class="memorial-form__group" ref={dateGroup}>
           <legend class="t-title-medium">Giỗ ngày nào?</legend>
-          <div class="memorial-form__date">
-            <label class="field-input">
-              <span class="t-body-medium field-input__label">Ngày âm lịch</span>
-              <select
-                ref={dayField}
-                class="field-input__box memorial-select t-title-medium"
-                value={day}
-                onChange={(event) => choose(Number(event.currentTarget.value), month)}
-              >
-                <option value={0}>Chọn ngày</option>
-                {DAYS.map((item) => (
-                  <option key={item} value={item}>
-                    {item <= 10 ? `Mùng ${item}` : `Ngày ${item}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label class="field-input">
-              <span class="t-body-medium field-input__label">Tháng âm lịch</span>
-              <select
-                ref={monthField}
-                class="field-input__box memorial-select t-title-medium"
-                value={month}
-                onChange={(event) => choose(day, Number(event.currentTarget.value))}
-              >
-                <option value={0}>Chọn tháng</option>
-                {MONTHS.map((item) => (
-                  <option key={item} value={item}>
-                    Tháng {lunarMonthName(item)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p class="memorial-form__hint t-body-large">
-            Hay bác chạm vào ngày trên lịch. Số to là ngày dương, số nhỏ ở dưới là ngày âm.
-          </p>
-          <LunarCalendar
-            view={view}
-            onView={setView}
-            first={FIRST_MONTH}
-            last={{ year: today().year + YEARS_AHEAD, month: 12 }}
-            marked={(date) => chosenDate !== null && sameDate(chosenDate, date)}
-            onPick={pick}
+          <CheckRow
+            title="Không nhớ ngày giỗ"
+            description="Bác cứ lưu tên, nhớ ra thì ghi ngày sau."
+            checked={undated}
+            onChange={(checked) => {
+              topBefore.current = dateGroup.current!.getBoundingClientRect().top;
+              setUndated(checked);
+              setMissing(null);
+            }}
           />
-          {day > 0 && month > 0 ? (
-            <NextDate day={day} month={month} picked={picked} />
-          ) : (
+          {undated ? (
             <p class="memorial-form__hint t-body-large">
-              Chỉ nhớ ngày mất theo dương lịch thì bác đổi tháng, năm ở đầu lịch, rồi chạm vào ngày đó.
+              {memorial && !dated
+                ? 'Nhớ ra rồi thì bác bỏ dấu, rồi chọn ngày.'
+                : 'Chưa có ngày nên Nghe Kinh chưa nhắc giỗ.'}
             </p>
+          ) : (
+            <>
+              <div class="memorial-form__date">
+                <label class="field-input">
+                  <span class="t-body-medium field-input__label">Ngày âm lịch</span>
+                  <select
+                    ref={dayField}
+                    class="field-input__box memorial-select t-title-medium"
+                    value={day}
+                    onChange={(event) => choose(Number(event.currentTarget.value), month)}
+                  >
+                    <option value={0}>Chọn ngày</option>
+                    {DAYS.map((item) => (
+                      <option key={item} value={item}>
+                        {item <= 10 ? `Mùng ${item}` : `Ngày ${item}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label class="field-input">
+                  <span class="t-body-medium field-input__label">Tháng âm lịch</span>
+                  <select
+                    ref={monthField}
+                    class="field-input__box memorial-select t-title-medium"
+                    value={month}
+                    onChange={(event) => choose(day, Number(event.currentTarget.value))}
+                  >
+                    <option value={0}>Chọn tháng</option>
+                    {MONTHS.map((item) => (
+                      <option key={item} value={item}>
+                        Tháng {lunarMonthName(item)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p class="memorial-form__hint t-body-large">
+                Hay bác chạm vào ngày trên lịch. Số to là ngày dương, số nhỏ ở dưới là ngày âm.
+              </p>
+              <LunarCalendar
+                view={view}
+                onView={setView}
+                first={FIRST_MONTH}
+                last={{ year: today().year + YEARS_AHEAD, month: 12 }}
+                marked={(date) => chosenDate !== null && sameDate(chosenDate, date)}
+                onPick={pick}
+              />
+              {day > 0 && month > 0 ? (
+                <NextDate day={day} month={month} picked={picked} />
+              ) : (
+                <p class="memorial-form__hint t-body-large">
+                  Chỉ nhớ ngày mất theo dương lịch thì bác đổi tháng, năm ở đầu lịch, rồi chạm vào ngày đó.
+                </p>
+              )}
+            </>
           )}
         </fieldset>
       </div>
@@ -401,13 +474,13 @@ function MemorialForm({ memorial, thenList }: FormRequest) {
           {missing}
         </p>
         <button type="submit" class="filled-button pressable memorial-form__save">
-          <span class="t-title-medium">Lưu ngày giỗ</span>
+          <span class="t-title-medium">{undated ? 'Lưu tên' : 'Lưu ngày giỗ'}</span>
         </button>
       </div>
       {memorial && (
         <button type="button" class="text-button pressable memorial-form__remove" onClick={() => openOverlay(REMOVE_DIALOG)}>
           <TrashIcon size={22} />
-          <span class="t-title-medium">Xoá ngày giỗ này</span>
+          <span class="t-title-medium">{dated ? 'Xoá ngày giỗ này' : 'Xoá tên này'}</span>
         </button>
       )}
     </form>
@@ -445,24 +518,25 @@ function NextDate({ day, month, picked }: { day: number; month: number; picked: 
   );
 }
 
-function RemoveDialog({ memorial }: { memorial: MemorialDay | null }) {
+function RemoveDialog({ memorial }: { memorial: MemorialName | null }) {
   const dialog = useOverlay(REMOVE_DIALOG);
-  const name = memorial ? memorialNames([memorial]) : '';
+  const dated = memorial !== null && hasDate(memorial);
+  const what = memorial ? `${dated ? 'giỗ' : 'tên'} ${memorialNames([memorial])}` : '';
   return (
     <ConfirmDialog
       open={dialog.open}
-      title={`Xoá giỗ ${name}?`}
+      title={`Xoá ${what}?`}
       confirmLabel="Xoá"
       dismissLabel="Không xoá"
       destructive
       onConfirm={() => {
-        if (memorial) removeMemorialDay(memorial.id);
+        if (memorial) removeMemorial(memorial.id);
         closeOverlay(FORM_SHEET);
-        showText(`Đã xoá giỗ ${name}.`);
+        showText(`Đã xoá ${what}.`);
       }}
       onDismiss={dialog.hide}
     >
-      Nghe Kinh sẽ không nhắc ngày giỗ này nữa.
+      {dated ? 'Nghe Kinh sẽ không nhắc ngày giỗ này nữa.' : 'Tên này sẽ không còn trong danh sách.'}
     </ConfirmDialog>
   );
 }

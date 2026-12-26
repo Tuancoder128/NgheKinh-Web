@@ -133,6 +133,24 @@
   color: var(--on-primary);
 }
 
+/* Ô "Không nhớ ngày giỗ": có nền để thấy rõ là chỗ chạm, vì chung quanh toàn là chữ và ô chọn. */
+.memorial-form .check-row {
+  align-items: center;
+  min-height: 56px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-high);
+}
+
+.memorial-form .check-row .t-body-large {
+  font-weight: 700;
+}
+
+.memorial-form .check-row + .memorial-form__hint {
+  margin-block: 0;
+}
+
 /* Hai ô cạnh nhau khi đủ chỗ cho chữ dài nhất ("Tháng Giêng" và mũi tên), không thì ô tháng xuống dòng. */
 .memorial-form__date {
   display: grid;

@@ -45,6 +45,7 @@ import {
   type FieldRequest,
   type ProfileBlank,
 } from '../reading/PrayerFieldSheet';
+import { CheckRow } from '../components/CheckRow';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallCard } from '../components/InstallCard';
 import { MemorialList } from '../components/MemorialDays';
@@ -397,37 +398,6 @@ function openTimePicker(input: HTMLInputElement): void {
   } catch {
     // Trình duyệt không tự mở được bảng chọn giờ: ô giờ đã hiện, bác chạm vào đó.
   }
-}
-
-/** Một lựa chọn có ô đánh dấu: chạm cả dòng để chọn, bỏ chọn. */
-function CheckRow({
-  title,
-  description,
-  checked,
-  onChange,
-}: {
-  title: string;
-  description: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      class={checked ? 'check-row check-row--on pressable' : 'check-row pressable'}
-      onClick={() => onChange(!checked)}
-    >
-      <span class="check-row__box" aria-hidden="true">
-        {checked && <Icon name="check" size={20} />}
-      </span>
-      <span class="check-row__text">
-        <span class="t-body-large">{title}</span>
-        <span class="t-body-medium settings__muted">{description}</span>
-      </span>
-    </button>
-  );
 }
 
 /** Đã thêm vào lịch lúc nào, còn đúng với cách nhắc đang chọn không, và cách mở tệp lịch trên máy này. */

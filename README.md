@@ -1496,6 +1496,11 @@ Bản Android, iOS chưa có.
   dưới là ngày âm, mùng 1 ghi cả tháng ("1/11"). Nhớ ngày âm thì chọn ở hai ô ngày, tháng, lịch mở tới lần giỗ sắp tới và
   tô ngày đó. Chỉ biết ngày dương thì chạm vào ngày đó trên lịch, hai ô tự đổi theo. Nhớ ngày mất của nhiều năm trước thì
   đổi tháng, năm ở đầu lịch (từ năm 1900) rồi chạm vào ngày: 15/3/2010 là 30 tháng Giêng.
+- **Không nhớ ngày giỗ thì chỉ lưu tên** (người dùng nhờ, 26/12/2026: nhiều cụ không ai còn nhớ ngày): ngay dưới câu
+  "Giỗ ngày nào?" có ô đánh dấu "Không nhớ ngày giỗ". Đánh dấu thì hai ô ngày, tháng và tờ lịch ẩn đi, nút thành "Lưu
+  tên", chỉ cần tên là lưu được. Trong danh sách, người chỉ có tên đứng sau các ngày giỗ, ghi "Chưa nhớ ngày giỗ". Nhớ
+  ra thì bác chạm vào tên, bỏ dấu, chọn ngày. Quên chọn ngày mà bấm "Lưu" thì lời nhắc chỉ luôn ô này. Chưa có ngày thì
+  không có lời nhắc nào, bảng ghi rõ điều đó.
 - **Nhắc ở Trang chủ** từ 7 ngày trước, ngay trong thẻ Hôm nay: "Còn 3 ngày nữa là ngày giỗ". Đúng ngày thì bấm vào là
   mở Văn khấn Gia tiên, đã điền sẵn "là ngày giỗ của ông nội và bà nội".
 - **Nhắc bằng thông báo:** đang bật nhắc tụng mỗi ngày thì trước 7 ngày, 3 ngày, 1 ngày và đúng ngày giỗ, dòng trên cùng
@@ -1518,8 +1523,8 @@ Bản Android, iOS chưa có.
   miền Nam dùng giờ sớm hơn một tiếng tới 13/6/1975
   ([báo Tiền Phong](https://tienphong.vn/xa-hoi/8102/Truoc-nam-1975-Viet-Nam-su-dung-2-mui-gio.html)). Chạm một ngày trước
   năm 1976 thì bảng nhắc bác chọn theo ngày nhà mình vẫn cúng.
-- **Riêng tư:** tên người đã khuất và ngày giỗ chỉ nằm trong máy (`nk.memorialDays`, có trong bản sao), không gửi lên
-  máy chủ nhắc tụng.
+- **Riêng tư:** tên người đã khuất và ngày giỗ chỉ nằm trong máy (`nk.memorialDays`, `nk.undatedMemorials`, có trong bản
+  sao), không gửi lên máy chủ nhắc tụng.
 
 Cách làm:
 
@@ -1531,6 +1536,10 @@ Cách làm:
   trước. Lịch lúc nào cũng cao sáu hàng: bấm mũi tên liền mấy lần thì nút đứng yên, không chạm nhầm một ngày.
 - Nút "Lưu ngày giỗ" nằm sẵn ở đáy bảng, vì bảng có lịch dài hơn màn hình điện thoại. Từ 720 px thì giỗ của ai ở bên
   trái, lịch ở bên phải.
+- Người chỉ có tên để ở khoá riêng (`undatedMemorials` trong `src/data/userData.ts`), không chung với `memorialDays`: mọi
+  chỗ nhắc giỗ chỉ gặp người đã có ngày, và thẻ trình duyệt còn chạy bản trước vẫn đọc đúng các ngày giỗ.
+- Đánh dấu "Không nhớ ngày giỗ" xong thì bảng chừa lại chỗ của phần vừa ẩn, để ô đánh dấu đứng yên: bác chạm hai lần liền
+  cũng không trúng nhầm một nút tên ở trên. Ô đánh dấu là `src/ui/components/CheckRow.tsx`, dùng chung với Cài đặt.
 - `nhac-tung.json` (tệp trang để sẵn cho `public/push-sw.js`) có thêm phần `memorials`: lời nhắc của từng ngày, viết sẵn
   cho 400 ngày. `push-sw.js` vẫn đọc được tệp của bản trước. Máy chủ `push-server/` không đổi.
 - Bảng ghi mở chồng lên bảng danh sách. Phím Esc trước đây đóng cả hai bảng cùng lúc, nay chỉ đóng bảng trên cùng
@@ -1549,13 +1558,18 @@ Cách làm:
   chỉ nhận giờ nhắc, múi giờ và địa chỉ nhận thông báo.
 - Lời nhắc, chạy đúng tệp `push-sw.js`: trước 7 ngày, 3 ngày, 1 ngày, sáng và tối ngày giỗ, giỗ trùng ngày rằm, chưa ghi
   tên, tệp của bản trước, không có tệp. Tệp lịch: đủ ngày, đúng giờ báo, phần nhắc tụng y như cũ.
-- Trên bản build, 30 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
+- Trên bản build, 40 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
   người cùng ngày giỗ; đóng giữa chừng; qua nửa đêm; dữ liệu hỏng; bấm vào thông báo; chọn ngày trên lịch, đổi tháng,
-  năm, tháng nhuận, đi bằng phím mũi tên.
+  năm, tháng nhuận, đi bằng phím mũi tên. Mười tình huống là của ô "Không nhớ ngày giỗ": chỉ lưu tên, tải lại vẫn còn;
+  nhớ ra thì thêm ngày; đã có ngày mà đánh dấu thì hết nhắc; không lọt vào thông báo, tệp lịch; bản sao mang đủ.
+- Chạm thật và phím thật trên ô "Không nhớ ngày giỗ" (Chrome, bốn cỡ màn hình): một lần, hai lần liền, phím cách, Enter;
+  ô không lệch chút nào, tên đang gõ còn nguyên.
 - 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng. axe-core không báo lỗi.
 
 - [ ] Điện thoại thật: mở bảng "Thêm ngày giỗ", chạm một ngày trên lịch, bấm mũi tên đổi tháng, chọn năm khác; xem chữ có
   rõ, ô có dễ chạm không.
+- [ ] Điện thoại thật: ở bảng "Thêm ngày giỗ", gõ một tên, chạm ô "Không nhớ ngày giỗ" rồi "Lưu tên"; đóng trang, mở lại
+  xem tên còn trong danh sách không.
 - [ ] Điện thoại thật: ghi một ngày giỗ vào ngày mai, xem thẻ Hôm nay và thông báo tới giờ nhắc có báo "Mai là giỗ…"
   không.
 - [ ] Điện thoại thật, đang bật nhắc mỗi ngày: ghi một ngày giỗ đúng 7 ngày nữa, tới giờ nhắc xem có báo "Còn 7 ngày nữa
