@@ -24,11 +24,9 @@ export function OpenInBrowserButton() {
   const where = inAppBrowser || 'Trang này';
   const opening = openingBrowser.value;
   return (
-    // data-no-fullscreen: ở màn đọc, chạm nút này thì không vào kín màn hình (sắp sang trình duyệt).
     <button
       type="button"
       class="filled-button pressable open-in-browser"
-      data-no-fullscreen
       aria-busy={opening}
       onClick={() =>
         openInBrowser(() =>
@@ -62,13 +60,7 @@ export function InAppNotice({ why }: { why: string }) {
         </span>
       </p>
       <OpenInBrowserButton />
-      {/* data-no-fullscreen: ở màn đọc, chạm nút này thì không vào kín màn hình (sắp phải mở bằng trình duyệt). */}
-      <button
-        type="button"
-        class="tonal-button pressable in-app-notice__button"
-        onClick={() => openInstallHelp()}
-        data-no-fullscreen
-      >
+      <button type="button" class="tonal-button pressable in-app-notice__button" onClick={() => openInstallHelp()}>
         <Icon name="openInBrowser" size={20} />
         <span class="t-title-medium">Xem cách mở bằng trình duyệt</span>
       </button>

@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { showText } from '../data/messages';
 import { installFabHidden, installSnooze, onItemSaved, snoozeInstallHint } from '../data/userData';
-import { addViaChrome, browserName, inAppBrowser, installedAlready, installWay, isPhone } from './install';
+import { addViaChrome, browserName, installedAlready, installWay, isPhone } from './install';
 import { openOverlay, overlays } from './nav';
 
 // Nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web):
@@ -9,8 +9,8 @@ import { openOverlay, overlays } from './nav';
 //   14 ngày sau mới hiện lại. Android: nút chỉ hiện khi chạm một lần là hộp hỏi "Cài đặt" của trình duyệt hiện ngay
 //   (Chrome lần đầu mở trang thì chừng nửa phút sau mới sẵn sàng), hay khi mời mở bằng Chrome để thêm; không bao giờ
 //   bắt chờ hay chỉ từng bước. iPhone: hiện ngay, chạm là ba bước trong Safari (Apple không cho trang tự thêm);
-// - bảng nhắc (InstallSheet) đúng lúc bác cần: vừa rời một bài đang tụng dở, vừa lưu một bài (Android: chỉ khi trình
-//   duyệt đã sẵn sàng); nhắc rồi thì 14 ngày sau mới nhắc lại;
+// - bảng nhắc (InstallSheet) lúc bác vừa lưu một bài (Android: chỉ khi trình duyệt đã sẵn sàng); nhắc rồi thì 14 ngày
+//   sau mới nhắc lại. Rời bài đang tụng dở thì không nhắc, không báo gì (người dùng bảo bỏ, 27/12/2026);
 // - đang mở trong Zalo, Facebook… thì thẻ ở Trang chủ chỉ cách mở bằng trình duyệt trước ("Để sau": 14 ngày).
 // Bấm ✕, bấm "Để sau" hay bảng nhắc hiện đều tính một lần nhắc; nhắc đủ ba lần thì thôi, chỉ còn thẻ trong Cài đặt.
 
@@ -19,10 +19,9 @@ export const INSTALL_SHEET = 'install';
 
 /** Vì sao bảng nhắc hiện. */
 export interface InstallNudge {
-  /** chant: vừa rời bài đang tụng dở; saved: vừa lưu một bài; help: bác bấm nút nổi (iPhone), hay "Xem cách mở bằng
-   * trình duyệt". */
-  readonly reason: 'chant' | 'saved' | 'help';
-  /** Lời báo trên đầu bảng, như "Đã nhớ chỗ bác tụng tới: Quyển Thượng." */
+  /** saved: vừa lưu một bài; help: bác bấm nút nổi (iPhone), hay "Xem cách mở bằng trình duyệt". */
+  readonly reason: 'saved' | 'help';
+  /** Lời báo trên đầu bảng, như "Đã lưu vào Của tôi." */
   readonly note: string | null;
 }
 
@@ -73,17 +72,15 @@ export function installCardDue(): boolean {
   return installWay.value === 'inApp' && installNudgeDue();
 }
 
-/** Mở bảng nhắc vì [reason], kèm lời báo [note], nếu tới lượt nhắc; true khi bảng đã mở. */
-function nudge(reason: 'chant' | 'saved', note: string | null): boolean {
+/** Bác vừa lưu một bài: mở bảng nhắc, nếu tới lượt nhắc. */
+function nudgeAfterSave(): void {
   // Android mà trình duyệt chưa sẵn sàng: bảng chỉ còn các bước tự làm, không mời (không tính là đã nhắc).
-  if (installWay.peek() === 'android') return false;
-  if (!installNudgeDue() || overlays.peek().includes(INSTALL_SHEET)) return false;
-  installNudge.value = { reason, note };
+  if (installWay.peek() === 'android') return;
+  if (!installNudgeDue() || overlays.peek().includes(INSTALL_SHEET)) return;
+  installNudge.value = { reason: 'saved', note: 'Đã lưu vào Của tôi.' };
   openOverlay(INSTALL_SHEET);
   // Trang đang chuyển màn thì không mở được lớp phủ: để lần sau, không tính là đã nhắc.
-  if (!overlays.peek().includes(INSTALL_SHEET)) return false;
-  snoozeInstallHint();
-  return true;
+  if (overlays.peek().includes(INSTALL_SHEET)) snoozeInstallHint();
 }
 
 /**
@@ -96,26 +93,10 @@ export function openInstallHelp(note: string | null = null): void {
   openOverlay(INSTALL_SHEET);
 }
 
-/**
- * Bác vừa rời một bài đang tụng dở, chỗ dở ở phần [partTitle] (null khi bài không chia phần: ghi phần đã tụng
- * [percent]). Báo cho yên tâm là trang đã nhớ chỗ đó; tới lượt nhắc thì lời báo nằm trên đầu bảng nhắc thêm vào màn
- * hình chính.
- */
-export function chantRemembered(partTitle: string | null, percent: string): void {
-  const note = partTitle ? `Đã nhớ chỗ bác tụng tới: ${partTitle}.` : `Đã nhớ chỗ bác đang tụng dở (đã tụng ${percent}).`;
-  if (nudge('chant', note)) return;
-  if (installWay.peek() === 'inApp') {
-    const where = inAppBrowser ? `trong ${inAppBrowser}` : 'ở đây';
-    showText(`${note} Chỗ này chỉ được nhớ ${where}: bác mở bằng trình duyệt để lần sau vẫn còn.`, true);
-  } else {
-    showText(`${note} Lần sau bác bấm “Tụng tiếp” ở Trang chủ là tụng tiếp.`, true);
-  }
-}
-
 /** Nhắc thêm vào màn hình chính mỗi khi bác lưu thêm một bài. Gọi một lần lúc mở trang. */
 export function startInstallNudge(): void {
   // Chờ bấm xong (nút lưu có thể nằm trong một effect, hay đang mở bảng khác): rồi mới mở bảng nhắc.
-  onItemSaved(() => window.setTimeout(() => nudge('saved', 'Đã lưu vào Của tôi.'), 0));
+  onItemSaved(() => window.setTimeout(nudgeAfterSave, 0));
   offerAfterSwitch();
 }
 

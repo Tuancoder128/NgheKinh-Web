@@ -249,8 +249,7 @@ function ReadingHeader({
   return (
     <header class="reading-header">
       <div class="reading-header__row">
-        {/* data-no-fullscreen: chạm nút quay lại thì không vào kín màn hình (sắp rời màn đọc rồi). */}
-        <button type="button" class="icon-button pressable" onClick={onBack} aria-label="Quay lại" data-no-fullscreen>
+        <button type="button" class="icon-button pressable" onClick={onBack} aria-label="Quay lại">
           <Icon name="arrowBack" />
         </button>
         <h1 class="reading-header__title clamp-1">{title}</h1>

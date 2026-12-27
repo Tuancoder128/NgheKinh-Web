@@ -12,7 +12,7 @@ import { Sheet, SheetHeader } from '../components/Sheet';
 import { useLatest, useOverlay } from '../hooks';
 import { Icon, TopicIcon } from '../Icon';
 import { SwitchRow } from '../reading/ReadingAppearanceSheet';
-import { useFullscreenWhileReading, usePageVisible, useWakeLock } from '../reading/readingLifecycle';
+import { usePageVisible, useWakeLock } from '../reading/readingLifecycle';
 import { useControlsClearance } from '../reading/ReadingScreen';
 import { CompletionSheet } from './ChantCompletionSheet';
 import '../reading/Reading.css';
@@ -34,7 +34,7 @@ const canVibrate = isPhone && typeof navigator.vibrate === 'function';
  * cái, chạm đâu trên màn hình cũng tính một hạt. Giữa màn là vòng 108 hạt sáng dần và số hạt thật to; đủ 108 hạt thì có
  * tiếng chuông. Dưới cùng là số chuỗi, số câu hôm nay và ba nút: bớt hạt vừa đếm nhầm, bật tắt chuông, hồi hướng.
  *
- * Như các màn đọc: kín màn hình trên điện thoại, giữ màn hình sáng, và thời gian niệm được tính vào lịch công phu.
+ * Như các màn đọc: giữ màn hình sáng, và thời gian niệm được tính vào lịch công phu.
  */
 export function BeadsScreen({ screenKey, active }: { screenKey: number; active: boolean }) {
   const beads = useBeads(active);
@@ -108,7 +108,7 @@ export function BeadsScreen({ screenKey, active }: { screenKey: number; active: 
     <div class={classes.filter(Boolean).join(' ')}>
       <header class="reading-header">
         <div class="reading-header__row">
-          <button type="button" class="icon-button pressable" onClick={back} aria-label="Quay lại" data-no-fullscreen>
+          <button type="button" class="icon-button pressable" onClick={back} aria-label="Quay lại">
             <Icon name="arrowBack" />
           </button>
           <h1 class="reading-header__title clamp-1">Niệm Phật</h1>
@@ -277,7 +277,7 @@ function PhraseSheet({ open, onClose, beads }: { open: boolean; onClose: () => v
 
 /**
  * Những việc theo lúc màn hiện hay khuất, như useReadingLifecycle của màn đọc: đếm thời gian niệm cho lịch công phu, báo
- * đang niệm để thanh phát nhỏ ẩn đi, giữ màn hình sáng, kín màn hình trên điện thoại, tạo sẵn tiếng chuông.
+ * đang niệm để thanh phát nhỏ ẩn đi, giữ màn hình sáng, tạo sẵn tiếng chuông.
  */
 function useBeadsLifecycle(screenKey: number, active: boolean, counting: boolean, practice: PracticeTimer): void {
   const shown = usePageVisible() && active;
@@ -287,7 +287,6 @@ function useBeadsLifecycle(screenKey: number, active: boolean, counting: boolean
   const busy = shown && counting && !listening.current;
   useEffect(() => reportChanting(screenKey, busy), [busy]);
   useWakeLock(shown);
-  useFullscreenWhileReading(active);
   useEffect(() => {
     prepareBell();
     return () => {

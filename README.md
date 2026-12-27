@@ -281,22 +281,37 @@ Bỏ ba phần cuối tab Cài đặt (23/12/2026), khác bản Android:
 - "Kênh YouTube" (hai thẻ kênh, có đường dẫn "Mở kênh") và "Video tuyển chọn" (số video, tên các kênh). Tên kênh vẫn ở
   Trang chủ, trang tiểu sử, chuyên đề và màn xem video; màn xem video của kênh có nút "Mở trên YouTube".
 
-## Màn đọc kín màn hình trên điện thoại
+## Màn đọc không vào toàn màn hình
 
-Trên điện thoại, máy tính bảng, mở bài tụng hay văn khấn thì trang hiện kín màn hình (Fullscreen API, `navigationUI:
-'hide'`): ẩn thanh địa chỉ, thanh công cụ của trình duyệt và thanh điều hướng của máy, như bên Android lúc tụng
-(`useFullscreenWhileReading` trong `src/ui/reading/readingLifecycle.ts`). Rời màn đọc (nút ← hay mở màn khác) thì trở
-lại như cũ. Trình duyệt chỉ cho vào kín màn hình ngay sau một lần bấm: mở bài từ thẻ thì vào luôn; mở lại trang hay mở
-từ đường dẫn thì vào ở lần chạm đầu tiên trên màn đọc (trừ nút ←, kẻo màn hình chớp). Bác tự thoát (vuốt từ mép màn
-hình, nút quay lại của máy) thì thôi, tới lần mở bài sau mới vào lại. Máy tính thì không đổi.
+Người dùng bảo (27/12/2026): bỏ dòng "Kéo từ trên xuống và chạm vào nút quay lại để thoát khỏi chế độ toàn màn hình"
+hiện ra mỗi lần mở bài tụng trên Android. Dòng đó là của trình duyệt, không phải của trang: hễ trang xin toàn màn hình
+(Fullscreen API) là Chrome hiện, lần đầu còn thêm bảng "Viewing full screen" của máy. Chrome coi đó là cảnh báo an toàn
+nên trang không tắt được; Safari trên iPad cũng có dòng như vậy. Vì thế bài tụng, văn khấn, Niệm Phật không xin toàn màn
+hình nữa (bỏ `useFullscreenWhileReading` và `data-no-fullscreen`).
 
-Đã thử: bằng lệnh kín màn hình giả lập trong trình duyệt (mở bài thì xin, rời màn thì thoát, bác tự thoát thì không xin
-lại, lần xin đầu bị từ chối thì chạm chữ mới xin, chạm nút ← thì không, máy tính thì không xin). Trình duyệt trong app
-Claude không cho trang vào kín màn hình thật ("Permissions check failed"), nên còn lại:
+Bây giờ trên Android:
 
-- [ ] Thử trên điện thoại Android (Chrome, Samsung Internet, trình duyệt của Xiaomi): mở bài tụng có kín màn hình không,
-  vuốt thoát, nút quay lại của máy. iPhone chưa cho trang web hiện kín màn hình: chỉ khi thêm Nghe Kinh vào màn hình
-  chính thì mới không còn thanh của Safari.
+- Mở từ biểu tượng trên màn hình chính: không có thanh địa chỉ, trên cùng chỉ còn giờ và pin của máy.
+- Mở bằng Chrome: thanh địa chỉ vẫn hiện lúc tụng. Thanh Trang chủ, Tìm kiếm… của trang vẫn ẩn như trước.
+- Nút quay lại của máy: bấm một lần là rời bài, trước đây phải bấm hai lần.
+
+Cùng ngày, rời bài đang tụng dở cũng thôi báo "Đã nhớ chỗ bác tụng tới…" (mục D3 của đợt D). Chỗ tụng vẫn được nhớ: hàng
+"Tụng tiếp chỗ đang dở" ở Trang chủ, dòng "Đang tụng dở" trên thẻ bài.
+
+Màn hình thấp đi một chút nên sửa thêm ở Niệm Phật: chữ "trên 108 hạt", "Đủ một chuỗi" nhỏ lại theo vòng hạt. Trước đây
+ở máy thấp mà cỡ chữ to thì chữ chạm vào hạt.
+
+Đã thử trên bản build:
+
+- Chrome 109 trên máy ảo Android 13, chạm như người dùng, màn hình 393×851 và 360×640 (cỡ chữ to nhất), mở bằng Chrome
+  và từ biểu tượng: mở bài tụng, văn khấn, Niệm Phật rồi bấm quay lại. Bản trước hiện đủ dòng của Chrome, bảng của máy
+  và lời báo lúc rời bài; bản này không hiện gì.
+- Chrome trên máy tính giả Android, Zalo, iPhone, iPhone trong Zalo: rời bài bằng nút ← và nút quay lại của máy, không
+  có gì hiện lên, chỗ tụng vẫn được nhớ. Bảng nhắc sau khi lưu bài vẫn như cũ.
+- Chữ trong vòng hạt: 27 khổ màn hình, năm cỡ chữ, câu ngắn và câu dài, không chỗ nào chạm hạt, chữ từ 14 px. axe-core
+  không báo lỗi ở ba màn đọc.
+
+- [ ] Xem lại trên điện thoại Android thật.
 
 ## Gửi cho người thân qua Facebook, Zalo, tin nhắn
 
@@ -395,19 +410,18 @@ Còn lại:
 
 ## Đợt D: lần sau mở lại cho dễ (chỉ có ở bản web)
 
-Đợt này lo cho những lần bác mở trang sau: nhắc thêm Nghe Kinh vào màn hình chính đúng lúc cần, nói rõ trang đã nhớ
-chỗ tụng, và mở lại là tụng tiếp được ngay. Chưa làm D4 (iPhone: mang dữ liệu từ Safari sang biểu tượng) và D7 (bảng
-thêm có ảnh, lối tắt khi nhấn giữ biểu tượng), xem "Còn lại" bên dưới.
+Đợt này lo cho những lần bác mở trang sau: nhắc thêm Nghe Kinh vào màn hình chính đúng lúc cần, và mở lại là tụng tiếp
+được ngay. Chưa làm D4 (iPhone: mang dữ liệu từ Safari sang biểu tượng) và D7 (bảng thêm có ảnh, lối tắt khi nhấn giữ
+biểu tượng), xem "Còn lại" bên dưới.
 
 - **D1. Đang mở trong Zalo, Facebook…:** đầu bài tụng, bài văn khấn và bài nghe được gửi có dòng "Bác đang mở trong
   Zalo: …" nói mở ở đây thì thiệt gì (chỗ tụng dở, bài đã lưu chỉ nằm ở đây; kinh có thể tắt khi tắt màn hình), kèm
-  nút "Xem cách mở bằng trình duyệt" mở bảng chỉ từng bước (`src/ui/components/InAppNotice.tsx`). Rời bài tụng đang
-  dở thì lời báo dặn mở bằng trình duyệt để lần sau vẫn còn chỗ đó.
+  nút "Xem cách mở bằng trình duyệt" mở bảng chỉ từng bước (`src/ui/components/InAppNotice.tsx`).
 - **D2. Nhắc thêm vào màn hình chính đúng lúc** (`src/app/installNudge.ts`, `src/ui/components/InstallSheet.tsx`),
   chỉ trên điện thoại (Android, iPhone), khi chưa có biểu tượng Nghe Kinh trên màn hình chính:
-  - Bảng nhắc mở khi bác rời một bài đang tụng dở ("Để lần sau chạm một lần là tụng tiếp") hay vừa lưu một bài ("Để
-    lần sau mở lại bài đã lưu cho nhanh"). Trình duyệt cho trang tự hỏi thì có nút to "Thêm vào màn hình chính";
-    không thì chỉ từng bước. Bấm "Lấy lại" sau khi lỡ tay bỏ lưu thì không tính là lưu thêm.
+  - Bảng nhắc mở khi bác vừa lưu một bài ("Để lần sau mở lại bài đã lưu cho nhanh"). Trước 27/12/2026 bảng còn mở khi
+    bác rời một bài đang tụng dở; bỏ theo lời người dùng. Trình duyệt cho trang tự hỏi thì có nút to "Thêm vào màn hình
+    chính"; không thì chỉ từng bước. Bấm "Lấy lại" sau khi lỡ tay bỏ lưu thì không tính là lưu thêm.
   - Thẻ ở Trang chủ chỉ hiện khi bác đã nghe, tụng hay lưu bài nào đó, hoặc đã mở trang tới lần thứ ba (tải lại trang
     không tính). Đang mở trong Zalo… thì thẻ vẫn hiện ngay như trước.
   - Bảng nhắc và nút "Để sau" ở thẻ dùng chung một lượt: nhắc rồi thì 14 ngày sau mới nhắc lại, nhắc ba lần thì thôi,
@@ -415,8 +429,7 @@ thêm có ảnh, lối tắt khi nhấn giữ biểu tượng), xem "Còn lại"
     mở bản này.
   - Khác kế hoạch: lần mở trang thứ ba chỉ hiện thẻ ở Trang chủ, không mở bảng, cho đỡ phiền.
 - **D3. Lời báo cho yên tâm:**
-  - Rời bài đang tụng dở: "Đã nhớ chỗ bác tụng tới: Quyển Thượng · Phẩm Thứ Nhất. Lần sau bác bấm “Tụng tiếp” ở Trang
-    chủ là tụng tiếp." Bài không chia phần thì ghi phần đã tụng. Tới lượt nhắc thì câu đầu nằm trên đầu bảng nhắc.
+  - Rời bài đang tụng dở: không báo gì. Trước đó có lời báo "Đã nhớ chỗ bác tụng tới…", người dùng bảo bỏ (27/12/2026).
   - Thêm xong vào màn hình chính: "Đã thêm Nghe Kinh vào màn hình chính. Lần sau bác chạm vào biểu tượng Nghe Kinh là
     mở."
   - Lần đầu mở từ biểu tượng: thẻ "Bác đã mở Nghe Kinh từ màn hình chính" ở Trang chủ nói trang tự nhớ chỗ tụng, chỗ
@@ -439,14 +452,13 @@ Khoá mới của riêng máy, không vào bản sao: `installSnooze`, `visits`,
 
 Đã thử trên trình duyệt (giả lập điện thoại Android) ở khổ 375, 900 và 1440 px:
 
-- D1: dòng nhắc ở bài tụng, văn khấn, bài nghe được gửi. Nút mở bảng chỉ cách, không tính là một lần nhắc, không vào
-  kín màn hình. Esc đóng bảng, tiêu điểm về lại nút.
+- D1: dòng nhắc ở bài tụng, văn khấn, bài nghe được gửi. Nút mở bảng chỉ cách, không tính là một lần nhắc.
+  Esc đóng bảng, tiêu điểm về lại nút.
 - D2:
   - đếm lần mở trang (tải lại không tính), thẻ hiện ở lần thứ ba, "Để sau" thì ẩn;
-  - bảng nhắc khi rời bài tụng dở và khi lưu bài; "Lấy lại" không mở bảng; nút "Thêm vào màn hình chính" của bảng;
+  - bảng nhắc khi lưu bài; "Lấy lại" không mở bảng; nút "Thêm vào màn hình chính" của bảng;
   - người đã bấm "Để sau" ở bản trước thì chưa thấy thẻ, người chưa bấm thì thấy.
-- D3: lời báo khi rời bài và khi thêm xong; thẻ chào khi mở từ biểu tượng, bấm "Đã hiểu" thì ẩn. Rời bài chưa tụng câu
-  nào thì không báo.
+- D3: lời báo khi thêm xong; thẻ chào khi mở từ biểu tượng, bấm "Đã hiểu" thì ẩn.
 - D5: trang bị tắt giữa bài, mở lại thì vào đúng chỗ.
 - D6: hàng "Phần tụng hôm nay", "Hôm nay bác đã tụng xong", sang ngày hôm sau thì về phần mới; không chọn số phút thì
   hàng như cũ.
@@ -459,8 +471,8 @@ Khoá mới của riêng máy, không vào bản sao: `installSnooze`, `visits`,
 Còn lại:
 
 - [ ] Thử trên điện thoại thật:
-  - Xiaomi, Chrome: bảng nhắc khi rời bài tụng dở, nút "Thêm vào màn hình chính", lời báo thêm xong, thẻ chào khi mở
-    từ biểu tượng;
+  - Xiaomi, Chrome: bảng nhắc khi lưu bài, nút "Thêm vào màn hình chính", lời báo thêm xong, thẻ chào khi mở từ biểu
+    tượng;
   - vuốt đóng hẳn trang giữa bài rồi mở lại từ biểu tượng trong 30 phút, xem có vào đúng chỗ không;
   - bấm đường dẫn bài tụng trong Zalo, xem dòng nhắc có hiện không.
 - [ ] D4 (iPhone): tụng dở một bài trong Safari, thêm vào màn hình chính, mở biểu tượng xem còn chỗ tụng dở không. Không
@@ -477,11 +489,8 @@ Còn lại:
   - Xong 26/12: ảnh bìa Trang chủ dùng bản AVIF 138 KB, trước đây 300 KB (mục "Nhẹ máy, dễ nghe tiếp").
   - Tách code các phần ít dùng: video, Cài đặt, chuyên đề, tiểu sử, bảng gửi.
 - **Đợt C (thử trên điện thoại thật):**
-  - Xiaomi: kín màn hình và nút quay lại, gửi qua Zalo/Facebook, nghe khi mất mạng, nhắc tụng bằng thông báo và bằng tệp
-    lịch, TalkBack.
+  - Xiaomi: nút quay lại, gửi qua Zalo/Facebook, nghe khi mất mạng, nhắc tụng bằng thông báo và bằng tệp lịch, TalkBack.
   - iPhone: thêm vào màn hình chính trên iOS 26, VoiceOver.
-- **Chờ quyết định:** trên Android, màn đọc tự vào kín màn hình. Chạm lần đầu là vào kín màn hình, và phải bấm quay lại
-  hai lần mới ra. Cần chọn giữ như vậy hay đổi sang một nút bấm.
 
 ## Báo có bản mới
 
@@ -552,7 +561,7 @@ phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bư�
     `s/mo.html?…&khongchrome=1`: trang ghi `nk.noChrome`, 30 ngày không mời mở Chrome nữa.
   - iPhone: nút luôn hiện; bấm thì bảng ba bước trong Safari (Apple không cho trang tự thêm).
   - Bác bấm "Huỷ" ở hộp hỏi thì nút ẩn trong lần mở này; thẻ trong Cài đặt còn các bước tự làm.
-- **Bảng nhắc** (vừa rời bài đang tụng dở, vừa lưu bài): Android chỉ mở khi trình duyệt đã sẵn sàng, với một nút to;
+- **Bảng nhắc** (vừa lưu bài): Android chỉ mở khi trình duyệt đã sẵn sàng, với một nút to;
   chưa sẵn sàng thì không mở và không tính là một lần nhắc.
 - **Thẻ trong Cài đặt**: sẵn sàng thì một nút "Thêm vào màn hình chính"; trình duyệt không hỏi được thì "Mở bằng Chrome
   để thêm"; Android mà trình duyệt biết hỏi nhưng chưa sẵn sàng (Chrome lần đầu mở trang) thì vòng xoay "Đang chuẩn bị
@@ -1464,8 +1473,8 @@ Người dùng nhờ (26/12/2026), cho cả bác mắt kém không đọc đư�
   giữ nguyên. Câu dài nên chữ nhỏ lại một chút cho hiện trọn trên màn hình, và chỉ xuống hàng ở giữa hai cụm.
 - **"Hồi hướng"** mở bảng như khi tụng xong một bài, ghi số chuỗi, số câu hôm nay. Thời gian niệm tính vào lịch công
   phu.
-- Như màn đọc: kín màn hình trên điện thoại, giữ màn hình sáng. Vừa nghe bài vừa niệm được: thanh phát nhỏ nằm dưới hàng
-  nút, dừng rồi phát tiếp ngay tại đó. Bàn phím, bút lật trang cũng đếm được (mũi tên xuống, phím cách, Enter).
+- Như màn đọc: giữ màn hình sáng. Vừa nghe bài vừa niệm được: thanh phát nhỏ nằm dưới hàng nút, dừng rồi phát tiếp ngay
+  tại đó. Bàn phím, bút lật trang cũng đếm được (mũi tên xuống, phím cách, Enter).
 
 Cách làm: `src/domain/beads.ts` giữ cách đếm và các câu niệm, `src/ui/screens/BeadsScreen.tsx` là màn niệm. Đếm ngay lúc
 ngón tay đặt xuống (`pointerdown`), không chờ `click`: chạm lâu hay trượt tay thì trình duyệt không báo click.

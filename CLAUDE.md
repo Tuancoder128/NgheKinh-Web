@@ -63,16 +63,17 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   trong `src/ui/hooks.ts`; `ConfirmDialog` có sẵn). Bài thử tự động bấm thì cũng phải chờ hết nửa giây đó.
 - Màn mới mở thì tiêu điểm tới thẻ `h1` của màn (`ScreenStack.tsx`): màn mới phải có một `h1` là tên màn. Nút bấm
   xong thì biến mất (thẻ hỏi, nút nổi) thì gọi `focusCurrentTitle()` (`src/app/focusTitle.ts`).
-- Màn đọc (bài tụng, văn khấn) hiện kín màn hình trên điện thoại (`useFullscreenWhileReading`). Nút rời màn đọc phải có
-  `data-no-fullscreen`, kẻo chạm vào là vào kín màn hình rồi thoát ngay.
+- Màn đọc (bài tụng, văn khấn, Niệm Phật) không bao giờ xin toàn màn hình (`requestFullscreen`), kể cả trên Android:
+  lần nào vào Chrome cũng hiện dòng "Kéo từ trên xuống… để thoát khỏi chế độ toàn màn hình", trang không tắt được (người
+  dùng bảo bỏ, 27/12/2026). Rời bài đang tụng dở cũng không hiện gì: không lời báo, không bảng nhắc.
 - Nút chỉ có icon phải có `aria-label`; nút bật / tắt giữ tên cố định và dùng `aria-pressed`. Dòng trong danh sách có
   `aria-label` riêng thì phải đọc đủ như mắt thấy (tên, người tụng, độ dài, trạng thái), không chỉ tên.
 - Hộp hỏi việc khó lấy lại (xoá, thay dữ liệu) thì truyền `destructive` cho `ConfirmDialog`: nút đồng ý đỏ son.
 - Thẻ nhắc ở Trang chủ (`HintCard.css`: mở bằng trình duyệt, hỏi cỡ chữ, chào lần đầu mở từ biểu tượng, thêm vào màn
   hình chính, nhắc gửi bản sao) mỗi lúc chỉ hiện một thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng
   chồng thêm.
-- Nhắc thêm vào màn hình chính (`src/app/installNudge.ts`): bảng nhắc chỉ mở khi bác rời bài tụng đang dở hay vừa lưu
-  bài (Android: chỉ khi trình duyệt đã sẵn sàng hỏi); bảng nhắc và "Để sau" ở thẻ Trang chủ dùng chung một lượt
+- Nhắc thêm vào màn hình chính (`src/app/installNudge.ts`): bảng nhắc chỉ mở khi bác vừa lưu bài (Android: chỉ khi trình
+  duyệt đã sẵn sàng hỏi); bảng nhắc và "Để sau" ở thẻ Trang chủ dùng chung một lượt
   (`installNudgeDue`: 14 ngày mới nhắc lại, nhiều nhất 3 lần). Chỗ nhắc mới cũng phải qua `installNudgeDue`, đừng nhắc
   ngoài lượt đó.
 - Chữ bác phải đọc (tên, nhãn, ghi chú) tối thiểu 14 px ở cỡ chữ "Vừa"; 12 px chỉ cho dòng ghi nguồn, giấy phép ảnh hay

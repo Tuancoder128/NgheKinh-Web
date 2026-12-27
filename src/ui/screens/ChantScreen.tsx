@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { takeChantStart } from '../../app/actions';
 import { focusCurrentTitle } from '../../app/focusTitle';
-import { chantRemembered } from '../../app/installNudge';
 import { back, openOverlay } from '../../app/nav';
 import { shareChant } from '../../app/share';
 import { catalogIndex } from '../../data/catalog';
@@ -354,7 +353,7 @@ export function ChantScreen({
   });
   // Vừa bấm "Tụng tiếp", "Tụng ngay": lời bài tải xong là chữ chạy luôn.
   const [startNow] = useState(() => takeChantStart(id));
-  // Chỗ tụng dở lúc mở bài: rời bài mà chỗ tụng đã khác thì báo đã nhớ chỗ mới.
+  // Chỗ tụng dở lúc mở bài: đang tụng dở thì không hỏi số biến, số phút mỗi ngày nữa.
   const openedWith = useRef(screen.saved);
   // Các dòng đang thấy trên màn hình: dòng đang xem cho thanh tiến độ, và chỗ chữ bắt đầu chạy.
   const [visibleLines, setVisibleLines] = useState<LineRange | null>(null);
@@ -525,7 +524,7 @@ export function ChantScreen({
     return () => window.clearTimeout(timer);
   }, [screen.decided, finished, line, lineCount, dailyMinutes, pace]);
   // Trang bị ẩn giữa lúc đang ở bài (khoá màn hình, sang việc khác): nhớ là đang mở bài này, để trang bị tắt rồi mở lại
-  // ngay thì vào thẳng bài (reopenRecentChant trong actions.ts). Rời bài thì thôi nhớ, và báo đã nhớ chỗ tụng tới đâu.
+  // ngay thì vào thẳng bài (reopenRecentChant trong actions.ts). Rời bài thì thôi nhớ, không báo gì.
   const decidedRef = useRef(screen.decided);
   decidedRef.current = screen.decided;
   const activeRef = useRef(active);
@@ -546,13 +545,6 @@ export function ChantScreen({
       window.removeEventListener('pagehide', hiding);
       flush();
       if (lastChant.peek()?.id === id) clearLastChant();
-      // Chờ màn bên dưới hiện lại xong rồi mới báo (hay mở bảng nhắc thêm vào màn hình chính).
-      window.setTimeout(() => {
-        const saved = chantProgress.peek().get(id);
-        const before = openedWith.current;
-        if (!saved || (before != null && before.line === saved.line)) return;
-        chantRemembered(contentRef.current?.partTitles[saved.line] ?? null, percentLabel(progressFraction(saved)));
-      }, 0);
     };
   }, []);
 

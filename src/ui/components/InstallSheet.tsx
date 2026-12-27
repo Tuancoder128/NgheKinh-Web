@@ -10,19 +10,11 @@ import './HintCard.css';
 
 /**
  * Tên và lời của bảng theo lý do bảng hiện. iPhone thì nói chung chung: mở từ biểu tượng trên iPhone có thể là một kho
- * riêng, chưa chắc thấy chỗ tụng dở bên Safari.
+ * riêng, chưa chắc thấy bài đã lưu bên Safari.
  */
 function sheetCopy(way: InstallWay, nudge: InstallNudge | null): { title: string; text: string } {
   const copy = installCopy(way);
-  if (way === 'inApp' || way === 'ios' || nudge == null || nudge.reason === 'help') return copy;
-  if (nudge.reason === 'chant') {
-    return {
-      title: 'Để lần sau chạm một lần là tụng tiếp',
-      text:
-        'Bác thêm Nghe Kinh vào màn hình chính nhé: lần sau chạm vào biểu tượng là mở, bấm “Tụng tiếp” là tụng tiếp ' +
-        'đúng chỗ này, không phải tìm lại đường dẫn.',
-    };
-  }
+  if (way === 'inApp' || way === 'ios' || nudge?.reason !== 'saved') return copy;
   return {
     title: 'Để lần sau mở lại bài đã lưu cho nhanh',
     text:
@@ -32,12 +24,12 @@ function sheetCopy(way: InstallWay, nudge: InstallNudge | null): { title: string
 }
 
 /**
- * Bảng nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web), hiện đúng lúc bác cần (src/app/installNudge.ts): vừa
- * rời bài đang tụng dở (trên đầu báo đã nhớ chỗ tụng tới đâu), vừa lưu một bài. Trình duyệt đã sẵn sàng thì một nút to:
- * bấm là hộp hỏi "Cài đặt" của trình duyệt hiện ngay (Android chưa sẵn sàng thì bảng không mở); iPhone thì chỉ từng
- * bước, vì Apple không cho trang tự thêm. Đang mở trong Zalo, Facebook… thì nút "Mở bằng Chrome" và cách mở bằng trình
- * duyệt (Zalo: kèm chỗ chọn để Zalo luôn mở bằng trình duyệt); bảng này cũng mở khi bác bấm "Xem cách mở bằng trình
- * duyệt", hay nút vàng trên iPhone. Thêm xong thì bảng tự đóng.
+ * Bảng nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web), hiện lúc bác vừa lưu một bài
+ * (src/app/installNudge.ts). Trình duyệt đã sẵn sàng thì một nút to: bấm là hộp hỏi "Cài đặt" của trình duyệt hiện ngay
+ * (Android chưa sẵn sàng thì bảng không mở); iPhone thì chỉ từng bước, vì Apple không cho trang tự thêm. Đang mở trong
+ * Zalo, Facebook… thì nút "Mở bằng Chrome" và cách mở bằng trình duyệt (Zalo: kèm chỗ chọn để Zalo luôn mở bằng trình
+ * duyệt); bảng này cũng mở khi bác bấm "Xem cách mở bằng trình duyệt", hay nút vàng trên iPhone. Thêm xong thì bảng tự
+ * đóng.
  */
 export function InstallSheet() {
   const overlay = useOverlay(INSTALL_SHEET);
@@ -65,8 +57,7 @@ export function InstallSheet() {
         {!ask && <InstallSteps steps={steps} />}
         {way === 'inApp' && inAppBrowser === 'Zalo' && <p class="t-body-large hint-card__tip">{ZALO_SETTING_TIP}</p>}
         {ask && (
-          // data-no-fullscreen: ở màn đọc, chạm nút này thì không vào kín màn hình, để hộp hỏi của trình duyệt hiện.
-          <button type="button" class="filled-button pressable install-sheet__add" data-no-fullscreen onClick={add}>
+          <button type="button" class="filled-button pressable install-sheet__add" onClick={add}>
             <span class="hint-card__add-icon" aria-hidden="true">
               <Icon name="addToHomeScreen" size={22} />
             </span>

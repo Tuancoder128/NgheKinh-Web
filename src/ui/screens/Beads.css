@@ -139,8 +139,10 @@
   }
 }
 
+/* Chữ to hết cỡ mà vòng nhỏ (điện thoại thấp) thì chữ nhỏ lại theo vòng, kẻo chạm vào hạt. */
 .beads__label {
   color: var(--on-surface-variant);
+  font-size: min(1rem, 11cqmin);
 }
 
 /* Vòng quá nhỏ (điện thoại thấp, chữ to nhất): chỉ còn chỗ cho số hạt. */
