@@ -311,7 +311,8 @@ Màn hình thấp đi một chút nên sửa thêm ở Niệm Phật: chữ "tr�
 - Chữ trong vòng hạt: 27 khổ màn hình, năm cỡ chữ, câu ngắn và câu dài, không chỗ nào chạm hạt, chữ từ 14 px. axe-core
   không báo lỗi ở ba màn đọc.
 
-- [ ] Xem lại trên điện thoại Android thật.
+- [x] Xem lại trên điện thoại Android thật: người dùng thử ngày 27/12/2026, báo hết cả hai thông báo (không nói thử trên
+  máy nào).
 
 ## Gửi cho người thân qua Facebook, Zalo, tin nhắn
 
