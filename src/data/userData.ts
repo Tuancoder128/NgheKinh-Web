@@ -1,7 +1,7 @@
 import { computed, signal, type Signal } from '@preact/signals';
 import { NO_BEADS, type Beads } from '../domain/beads';
 import { MAX_TURNS } from '../domain/chantTurns';
-import type { Memorial, MemorialDay, MemorialName, YearlyDay } from '../domain/memorialDays';
+import { ritesOf, type Memorial, type MemorialDay, type MemorialName, type YearlyDay } from '../domain/memorialDays';
 import { DEFAULT_PACE, isPaceSpeed, type ChantPace } from '../domain/pace';
 import { DEFAULT_REMINDER, type ReminderSettings } from '../domain/reminderCalendar';
 
@@ -642,7 +642,10 @@ const isLunarDay = (item: Record<string, unknown>) => isIntegerUpTo(30, item.day
 const isMemorialDays = (value: unknown): value is MemorialDay[] =>
   Array.isArray(value) && value.every((item) => isMemorialName(item) && isLunarDay(item));
 
-/** Ngày giỗ trong nhà (chỉ có ở bản web), theo thứ tự bác ghi. Chỉ nằm trong máy và trong bản sao của bác. */
+/**
+ * Ngày giỗ trong nhà (chỉ có ở bản web), theo thứ tự bác ghi. Chỉ nằm trong máy và trong bản sao của bác. Ngày mất của
+ * người mới mất mà hỏng thì chỗ dùng tự bỏ qua (ritesOf), không bỏ cả danh sách.
+ */
 export const memorialDays = persisted('memorialDays', [] as MemorialDay[], isMemorialDays);
 
 /**
@@ -664,11 +667,15 @@ export const sharedMemorialDay = persisted(
   (value): value is YearlyDay | null => value === null || isYearlyDay(value),
 );
 
-/** Mọi giỗ được nhắc: của từng người đã có ngày, và giỗ chung khi bác đã chọn ngày cho những người chưa nhớ. */
+/**
+ * Mọi giỗ được nhắc: của từng người đã có ngày, các lễ trong năm đầu của người mới mất, và giỗ chung khi bác đã chọn
+ * ngày cho những người chưa nhớ.
+ */
 export const remindedMemorials = computed((): readonly Memorial[] => {
+  const memorials = memorialDays.value.flatMap((memorial): Memorial[] => [...ritesOf(memorial), memorial]);
   const people = undatedMemorials.value;
   const day = sharedMemorialDay.value;
-  return day && people.length > 0 ? [...memorialDays.value, { ...day, people }] : memorialDays.value;
+  return day && people.length > 0 ? [...memorials, { ...day, people }] : memorials;
 });
 
 function withMemorial<T extends MemorialName>(list: readonly T[], memorial: T): T[] {

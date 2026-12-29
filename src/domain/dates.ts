@@ -41,6 +41,12 @@ export function lunarDayLabel(day: number, month: number): string {
   return `${day <= 10 ? 'mùng' : 'ngày'} ${day} tháng ${lunarMonthName(month)}`;
 }
 
+/** "20/10 âm lịch", "17/6 nhuận âm lịch": ngày âm lịch của ngày dương [date], ngắn gọn. */
+export function lunarNumbersLabel(date: LocalDate): string {
+  const { day, month, isLeapMonth } = toLunar(date);
+  return `${day}/${month}${isLeapMonth ? ' nhuận' : ''} âm lịch`;
+}
+
 /** "11/4/2027": ngày dương lịch, ngắn gọn. */
 export function shortDateLabel({ day, month, year }: LocalDate): string {
   return `${day}/${month}/${year}`;

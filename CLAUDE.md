@@ -172,8 +172,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `/nhac`, `/nhac/tat`, `/nhac/thu` thì phải nhận được cả kiểu cũ. Nhật ký trên Cloudflare không được ghi từng lần gọi
   (`invocation_logs: false` trong `wrangler.jsonc`: dòng đó có IP của bác), và đừng ghi địa chỉ nhận thông báo vào nhật
   ký. Tín hiệu gửi đi không được có dòng `Topic`: Apple từ chối, iPhone không nhận được gì, còn Google vẫn nhận. Sửa cách gửi
-  thì phải thử với iPhone thật. Máy chủ dùng chung `src/domain/specialDays.ts` với trang: sửa cách tính ngày rằm, ngày vía thì phải đưa cả máy chủ
-  lên lại.
+  thì phải thử với iPhone thật. Máy chủ dùng chung `src/domain/specialDays.ts` với trang: sửa cách tính ngày rằm, ngày
+  vía thì phải đưa cả máy chủ lên lại. Vía Đức Quán Thế Âm (19/2, 19/6, 19/9 âm lịch), lễ Phật thành đạo (mùng 8 tháng
+  Chạp) thêm 29/12/2026, máy chủ chưa đưa lên lại; đổi danh sách ngày vía thì sửa cả `SPECIAL_DAYS` ở
+  `SettingsScreen.tsx`.
 - Bản mới: mỗi lần có bản build mới thì hiện hộp báo to giữa màn hình, bác bấm "Tải lại" (người dùng bảo, tối 24/12/2026,
   thay cách tự chuyển làm buổi chiều; README, mục "Báo có bản mới"). `src/app/update.ts` hỏi máy chủ bằng `index.html?moi`
   (thẻ `nghe-kinh-build`), tải sẵn về máy, mở hộp `UpdateDialog.tsx`. Đừng bao giờ hiện hộp lúc bác đang nghe, đang tụng, đang
@@ -222,6 +224,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   giỗ đều coi ai trong đó cũng có ngày. Nói để ghi (`MemorialVoice.tsx`, hiểu câu nói ở `src/domain/spokenMemorial.ts`;
   người dùng nhờ, 26/12/2026) thì luôn hiện lại cho bác xem rồi mới lưu: đừng tự lưu, nghe nhầm một ngày là năm nào cũng
   nhắc sai.
+- Người mới mất (`MemorialRites.tsx`; người dùng duyệt, 29/12/2026) vẫn nằm trong `nk.memorialDays`, có thêm `died`
+  (ngày mất, dương lịch) và `moved` (nhà mình dời từng lễ mấy ngày). Lễ 49 ngày, 100 ngày, giỗ đầu thì tính ra
+  (`ritesOf`), không lưu; `remindedMemorials` đã gồm cả ba. Tính ngày mất là ngày thứ nhất, nhưng mỗi nhà cúng một khác:
+  đừng bỏ nút "Đổi ngày cúng", đừng ghi cách nào mới đúng. Lễ 49 ngày, 100 ngày thì đừng mời đọc Văn khấn Gia tiên, vì
+  bài đó khấn ngày giỗ: hỏi `hasAnniversary` trước.
 - Giỗ chung (`SharedMemorial.tsx`; người dùng chọn, 26/12/2026): người chưa nhớ ngày được nhắc vào một ngày chung mỗi
   năm, `nk.sharedMemorialDay`, âm lịch hay dương lịch (`solar`, như 27/7). Chỗ nào nhắc giỗ thì đọc `remindedMemorials`,
   đừng đọc thẳng `memorialDays` kẻo sót giỗ chung; gọi tên giỗ bằng `memorialTitle`, lời trong văn khấn bằng
@@ -233,6 +240,10 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   chữ trắng. Cỡ chữ tính theo bề ngang tờ lịch (`cqw`), nhỏ nhất 14 px. Lịch luôn cao sáu hàng và dòng "Âm lịch: …" luôn
   chừa đủ chỗ cho tháng dài nhất, để mũi tên đứng yên dưới ngón tay khi bấm liền. Bảng ghi ngày giỗ giữ hai ô "Ngày âm
   lịch", "Tháng âm lịch" ở trên tờ lịch, vì nhiều nhà nhớ giỗ theo ngày âm.
+- Tìm theo tên bác hay gọi (người dùng duyệt, 29/12/2026): các tên ở `src/domain/searchNames.ts`, không ghi vào danh
+  mục. Chỉ ghi tên của chính bài, chính mục, hay vị được niệm trong bài; bài trang chưa có thì đừng ghi. Tên mục
+  (`section`) phải giống hệt tên ở Mục lục: sai một chữ thì thẻ chỉ mở ra đầu bài, nên đổi lời bài thì xem lại. Mở tới
+  mục (`openChantSection`) không được ghi đè chỗ bác đang tụng dở.
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi
@@ -267,7 +278,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   đặt) ở `localStorage` (`src/data/userData.ts`). Sao lưu ra tệp lấy mọi khoá `nk.*` trừ những khoá của riêng máy (xem
   `SKIPPED` trong `src/data/backup.ts`, như `lastQueue`, `backupHint`): thêm khoá mới là bộ nhớ đệm hay của riêng máy
   thì thêm vào đó. Đường dẫn bản sao (`src/data/backupLink.ts`) mang cùng dữ liệu, nén gzip sau dấu `#`; nó nằm trong
-  tin nhắn của người dùng, nên đổi cách mã thì vẫn phải đọc được kiểu cũ (số phiên bản ở đầu dữ liệu).
+  tin nhắn của người dùng, nên đổi cách mã thì vẫn phải đọc được kiểu cũ (số phiên bản ở đầu dữ liệu). Thêm loại dữ liệu
+  bác tự ghi (như ngày giỗ) thì kể cả nó trong hộp hỏi lấy lại (`contentsOf` ở `RestoreLinkDialog.tsx`), kẻo hộp báo bản
+  sao trống.
 - Lời bài tụng chia dòng ở luồng nền (`src/reading/chantWorker.ts`, gọi qua `src/reading/chantLines.ts`); trình duyệt
   không chạy được luồng nền thì chia ngay trên trang. Số chữ, số phút của từng bài đếm một lần rồi lưu
   (`nk.chantLengths`), đếm lại mỗi lần build mới.

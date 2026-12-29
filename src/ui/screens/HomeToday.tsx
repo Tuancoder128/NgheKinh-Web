@@ -13,12 +13,14 @@ import {
   remindedMemorials,
   type ChantPlan,
 } from '../../data/userData';
-import { lunarShortLabel, weekdayLabel } from '../../domain/dates';
+import { lunarNumbersLabel, lunarShortLabel, weekdayLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
 import { isoDate } from '../../domain/localDate';
 import { toLunar } from '../../domain/lunar';
 import {
+  dayName,
   FAMILY_PRAYER_ID,
+  hasAnniversary,
   memorialTitle,
   nearestMemorials,
   TEMPLE_PRAYER_ID,
@@ -120,7 +122,8 @@ function portionEnd(plan: ChantPlan): string | null {
  * - ngày âm lịch; ngày rằm, mùng 1, ngày vía thì có bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy
  *   ngày nữa tới rằm hay mùng 1;
  * - ngày rằm, mùng 1: hai nút mở thẳng văn khấn cúng tại nhà, lễ tại chùa (chỉ có ở bản web);
- * - ngày giỗ bác đã ghi, từ bảy ngày trước (chỉ có ở bản web); đúng ngày thì chạm vào là mở Văn khấn Gia tiên;
+ * - ngày giỗ bác đã ghi, từ bảy ngày trước (chỉ có ở bản web); đúng ngày thì chạm vào là mở Văn khấn Gia tiên. Người
+ *   mới mất thì có lễ 49 ngày, 100 ngày và giỗ đầu;
  * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở, chữ chạy luôn theo cách bác tụng lần trước (bên
  *   Android còn phải bấm thêm "Tự chạy"). Đã chọn số phút tụng mỗi ngày thì ghi phần tụng
  *   hôm nay (tới hết phần nào, khoảng bao lâu), tụng xong thì ghi "Hôm nay bác đã tụng xong" và mai tụng tiếp phần nào
@@ -259,8 +262,9 @@ function PrayersToday({ index }: { index: CatalogIndex }) {
  */
 function MemorialRow({ group, index }: { group: MemorialGroup; index: CatalogIndex }) {
   const { memorials, date, daysLeft } = group;
-  const prayer = daysLeft === 0 ? index.prayerById.get(FAMILY_PRAYER_ID) : undefined;
-  const lunar = toLunar(date);
+  const prayer = daysLeft === 0 && hasAnniversary(memorials) ? index.prayerById.get(FAMILY_PRAYER_ID) : undefined;
+  const day = dayName(memorials);
+  const when = daysLeft === 0 ? 'Hôm nay là' : daysLeft === 1 ? 'Mai là' : `Còn ${daysLeft} ngày nữa là`;
   return (
     <button
       type="button"
@@ -272,11 +276,11 @@ function MemorialRow({ group, index }: { group: MemorialGroup; index: CatalogInd
       </span>
       <span class="resume-row__text">
         <span class="t-title-medium resume-row__label">
-          {daysLeft === 0 ? 'Hôm nay là ngày giỗ' : daysLeft === 1 ? 'Mai là ngày giỗ' : `Còn ${daysLeft} ngày nữa là ngày giỗ`}
+          {when} {day}
         </span>
         <span class="t-title-large">{capitalized(memorialTitle(memorials))}</span>
         <span class="t-body-medium resume-row__detail">
-          {prayer ? `Bấm để đọc ${prayer.title}` : `${weekdayLabel(date, false)} · ${lunar.day}/${lunar.month} âm lịch`}
+          {prayer ? `Bấm để đọc ${prayer.title}` : `${weekdayLabel(date, false)} · ${lunarNumbersLabel(date)}`}
         </span>
       </span>
     </button>

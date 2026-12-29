@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
-import { takeChantStart } from '../../app/actions';
+import { takeChantSection, takeChantStart } from '../../app/actions';
 import { focusCurrentTitle } from '../../app/focusTitle';
 import { back, openOverlay } from '../../app/nav';
 import { shareChant } from '../../app/share';
@@ -353,6 +353,8 @@ export function ChantScreen({
   });
   // Vừa bấm "Tụng tiếp", "Tụng ngay": lời bài tải xong là chữ chạy luôn.
   const [startNow] = useState(() => takeChantStart(id));
+  // Mở từ kết quả tìm kiếm tới một mục giữa bài, như "Thần chú Vãng Sanh"; null khi mở cả bài.
+  const [section] = useState(() => takeChantSection(id));
   // Chỗ tụng dở lúc mở bài: đang tụng dở thì không hỏi số biến, số phút mỗi ngày nữa.
   const openedWith = useRef(screen.saved);
   // Các dòng đang thấy trên màn hình: dòng đang xem cho thanh tiến độ, và chỗ chữ bắt đầu chạy.
@@ -479,6 +481,15 @@ export function ChantScreen({
     opened.current = true;
     const offer = resume && screen.saved ? content.resumeOffer(screen.saved) : null;
     if (offer) moveTo(offer.line);
+    // Tới mục bác vừa tìm. Đang tụng dở chỗ khác thì chỉ là xem: chỗ dở, thẻ hỏi tụng tiếp vẫn còn, tới khi bác cho chữ
+    // chạy ở đây (beginChanting, có nút "Quay lại chỗ cũ").
+    const part = content.contents.find(({ title }) => title === section);
+    if (part && screen.saved) {
+      readAlong.selectLine(part.line, false);
+      setScreen((state) => ({ ...state, jumpToLine: part.line }));
+    } else if (part) {
+      moveTo(part.line);
+    }
     if (!startNow || chantMode.peek() == null || content.reading.wordCount === 0) return;
     if (!offer) {
       if (question != null) return;

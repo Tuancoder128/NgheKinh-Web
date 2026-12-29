@@ -265,9 +265,14 @@
 }
 
 @media (hover: hover) {
-  .lunar-day--button:hover {
+  .lunar-day--button:enabled:hover {
     background: var(--paper-peach);
   }
+}
+
+/* Ngày chưa tới, khi lịch chỉ cho chọn ngày đã qua (chọn ngày mất). */
+.lunar-day--button:disabled {
+  opacity: 0.35;
 }
 
 /* Hôm nay: ô màu đào có viền. */

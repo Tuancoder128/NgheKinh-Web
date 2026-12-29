@@ -358,15 +358,15 @@ máy không mở được (lỗi khác với khi bác tự đóng bảng) thì t
 
   Dữ liệu nằm sau dấu `#` nên không gửi lên máy chủ. Trình duyệt chưa nén được thì gửi không nén (`1j…`).
 - **Lấy lại bằng đường dẫn:** bấm đường dẫn bản sao thì trang hỏi "Lấy lại bản sao của bác?" (nút đỏ). Hộp hỏi ghi bản
-  sao ngày nào, có bao nhiêu bài đã lưu, bài đang dở, ngày công phu. Trình duyệt đang có dữ liệu thì hộp hỏi nói rõ sẽ
-  bị thay.
+  sao ngày nào, có bao nhiêu bài đã lưu, ngày giỗ, bài đang dở, ngày công phu. Trình duyệt đang có dữ liệu thì hộp hỏi
+  nói rõ sẽ bị thay.
   - Đang mở trong Zalo, Facebook… thì hộp hỏi chỉ cách mở bằng trình duyệt. Trong lúc hỏi, địa chỉ còn giữ dữ liệu để
     "Mở bằng trình duyệt" mang theo.
   - Đường dẫn bị cắt thiếu thì trang báo.
   - Lấy lại xong, lần sao lưu gần nhất là ngày của bản sao.
-- **Thẻ nhắc gửi bản sao** ở Trang chủ: hiện khi bác đã lưu từ 5 bài (nghe và tụng) hay tụng từ 10 ngày, mà 30 ngày
-  chưa gửi bản sao. Thẻ xếp sau thẻ thêm vào màn hình chính. "Để sau" thì 30 ngày sau mới nhắc lại (`nk.backupHint`,
-  của riêng máy).
+- **Thẻ nhắc gửi bản sao** ở Trang chủ: hiện khi bác đã lưu từ 5 bài (nghe và tụng), tụng từ 10 ngày, hay ghi từ 3 người
+  trong Ngày giỗ trong nhà (từ 29/12/2026), mà 30 ngày chưa gửi bản sao. Thẻ xếp sau thẻ thêm vào màn hình chính. "Để
+  sau" thì 30 ngày sau mới nhắc lại (`nk.backupHint`, của riêng máy).
 - **Sửa thêm:**
   - Bảng chia sẻ của máy không mở được thì chép thay (xem phần trên).
   - Lời chỉ thêm vào màn hình chính trên iPhone có thêm "Không thấy nút đó thì bấm nút ••• trước": Safari iOS 26 để
@@ -1439,6 +1439,7 @@ Trang chủ, tìm kiếm, nghe:
   "Tụng ngay", không biết là đã tụng tới đâu.
 - Thanh phát nhỏ: tên bài dài hiện hai hàng (lấy chỗ của tên người tụng), trước đây chỉ thấy mấy chữ đầu.
 - Tìm "mồng một", "mùng một", "mồng 1" ra bài khấn mùng 1 (trước đây không ra). Tìm "văn khấn" thì văn khấn đứng trên.
+  Tìm theo tên bác hay gọi thì xem "Tìm theo tên bác hay gọi, ngày vía Quan Âm, lễ 49 ngày, giữ lại ngày giỗ".
 - Văn khấn Gia tiên: "Nam mô a di Đà Phật" thành "Nam mô A Di Đà Phật" (ba chỗ). Tệp bên Android vẫn còn, nên
   `scripts/sync-from-android.mjs` sửa lại ở mỗi lần chép (`CATALOG_FIXES`).
 - Nền sáng: bốn chỗ chữ nhạt đã đậm hơn (nhãn "Đang tụng dở", "Tụng tiếp chỗ đang dở", mục đang tụng trong Mục lục, "Hồi
@@ -1448,8 +1449,9 @@ Trang chủ, tìm kiếm, nghe:
 tụng, ba bài văn cúng, văn khấn, đủ các thẻ hỏi ở cả hai cách xem, tụng tiếp từ bốn chỗ, tụng hết bài, hết buổi hôm nay,
 quay lại chỗ cũ. axe-core không báo lỗi ở bốn tab, màn tụng, văn khấn, Mục lục, bảng tụng xong.
 
-Còn để đó, cần người dùng quyết: mời bật nhắc tụng ngay ở bảng tụng xong; lưu bài văn khấn vào Của tôi; thêm Kinh Phổ Môn,
-Bát Nhã Tâm Kinh (cần người dùng đưa lời). Chọn số biến khi tụng Chú Đại Bi đã làm, xem mục riêng ở trên.
+Còn để đó, cần người dùng quyết: mời bật nhắc tụng ngay ở bảng tụng xong; lưu bài văn khấn vào Của tôi; thêm Kinh Phổ
+Môn (cần người dùng đưa lời). Bát Nhã Tâm Kinh thì có sẵn trong Kinh Dược Sư, Kinh A Di Đà, nay tìm là ra đúng mục. Chọn
+số biến khi tụng Chú Đại Bi đã làm, xem mục riêng ở trên.
 
 - [ ] Điện thoại thật, Xiaomi và iPhone: bấm "Tụng tiếp" ở Trang chủ thì chữ tự chạy, có tiếng chuông; ba nút tới nhanh.
 
@@ -1513,6 +1515,8 @@ Bản Android, iOS chưa có.
   tên", chỉ cần tên là lưu được. Trong danh sách, người chỉ có tên đứng sau các ngày giỗ, ghi "Chưa nhớ ngày giỗ". Nhớ
   ra thì bác chạm vào tên, bỏ dấu, chọn ngày. Quên chọn ngày mà bấm "Lưu" thì lời nhắc chỉ luôn ô này. Muốn được nhắc thì
   chọn ngày giỗ chung, ngay dưới.
+- **Người mới mất** thì có ô "Mới mất, chưa tới giỗ đầu": bác ghi ngày mất, trang tính lễ 49 ngày, 100 ngày và giỗ đầu
+  (xem mục ngay sau mục này).
 - **Giỗ chung cho những người chưa nhớ ngày** (người dùng chọn, 26/12/2026): dưới tên những người đó có nút "Chọn ngày
   giỗ chung", chọn một lần cho mọi năm. Có sẵn rằm tháng Giêng, rằm tháng Bảy, rằm tháng Chạp, 27/7 dương lịch (cho nhà
   có liệt sĩ), hay "Ngày khác" theo âm lịch; dòng nào cũng ghi lần tới là hôm nào.
@@ -1653,6 +1657,85 @@ Cách làm:
 - [ ] Lịch của iPhone, Android: bấm "Thêm vào lịch" khi đã ghi ngày giỗ, xem trong lịch có đủ bốn hôm không: còn 7 ngày, còn
   3 ngày, mai là giỗ, và ngày giỗ.
 
+## Tìm theo tên bác hay gọi, ngày vía Quan Âm, lễ 49 ngày, giữ lại ngày giỗ
+
+Bốn việc người dùng duyệt (29/12/2026) sau lần xem lại cả trang. Bản Android, iOS chưa có.
+
+Tìm theo tên bác hay gọi:
+
+- **Vì sao:** ô tìm kiếm chỉ dò chữ trong tên bài. Gõ thử 54 chữ bác hay tìm thì 25 chữ không ra gì: "Quán Thế Âm" không
+  ra Chú Đại Bi; "thần chú vãng sanh" cũng không, dù chú này nằm trong Kinh A Di Đà.
+- **Tên khác của bài** thì ra đúng bài đó, đứng đầu: "Quán Thế Âm", "Phật Bà" ra Chú Đại Bi và Kinh Cứu Khổ; "Thất Phật
+  Dược Sư" ra Danh hiệu Phật Dược Sư; "cúng chúng sinh" ra Nghi thức cúng thí thực.
+- **Mục nằm giữa một bài** hiện ở nhóm "Có trong bài tụng": Thần chú Vãng Sanh, Bát Nhã Tâm Kinh, Mười hai lời nguyện
+  Quán Thế Âm… Chạm vào là mở bài ngay ở mục đó, chữ đứng yên. Đang tụng dở bài đó ở chỗ khác thì chỗ dở vẫn còn, thẻ
+  hỏi tụng tiếp vẫn hiện.
+- **Ngày giỗ:** "giỗ", "đám giỗ" ra phần Ngày giỗ trong nhà; "49 ngày", "giỗ đầu", "mới mất" ra chỗ tính lễ (ở dưới).
+- "Sanh" với "sinh" coi như một. "Kinh cầu siêu", "lễ Vu Lan" không ra gì thì trang tự tìm "cầu siêu", "Vu Lan".
+- **Vẫn không ra** vì trang chưa có lời: Phổ Môn, Kim Cang, ông Táo, giao thừa, nhập trạch, khai trương… Còn "Chú Lăng
+  Nghiêm" thì chỉ có câu tâm chú trong Kinh Cứu Khổ, thẻ ghi rõ như vậy.
+
+Ngày vía Quan Âm, lễ Phật thành đạo:
+
+- **19/2, 19/6, 19/9 âm lịch** là vía Đức Bồ Tát Quán Thế Âm
+  ([Báo Pháp luật Việt Nam](https://baophapluat.vn/y-nghia-cua-ngay-via-duc-bo-tat-quan-the-am.html)): thẻ Hôm nay mời
+  tụng Chú Đại Bi, có nút "Tụng ngay".
+- **Mùng 8 tháng Chạp** là lễ Phật thành đạo
+  ([Báo Đại biểu Nhân dân](https://daibieunhandan.vn/hoc-vien-phat-giao-viet-nam-to-chuc-le-kinh-mung-duc-phat-thanh-dao-nam-2026-10404946.html)):
+  mời tụng cầu an, như Lễ Phật Đản. Bốn ngày sắp tới là 15/1, 26/3, 22/7 và 18/10/2027.
+- Thông báo và tệp lịch cũng có các ngày này. Ai đã "Thêm vào lịch" từ trước thì phải bấm lại một lần mới có.
+- **Máy chủ nhắc tụng chưa được đưa lên lại:** ai bỏ "Nhắc mỗi ngày", chỉ để nhắc ngày rằm, mùng 1, ngày vía, thì bốn
+  ngày này chưa có thông báo (Trang chủ vẫn báo). Ai để nhắc mỗi ngày thì có ngay.
+
+Người mới mất, lễ 49 ngày, 100 ngày và giỗ đầu:
+
+- **Bác ghi ngày mất, trang tính sẵn ba lễ:** ở bảng "Thêm ngày giỗ" đánh dấu ô "Mới mất, chưa tới giỗ đầu", rồi chọn
+  ngày mất trên lịch, ở hai ô ngày tháng âm lịch, hay nói: "Ông nội mất ngày hai mươi tháng mười". Mất ngày 28/11/2026
+  thì lễ 49 ngày là Thứ Sáu, 15/1/2027, lễ 100 ngày là Chủ Nhật, 7/3/2027, giỗ đầu là Thứ Tư, 17/11/2027.
+- **Cách tính:** ngày mất là ngày thứ nhất, theo cách phổ biến
+  ([49 ngày](https://www.thegioididong.com/hoi-dap/van-khan-49-ngay-1604089),
+  [100 ngày](https://www.thegioididong.com/hoi-dap/van-khan-100-ngay-1604092)); giỗ đầu là lần đầu ngày mất âm lịch trở
+  lại. Mỗi nhà, mỗi vùng cúng một khác, nên nút "Đổi ngày cúng" dời được từng lễ sớm hay muộn, và trang không nói ngày
+  nào mới đúng. Dời giỗ đầu thì giỗ các năm sau theo ngày đã dời.
+- **Nhắc như ngày giỗ:** trước 7 ngày, 3 ngày, 1 ngày và đúng ngày, ở Trang chủ, thông báo và tệp lịch: "Mai là lễ 49
+  ngày của ông nội". Qua giỗ đầu thì thành một ngày giỗ như của mọi người.
+- **Lễ 49 ngày, 100 ngày không mời đọc Văn khấn Gia tiên**, vì bài đó khấn ngày giỗ; trang chưa có lời khấn riêng cho
+  hai lễ này. Giỗ đầu thì có mời, lời khấn đọc "là ngày giỗ đầu của ông nội".
+
+Giữ lại ngày giỗ:
+
+- **Thẻ nhắc gửi bản sao** ở Trang chủ nay hiện cả khi bác đã ghi từ ba người trong Ngày giỗ trong nhà, với tên "Giữ lại
+  những ngày giỗ bác đã ghi". Trước chỉ đếm bài đã lưu và ngày công phu, nên bác ghi tám ngày giỗ mà không ai nhắc.
+- **Hộp "Lấy lại bản sao của bác?"** kể cả ngày giỗ có trong bản sao, và nói rõ ngày giỗ đang có trên máy sẽ bị thay.
+  Trước đây bản sao chỉ có ngày giỗ thì hộp ghi "chưa có bài nào được lưu", bác dễ tưởng bản sao trống mà bỏ.
+
+Cách làm:
+
+- Các tên để tìm ở `src/domain/searchNames.ts`, `search.ts` dùng tới. Không ra gì mới thử bỏ chữ đầu, đổi "sanh",
+  "sinh"; khi đó phải khớp nguyên chữ, đúng dấu, và không tìm bằng một chữ lẻ, kẻo "cúng xe" ra bài có chữ "xem".
+- `openChantSection` (`src/app/actions.ts`) mở bài tới đúng mục.
+- Người mới mất vẫn là một dòng của `nk.memorialDays`, có thêm `died` (ngày mất, dương lịch) và `moved` (dời mấy ngày):
+  thẻ trình duyệt còn chạy bản trước vẫn đọc được như một ngày giỗ. Ba lễ không lưu mà tính ra (`ritesOf` trong
+  `src/domain/memorialDays.ts`), nối vào `remindedMemorials`, nên chỗ nào nhắc giỗ là có luôn. Phần hiện ba lễ ở
+  `src/ui/components/MemorialRites.tsx`.
+
+Đã thử:
+
+- Tìm kiếm, so bản trước với bản này: 272 chữ, gõ có dấu và không dấu. Chữ nào trước đây ra thì nay vẫn ra. Trong 54 chữ
+  ở trên còn 16 chữ không ra: bài trang chưa có, hay tên chức năng ("hẹn giờ").
+- Ngày vía: 6.935 ngày liền, chỉ thêm đúng 76 ngày vía mới, các ngày khác giống từng chữ.
+- Nhà không có người mới mất: 90 nhà ghép ngẫu nhiên, lời nhắc và tệp lịch giống bản trước từng chữ, trừ ngày vía mới.
+- Người mới mất: 1.500 ngày mất chọn ngẫu nhiên, có 41 ngày trong tháng nhuận, 29 ngày là ngày 30. Đúng ba lễ, đúng
+  4.799 hôm có nhắc, không thiếu, không thừa. 108 bản ghi hỏng không làm trang lỗi.
+- Trên bản build (Chrome, 320 px chữ to nhất, 390 px, 1440 px, nền tối và nền sáng, có cả bàn phím): tìm rồi mở tới mục;
+  ghi bằng lịch, bằng hai ô, bằng giọng nói (bộ nghe giả); dời lễ, sửa, xoá; Trang chủ trước lễ 7 ngày, 1 ngày, đúng
+  ngày, giỗ đầu và sau đó; bốn ngày vía; gửi và lấy lại bản sao; tệp lịch. axe-core không báo lỗi.
+- Thông báo lúc trang đã đóng (Chrome, máy chủ giả): lễ 49 ngày, giỗ đầu, vía Quan Âm đều ghi đúng.
+
+- [ ] Điện thoại thật: gõ hay nói "thần chú vãng sanh" ở ô tìm kiếm, chạm thẻ, xem có mở đúng mục không.
+- [ ] Điện thoại thật: đánh dấu "Mới mất, chưa tới giỗ đầu", chọn hay nói ngày mất, xem ba lễ hiện ra có dễ đọc không.
+- [ ] Đưa `push-server` lên lại khi người dùng bảo, để ai chỉ nhắc ngày rằm, ngày vía cũng được nhắc bốn ngày mới.
+
 ## Hai tờ lịch vẽ theo ảnh mẫu
 
 Người dùng đưa ảnh một tờ lịch (26/12/2026), nhờ làm lịch ghi ngày giỗ và lịch công phu (mở từ dòng "ngày tụng liên tiếp"
@@ -1756,7 +1839,8 @@ Cài đặt → "Nhắc tụng kinh" → **"Bật thông báo nhắc tụng"**: 
   `src/domain/text.ts`).
 - **Ngày rằm, mùng 1, ngày vía:** phần dưới bắt đầu bằng tên ngày, rồi bài hợp ngày: "Hôm nay vía Đức Phật A Di Đà (17 tháng
   Mười Một âm lịch). Mời bác tụng Kinh A Di Đà nhé." Chưa tụng bài nào thì "Mời bác chạm vào đây để tụng kinh, niệm Phật
-  nhé."
+  nhé." Từ 29/12/2026 có thêm vía Đức Quán Thế Âm và lễ Phật thành đạo, máy chủ chưa đưa lên lại (xem "Tìm theo tên bác
+  hay gọi, ngày vía Quan Âm, lễ 49 ngày, giữ lại ngày giỗ").
 - **Trước ngày giỗ 7, 3, 1 ngày và đúng ngày giỗ:** dòng trên cùng báo ngày giỗ, như "Mai là giỗ ông nội" (xem "Rằm,
   mùng 1 mời đọc văn khấn; ngày giỗ trong nhà").
 - **Dòng "from Nghe Kinh" trên iPhone** do iOS tự thêm vào thông báo của mọi trang đưa ra màn hình chính, trang không bỏ

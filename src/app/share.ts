@@ -54,7 +54,7 @@ export async function shareBackup(): Promise<void> {
     title: 'Bản sao Nghe Kinh',
     text:
       `Bản sao Nghe Kinh của bác, ngày ${dayLabel(now)}. Sang máy mới, bác bấm vào đường dẫn này để lấy lại các ` +
-      'bài đã lưu.',
+      'bài đã lưu, ngày giỗ đã ghi.',
     url,
   };
   openOverlay(SHARE_SHEET);

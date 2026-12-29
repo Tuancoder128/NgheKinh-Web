@@ -19,24 +19,28 @@ export function nextLabel({ date, daysLeft }: MemorialDate): string {
   return `${weekdayLabel(date)} · ${daysLeftLabel(daysLeft)}`;
 }
 
-/** Một dòng trong danh sách, chạm để sửa: tên, ngày giỗ [on] (nếu có), rồi [note]. */
+/** Một dòng trong danh sách, chạm để sửa: tên, ngày giỗ hay ngày mất [day] (nếu có), rồi từng dòng [notes]. */
 export function MemorialListRow({
   title,
-  on,
-  note,
+  day,
+  notes,
   onClick,
 }: {
   title: string;
-  on?: YearlyDay;
-  note: string;
+  day?: string;
+  notes: readonly string[];
   onClick: () => void;
 }) {
   return (
     <button type="button" class="memorial-row pressable" onClick={onClick}>
       <span class="memorial-row__text">
         <span class="t-title-large">{title}</span>
-        {on && <span class="t-body-large">{capitalized(yearlyDayLabel(on))}</span>}
-        <span class="t-body-large memorial-row__next">{note}</span>
+        {day && <span class="t-body-large">{capitalized(day)}</span>}
+        {notes.map((note) => (
+          <span key={note} class="t-body-large memorial-row__next">
+            {note}
+          </span>
+        ))}
       </span>
       <span class="t-title-small memorial-row__action">Sửa</span>
     </button>

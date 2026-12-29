@@ -71,6 +71,25 @@ export function takeChantStart(id: string): boolean {
   return start;
 }
 
+/** Mục vừa chọn ở kết quả tìm kiếm, chờ màn tụng lấy ra ([takeChantSection]) để mở tới đó. */
+let sectionToOpen: { readonly id: string; readonly section: string } | null = null;
+
+/**
+ * Mở bài tụng [id] ngay ở mục [section] (tên mục đúng như ở Mục lục), như "Thần chú Vãng Sanh" nằm giữa Kinh A Di Đà.
+ * Chữ chưa chạy: bác mở từ ô tìm kiếm, có khi chỉ muốn xem.
+ */
+export function openChantSection(id: string, section: string): void {
+  sectionToOpen = { id, section };
+  openChant(id);
+}
+
+/** Màn tụng bài [id] vừa mở: tới mục nào; null thì mở cả bài như thường. Hỏi một lần là xong. */
+export function takeChantSection(id: string): string | null {
+  const section = sectionToOpen?.id === id ? sectionToOpen.section : null;
+  sectionToOpen = null;
+  return section;
+}
+
 /** Mở lại trang trong chừng này thời gian sau khi trang bị ẩn giữa lúc đang tụng thì vào thẳng bài đang tụng. */
 const REOPEN_WITHIN_MS = 30 * 60 * 1000;
 

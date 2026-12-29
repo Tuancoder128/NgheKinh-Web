@@ -6,15 +6,21 @@ import {
   favoriteChants,
   favorites,
   lastBackupAt,
+  memorialDays,
   practiceLog,
   snoozeBackupHint,
+  undatedMemorials,
 } from '../../data/userData';
 import { Icon } from '../Icon';
 import './HintCard.css';
 
-/** Nhắc gửi bản sao khi đã lưu chừng này bài (nghe và tụng), hay đã tụng chừng này ngày. */
+/**
+ * Nhắc gửi bản sao khi đã lưu chừng này bài (nghe và tụng), đã tụng chừng này ngày, hay đã ghi chừng này người ở Ngày
+ * giỗ trong nhà. Ngày giỗ thì ít hơn đã nhắc: bài kinh lưu lại được, còn ngày giỗ mất rồi thì khó nhớ lại.
+ */
 const MIN_SAVED = 5;
 const MIN_PRACTICE_DAYS = 10;
+const MIN_MEMORIALS = 3;
 /** Sao lưu, hay bấm "Để sau", thì chừng này ngày sau mới nhắc lại. */
 const REMIND_EVERY_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -23,20 +29,24 @@ const within = (iso: string | null, now: number) => {
   return Number.isFinite(at) && now - at < REMIND_EVERY_MS;
 };
 
+/** Đã ghi mấy người ở Ngày giỗ trong nhà, kể cả người chưa nhớ ngày: đủ nhiều thì nhắc giữ lại. */
+const hasMemorials = () => memorialDays.value.length + undatedMemorials.value.length >= MIN_MEMORIALS;
+
 /**
  * Có nhắc gửi bản sao ở Trang chủ không: bác đã lưu khá nhiều (mất thì tiếc), mà ba mươi ngày nay chưa gửi bản sao,
  * chưa bấm "Để sau".
  */
 export function shouldRemindBackup(now: number = Date.now()): boolean {
   const saved = favorites.value.length + favoriteChants.value.length;
-  if (saved < MIN_SAVED && Object.keys(practiceLog.value).length < MIN_PRACTICE_DAYS) return false;
+  const practiced = Object.keys(practiceLog.value).length;
+  if (saved < MIN_SAVED && practiced < MIN_PRACTICE_DAYS && !hasMemorials()) return false;
   return !within(lastBackupAt.value, now) && !within(backupHintSnoozedAt.value, now);
 }
 
 /**
- * Thẻ nhắc gửi bản sao ở Trang chủ (chỉ có ở bản web): bài đã lưu chỉ nằm trong trình duyệt, đổi máy hay xoá dữ liệu
- * trình duyệt là mất. Nút to "Gửi bản sao" mở bảng gửi bản sao cho chính bác; gửi xong thì thẻ tự ẩn, ba mươi ngày sau
- * mới nhắc lại. "Để sau" cũng vậy.
+ * Thẻ nhắc gửi bản sao ở Trang chủ (chỉ có ở bản web): bài đã lưu, ngày giỗ đã ghi chỉ nằm trong trình duyệt, đổi máy
+ * hay xoá dữ liệu trình duyệt là mất. Nút to "Gửi bản sao" mở bảng gửi bản sao cho chính bác; gửi xong thì thẻ tự ẩn,
+ * ba mươi ngày sau mới nhắc lại. "Để sau" cũng vậy.
  */
 export function BackupHint() {
   const id = useId();
@@ -47,7 +57,7 @@ export function BackupHint() {
           <Icon name="cloudUpload" size={26} />
         </span>
         <h2 id={`${id}-title`} class="t-title-large">
-          Giữ lại những bài bác đã lưu
+          {hasMemorials() ? 'Giữ lại những ngày giỗ bác đã ghi' : 'Giữ lại những bài bác đã lưu'}
         </h2>
       </div>
       <p class="t-body-large hint-card__text">

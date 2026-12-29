@@ -74,6 +74,11 @@ const REMINDER_TIMES: readonly (readonly [number, number])[] = [
   [21, 0],
 ];
 
+/** Những ngày vía, ngày lễ được nhắc ngoài rằm, mùng 1 (specialDays.ts): đổi một bên thì đổi cả hai. */
+const SPECIAL_DAYS =
+  'Vía Bồ Tát Quán Thế Âm (19/2, 19/6, 19/9 âm lịch), vía Bồ Tát Địa Tạng (30/7), vía Phật Dược Sư (30/9), vía Phật ' +
+  'A Di Đà (17/11), lễ Phật thành đạo (8/12), kèm bài nên tụng.';
+
 /**
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
  * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (bằng thông báo, hay lịch
@@ -273,7 +278,7 @@ function ReminderCard() {
   const wantPicker = useRef(false);
   const preset = REMINDER_TIMES.some(([hour, minute]) => hour === settings.hour && minute === settings.minute);
   const enabled = settings.daily || settings.specialDays;
-  const memorialCount = remindedMemorials.value.length;
+  const memorialCount = remindedMemorials.value.filter((memorial) => !('rite' in memorial)).length;
   const byPush = pushWay.value !== 'none';
   const pushOn = byPush && pushRegistration.value !== null;
   const change = (next: Partial<ReminderSettings>) => setReminderSettings({ ...reminderSettings.peek(), ...next });
@@ -308,7 +313,7 @@ function ReminderCard() {
       />
       <CheckRow
         title="Nhắc ngày rằm, mùng 1, ngày vía"
-        description="Vía Bồ Tát Địa Tạng (30/7), vía Phật Dược Sư (30/9), vía Phật A Di Đà (17/11 âm lịch), kèm bài kinh hợp ngày."
+        description={SPECIAL_DAYS}
         checked={settings.specialDays}
         onChange={(specialDays) => change({ specialDays })}
       />
@@ -523,10 +528,10 @@ function BackupCard() {
   return (
     <SettingsCard title="Sao lưu dữ liệu">
       <p class="t-body-medium settings__muted">
-        Bài đã lưu, chỗ nghe dở, chỗ tụng dở, lịch công phu, người tụng và cài đặt đều nằm trong trình duyệt này. Xoá
-        dữ liệu trình duyệt hay đổi điện thoại là mất. Bác thỉnh thoảng gửi một bản sao cho chính mình (vào Zalo, mục
-        “Cloud của tôi”, hay email của bác); sang máy mới, bác bấm vào bản sao là lấy lại được. Bản sao lưu ra tệp thì
-        lấy lại bằng nút “Lấy lại từ tệp”.
+        Bài đã lưu, ngày giỗ, chỗ nghe dở, chỗ tụng dở, lịch công phu, người tụng và cài đặt đều nằm trong trình duyệt
+        này. Xoá dữ liệu trình duyệt hay đổi điện thoại là mất. Bác thỉnh thoảng gửi một bản sao cho chính mình (vào
+        Zalo, mục “Cloud của tôi”, hay email của bác); sang máy mới, bác bấm vào bản sao là lấy lại được. Bản sao lưu ra
+        tệp thì lấy lại bằng nút “Lấy lại từ tệp”.
       </p>
       <p class="t-title-small settings__gap">{last ? `Lần sao lưu gần nhất: ngày ${last}` : 'Chưa sao lưu lần nào.'}</p>
       <div class="settings__actions">
@@ -562,8 +567,8 @@ function BackupCard() {
           showText('Đã lấy lại dữ liệu từ tệp sao lưu.');
         }}
       >
-        Bài đã lưu, chỗ nghe dở, chỗ tụng dở, lịch công phu, người tụng và cài đặt đang có trên trình duyệt này sẽ được
-        thay bằng dữ liệu trong tệp{backupDate ? ` (sao lưu ngày ${backupDate})` : ''}.
+        Bài đã lưu, ngày giỗ, chỗ nghe dở, chỗ tụng dở, lịch công phu, người tụng và cài đặt đang có trên trình duyệt
+        này sẽ được thay bằng dữ liệu trong tệp{backupDate ? ` (sao lưu ngày ${backupDate})` : ''}.
       </ConfirmDialog>
     </SettingsCard>
   );

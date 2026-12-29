@@ -35,7 +35,12 @@ export function SharedMemorialRow() {
   return (
     <div class={day ? 'shared-memorial' : 'shared-memorial shared-memorial--invite'} ref={box} tabIndex={-1}>
       {day ? (
-        <MemorialListRow title="Ngày giỗ chung" on={day} note={nextLabel(nextMemorial(day, date))} onClick={open} />
+        <MemorialListRow
+          title="Ngày giỗ chung"
+          day={yearlyDayLabel(day)}
+          notes={[nextLabel(nextMemorial(day, date))]}
+          onClick={open}
+        />
       ) : (
         <>
           <p class="t-body-large">

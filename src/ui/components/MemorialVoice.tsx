@@ -32,7 +32,8 @@ export type VoiceStage =
   /** Đủ rồi, bác xem lại trước khi lưu. */
   | { readonly kind: 'review' };
 
-/** Ví dụ câu trả lời, ngay dưới câu hỏi. */
+/** Ví dụ câu trả lời, ngay dưới câu hỏi. Người mới mất thì câu đầu là [RECENT_EXAMPLE]. */
+const RECENT_EXAMPLE = 'Ví dụ: “Ông nội mất ngày hai mươi tháng mười”.';
 const EXAMPLES: Record<MemorialQuestion, string> = {
   all: 'Ví dụ: “Giỗ ông nội ngày mười lăm tháng ba”.',
   name: 'Ví dụ: “ông nội”, “cụ Nguyễn Văn An”.',
@@ -48,6 +49,13 @@ const SAY: Record<MemorialQuestion, string> = {
   date: 'nói ngày giỗ',
   day: 'nói ngày giỗ',
   month: 'nói tháng giỗ',
+};
+const RECENT_SAY: Record<MemorialQuestion, string> = {
+  all: 'nói cúng cho ai, mất ngày nào',
+  name: 'nói cúng cho ai',
+  date: 'nói ngày mất',
+  day: 'nói ngày mất',
+  month: 'nói tháng mất',
 };
 
 /** iPhone: bác ngưng chừng này thì coi như nói xong. Nói cả câu thì hay ngập ngừng ở giữa, nên chờ lâu hơn. */
@@ -65,6 +73,7 @@ const SENTENCE_PAUSE_MS = 2_200;
 export function MemorialVoice({
   open,
   draft,
+  recent,
   stage,
   onStage,
   onHear,
@@ -74,6 +83,8 @@ export function MemorialVoice({
   open: boolean;
   /** Những điều đang có ở bảng ghi. */
   draft: MemorialDraft;
+  /** Đang ghi người mới mất: hỏi ngày mất, không hỏi ngày giỗ. */
+  recent: boolean;
   /** null là không nói, chỉ hiện nút mời nói. */
   stage: VoiceStage | null;
   onStage: (stage: VoiceStage | null) => void;
@@ -100,7 +111,7 @@ export function MemorialVoice({
   const ask = (question: MemorialQuestion, from: MemorialDraft) => {
     setTyping(false);
     onStage({ kind: 'ask', question });
-    start(requestFor(question), (spoken) => hear(spoken, question, from, false));
+    start(requestFor(question, recent), (spoken) => hear(spoken, question, from, false));
   };
   // Micro của trang tắt trước, nhường cho bàn phím. Vẽ ô chữ ngay trong lúc bấm: iPhone chỉ cho mở bàn phím khi đó.
   const type = (question: MemorialQuestion) => {
@@ -152,19 +163,23 @@ export function MemorialVoice({
     <SideButton label="Không nhớ ngày" onClick={forget} />
   );
   const keyboardMic = offerKeyboardMic && question ? () => type(question) : null;
+  const example = (question: MemorialQuestion) => (recent && question === 'all' ? RECENT_EXAMPLE : EXAMPLES[question]);
 
   return (
     <div class={stage ? 'memorial-voice' : 'memorial-voice memorial-voice--invite'} ref={box} tabIndex={-1}>
       {stage === null && (
         <>
-          <BigMicButton label="Bấm rồi nói ngày giỗ" onClick={() => ask(firstQuestion(draft), draft)} />
-          <p class="t-body-large field-sheet__muted">{EXAMPLES.all}</p>
+          <BigMicButton
+            label={recent ? 'Bấm rồi nói ngày mất' : 'Bấm rồi nói ngày giỗ'}
+            onClick={() => ask(firstQuestion(draft), draft)}
+          />
+          <p class="t-body-large field-sheet__muted">{example('all')}</p>
         </>
       )}
       {question && (
         <>
-          <Question parts={questionParts(question, draft)} />
-          <p class="t-body-large field-sheet__muted">{EXAMPLES[question]}</p>
+          <Question parts={questionParts(question, draft, recent)} />
+          <p class="t-body-large field-sheet__muted">{example(question)}</p>
         </>
       )}
       {stage?.kind === 'unclear' && (
@@ -219,9 +234,9 @@ export function MemorialVoice({
           <div role="status">
             <p class="t-body-large field-sheet__muted">Bác xem đúng chưa nhé:</p>
             <p class="t-headline-small memorial-voice__name">
-              {draft.undated ? draft.name : `Giỗ ${memorialNames([draft])}`}
+              {draft.undated || recent ? draft.name : `Giỗ ${memorialNames([draft])}`}
             </p>
-            {draft.picked && !draft.undated && (
+            {draft.picked && !draft.undated && !recent && (
               <p class="t-body-large">Ngày {shortDateLabel(draft.picked.date)} dương lịch là:</p>
             )}
           </div>
@@ -319,13 +334,14 @@ function Question({ parts: [before, part, after] }: { parts: QuestionParts }) {
 }
 
 /** Câu hỏi nhắc lại điều đã có: "Giỗ ông nội ngày nào ạ?", để bác thấy ngay nếu máy nghe nhầm tên. */
-function questionParts(question: MemorialQuestion, draft: MemorialDraft): QuestionParts {
+function questionParts(question: MemorialQuestion, draft: MemorialDraft, recent: boolean): QuestionParts {
   const { day, month } = draft;
-  const whose = `Giỗ ${memorialNames([draft])}`;
+  const whose = recent ? `${draft.name} mất` : `Giỗ ${memorialNames([draft])}`;
   switch (question) {
     case 'all':
-      return ['Giỗ ', 'của ai, ngày nào', ' ạ?'];
+      return recent ? ['Cúng ', 'cho ai, mất ngày nào', ' ạ?'] : ['Giỗ ', 'của ai, ngày nào', ' ạ?'];
     case 'name':
+      if (recent) return ['Cúng ', 'cho ai', ' ạ?'];
       return day > 0 && month > 0 && !draft.undated
         ? [`${capitalized(lunarDayLabel(day, month))} là giỗ `, 'của ai', ' ạ?']
         : ['Giỗ ', 'của ai', ' ạ?'];
@@ -360,9 +376,9 @@ function sameDraft(a: MemorialDraft, b: MemorialDraft): boolean {
   return a.name === b.name && a.day === b.day && a.month === b.month && a.undated === b.undated;
 }
 
-function requestFor(question: MemorialQuestion): SpeechRequest {
+function requestFor(question: MemorialQuestion, recent: boolean): SpeechRequest {
   return {
-    say: SAY[question],
+    say: (recent ? RECENT_SAY : SAY)[question],
     instead: 'chọn bằng tay',
     feature: 'Nghe giọng nói',
     pauseMs: question === 'all' ? SENTENCE_PAUSE_MS : ANSWER_PAUSE_MS,

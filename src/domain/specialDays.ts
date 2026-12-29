@@ -17,6 +17,10 @@ export interface SpecialDay {
 const KINH_DIA_TANG = 'kinh-dia-tang';
 const KINH_DUOC_SU = 'kinh-duoc-su';
 const KINH_A_DI_DA = 'kinh-a-di-da';
+const CHU_DAI_BI = 'chu-dai-bi';
+
+/** Vía Đức Bồ Tát Quán Thế Âm: ngày 19 của ba tháng này. */
+const QUAN_THE_AM_MONTHS = [2, 6, 9];
 
 /** Bài gợi ý tụng hôm nay ở Trang chủ: bài hợp ngày, hay Kinh Dược Sư cầu an vào các ngày rằm, mùng 1 khác. */
 export function suggestedChantId(day: SpecialDay): string {
@@ -38,6 +42,8 @@ const FULL_MOON_FEASTS: Record<number, string> = {
  * Ngày vía, ngày rằm, mùng 1 theo âm lịch Việt Nam; null với ngày thường.
  * - Vía Đức Bồ Tát Địa Tạng ngày 30 tháng Bảy, vía Đức Phật Dược Sư ngày 30 tháng Chín (tháng thiếu thì là ngày 29,
  *   ngày cuối tháng), vía Đức Phật A Di Đà ngày 17 tháng Mười Một: kèm bài kinh hợp ngày. Tháng nhuận không tính vía.
+ * - Vía Đức Bồ Tát Quán Thế Âm ngày 19 các tháng Hai, Sáu, Chín, kèm Chú Đại Bi (chỉ có ở bản web, 29/12/2026).
+ * - Lễ Phật thành đạo mùng 8 tháng Chạp (chỉ có ở bản web, 29/12/2026) như Lễ Phật Đản: không kèm bài riêng.
  * - Rằm tháng Bảy (Lễ Vu Lan) gợi ý tụng Kinh Địa Tạng; các ngày rằm, mùng 1 khác nhắc bài đang tụng dở.
  */
 export function specialDayOf(date: LocalDate): SpecialDay | null {
@@ -64,6 +70,20 @@ export function specialDayOf(date: LocalDate): SpecialDay | null {
       title: `Hôm nay vía Đức Phật A Di Đà (17 ${month} âm lịch)`,
       chantId: KINH_A_DI_DA,
       reason: 'ngày vía Đức Phật A Di Đà',
+    };
+  }
+  if (regularMonth && QUAN_THE_AM_MONTHS.includes(lunar.month) && lunar.day === 19) {
+    return {
+      title: `Hôm nay vía Đức Bồ Tát Quán Thế Âm (19 ${month} âm lịch)`,
+      chantId: CHU_DAI_BI,
+      reason: 'ngày vía Đức Bồ Tát Quán Thế Âm',
+    };
+  }
+  if (regularMonth && lunar.month === 12 && lunar.day === 8) {
+    return {
+      title: `Hôm nay lễ Phật thành đạo (mùng 8 ${month} âm lịch)`,
+      chantId: null,
+      reason: 'cầu an ngày lễ Phật',
     };
   }
   if (lunar.day === 15) {

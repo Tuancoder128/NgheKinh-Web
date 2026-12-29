@@ -111,7 +111,7 @@ function BackupOptions({ request, onDone }: OptionsProps) {
     <div class="sheet-body share-sheet">
       <p class="t-body-large share-sheet__intro">
         Bác gửi bản sao vào Zalo của chính mình (mục “Cloud của tôi”), hay vào email của bác. Đổi máy hay lỡ xoá mất,
-        bác bấm vào bản sao là lấy lại được các bài đã lưu, chỗ nghe dở, chỗ tụng dở và lịch công phu.
+        bác bấm vào bản sao là lấy lại được các bài đã lưu, ngày giỗ, chỗ nghe dở, chỗ tụng dở và lịch công phu.
       </p>
       {isPhone && canShareWithDevice() && (
         <ShareOption

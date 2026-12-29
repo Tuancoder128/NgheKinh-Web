@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lunarDayLabel, SHORT_WEEKDAYS, weekdayLabel } from '../../domain/dates';
-import { dayOfWeek, plusDays, sameDate, today, type LocalDate } from '../../domain/localDate';
+import { daysBetween, dayOfWeek, plusDays, sameDate, today, type LocalDate } from '../../domain/localDate';
 import {
   clampMonth,
   compareMonths,
@@ -31,6 +31,8 @@ interface LunarCalendarProps {
   marked: (date: LocalDate) => boolean;
   /** Chạm một ngày để chọn; không có thì lịch chỉ để xem. */
   onPick?: (day: CalendarDay) => void;
+  /** Ngày cuối cùng chọn được, các ngày sau thì mờ đi; không có thì chọn ngày nào cũng được. */
+  until?: LocalDate;
   /** Lời đọc thêm về một ngày cho trình đọc màn hình, như "đã tụng". */
   note?: (date: LocalDate) => string | null;
 }
@@ -44,7 +46,7 @@ interface LunarCalendarProps {
  * Lịch lúc nào cũng cao sáu hàng, dòng "Âm lịch" luôn chừa đủ chỗ cho dòng dài nhất: bác bấm mũi tên liền mấy lần thì mọi
  * thứ đứng yên dưới ngón tay, không chạm nhầm một ngày.
  */
-export function LunarCalendar({ view, onView, first, last, marked, onPick, note }: LunarCalendarProps) {
+export function LunarCalendar({ view, onView, first, last, marked, onPick, until, note }: LunarCalendarProps) {
   const now = today();
   const days = useMemo(() => monthDays(view), [view.year, view.month]);
   const grid = useRef<HTMLDivElement>(null);
@@ -55,6 +57,7 @@ export function LunarCalendar({ view, onView, first, last, marked, onPick, note 
   }, [cursor]);
 
   const inView = (date: LocalDate) => compareMonths(date, view) === 0;
+  const tooLate = (date: LocalDate) => until !== undefined && daysBetween(until, date) > 0;
   // Phím Tab chỉ dừng ở một ngày, từ đó đi bằng phím mũi tên: khỏi phải bấm Tab ba mươi lần mới qua được lịch.
   const chosen = days.find((day) => marked(day.date))?.date;
   const tabStop = [cursor, chosen, now].find((date) => date && inView(date)) ?? days[0].date;
@@ -64,7 +67,7 @@ export function LunarCalendar({ view, onView, first, last, marked, onPick, note 
     if (!step || !day) return;
     event.preventDefault();
     const next = plusDays({ ...view, day }, step);
-    if (compareMonths(next, first) < 0 || compareMonths(next, last) > 0) return;
+    if (compareMonths(next, first) < 0 || compareMonths(next, last) > 0 || tooLate(next)) return;
     if (!inView(next)) onView(monthOf(next));
     setCursor(next);
   };
@@ -191,6 +194,7 @@ export function LunarCalendar({ view, onView, first, last, marked, onPick, note 
               data-day={date.day}
               tabIndex={sameDate(date, tabStop) ? 0 : -1}
               aria-pressed={isMarked}
+              disabled={tooLate(date)}
               onClick={() => {
                 setCursor(null);
                 onPick(day);

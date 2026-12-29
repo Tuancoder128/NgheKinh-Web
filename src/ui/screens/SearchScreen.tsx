@@ -1,9 +1,11 @@
+import type { ComponentChildren } from 'preact';
 import { flushSync } from 'preact/compat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   openBeads,
   openBiography,
   openChant,
+  openChantSection,
   openPrayer,
   openSpotlight,
   openVideos,
@@ -14,12 +16,13 @@ import type { Track } from '../../data/model';
 import { isNotFound, SearchIndex, type SearchLink, type TrackGroup } from '../../domain/search';
 import { BeadsCard } from '../components/BeadsCard';
 import { ChantCard, PrayerCard } from '../components/Cards';
+import { openMemorialDays, openRecentMemorial } from '../components/MemorialDays';
 import { EmptyState, ListItemCard, SectionHeader, TrackRow } from '../components/Rows';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { Spinner } from '../components/Spinner';
 import { KeyboardMicButton, SpeechLog } from '../components/Voice';
 import { useOverlay } from '../hooks';
-import { BodhiLeaf, Icon } from '../Icon';
+import { BodhiLeaf, Icon, TopicIcon } from '../Icon';
 import { closeMicrophone, listen, onIphone, openingText, speechSupported, type SpeechRequest } from '../speech';
 import './Search.css';
 
@@ -54,6 +57,9 @@ const LISTENING: Listening = { kind: 'listening', text: '', opening: null, quiet
  * Tìm bài kinh nghe, bài tụng, văn khấn, video và chuyên đề (SearchScreen.kt bên Android); gõ không dấu cũng được, hay
  * bấm micro rồi nói tên bài. Ô tìm kiếm trống thì có nút to "Bấm rồi nói tên bài cần tìm", chữ gợi ý tìm nhanh và mọi bài
  * kinh, chia theo chủ đề. Chạm "Tìm" trên bàn phím, chạm chữ gợi ý hay kéo danh sách thì bàn phím tự ẩn.
+ *
+ * Tìm được cả theo tên bác hay gọi mà danh mục không ghi (searchNames.ts, chỉ có ở bản web): tên khác của bài, một mục
+ * nằm giữa bài tụng (mở ra là tới đúng mục), và ngày giỗ, lễ 49 ngày.
  */
 export function SearchScreen() {
   const index = catalogIndex.value;
@@ -85,6 +91,11 @@ export function SearchScreen() {
   }, [voiceSheet.open]);
 
   const hideKeyboard = () => input.current?.blur();
+  /** Cất bàn phím rồi mới mở, để bàn phím không nằm đè lên màn vừa mở. */
+  const thenOpen = (open: () => void) => () => {
+    hideKeyboard();
+    open();
+  };
   const pick = (word: string) => {
     setQuery(word);
     hideKeyboard();
@@ -252,6 +263,40 @@ export function SearchScreen() {
                   />
                 </>
               )}
+              {results.memorial && (
+                <>
+                  <SectionHeader title="Ngày giỗ, ngày cúng" />
+                  {results.memorial === 'rites' ? (
+                    <ResultCard
+                      icon={<TopicIcon iconKey="incense" size={30} />}
+                      title={'Tính lễ 49\u00a0ngày, 100\u00a0ngày, giỗ\u00a0đầu'}
+                      note="Bác ghi ngày mất, Nghe Kinh tính sẵn các ngày cúng và nhắc trước"
+                      onClick={thenOpen(openRecentMemorial)}
+                    />
+                  ) : (
+                    <ResultCard
+                      icon={<Icon name="calendarMonth" size={28} />}
+                      title="Ngày giỗ trong nhà"
+                      note="Bác ghi một lần, năm nào Nghe Kinh cũng nhắc"
+                      onClick={thenOpen(openMemorialDays)}
+                    />
+                  )}
+                </>
+              )}
+              {results.sections.length > 0 && (
+                <>
+                  <SectionHeader title={`Có trong bài tụng (${results.sections.length})`} />
+                  {results.sections.map(({ title, note, chant, section }) => (
+                    <ResultCard
+                      key={`${chant.id}-${section}`}
+                      icon={<Icon name="autoStories" size={28} />}
+                      title={title}
+                      note={[`Trong bài ${chant.title}`, note].filter(Boolean).join(' · ')}
+                      onClick={thenOpen(() => openChantSection(chant.id, section))}
+                    />
+                  ))}
+                </>
+              )}
               {results.prayersFirst ? [prayers, chants] : [chants, prayers]}
               {results.videos.length > 0 && (
                 <>
@@ -381,6 +426,27 @@ function TrackGroupView({
         <TrackRow key={track.id} track={track} onClick={() => onPlay(tracks, group.start + i)} />
       ))}
     </>
+  );
+}
+
+interface ResultCardProps {
+  icon: ComponentChildren;
+  title: string;
+  note: string;
+  onClick: () => void;
+}
+
+/** Một chỗ trong trang hợp với từ khoá mà không phải cả một bài: mục giữa bài tụng, phần Ngày giỗ trong nhà. */
+function ResultCard({ icon, title, note, onClick }: ResultCardProps) {
+  return (
+    <button type="button" class="reading-card pressable" onClick={onClick}>
+      <span class="reading-card__icon">{icon}</span>
+      <span class="reading-card__text">
+        <span class="t-title-large">{title}</span>
+        <span class="t-body-large reading-card__subtitle">{note}</span>
+      </span>
+      <Icon name="keyboardArrowRight" class="card-arrow" />
+    </button>
   );
 }
 

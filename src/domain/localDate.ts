@@ -22,6 +22,11 @@ export function plusDays(date: LocalDate, days: number): LocalDate {
   return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
 }
 
+/** Từ [from] tới [to] là mấy ngày; số âm khi [to] ở trước. */
+export function daysBetween(from: LocalDate, to: LocalDate): number {
+  return (Date.UTC(to.year, to.month - 1, to.day) - Date.UTC(from.year, from.month - 1, from.day)) / DAY_MS;
+}
+
 /** 1 là Thứ Hai … 7 là Chủ Nhật, như DayOfWeek bên Android. */
 export function dayOfWeek(date: LocalDate): number {
   const sundayFirst = new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();

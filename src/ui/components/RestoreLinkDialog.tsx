@@ -2,15 +2,22 @@ import { inAppBrowser } from '../../app/install';
 import { linkedBackup, RESTORE_LINK_DIALOG } from '../../app/restoreLink';
 import { restoreBackup } from '../../data/backup';
 import { showText } from '../../data/messages';
-import { favoriteChants, favorites, positions, practiceLog } from '../../data/userData';
+import {
+  favoriteChants,
+  favorites,
+  memorialDays,
+  positions,
+  practiceLog,
+  undatedMemorials,
+} from '../../data/userData';
 import { isoDayLabel } from '../../domain/dates';
 import { useOverlay } from '../hooks';
 import { ConfirmDialog } from './ConfirmDialog';
 
 /**
  * Hộp hỏi "Lấy lại bản sao của bác?" khi mở đường dẫn bản sao (chỉ có ở bản web, src/app/restoreLink.ts): bản sao ngày
- * nào, có những gì; trình duyệt này đang có bài đã lưu thì nói rõ sẽ bị thay. Đang mở trong Zalo, Facebook… thì chỉ
- * cách mở bằng trình duyệt trước, vì lấy lại ở đó thì bài chỉ nằm trong đó.
+ * nào, có những gì; trình duyệt này đang có bài đã lưu, ngày giỗ thì nói rõ sẽ bị thay. Đang mở trong Zalo, Facebook…
+ * thì chỉ cách mở bằng trình duyệt trước, vì lấy lại ở đó thì bài chỉ nằm trong đó.
  */
 export function RestoreLinkDialog() {
   const dialog = useOverlay(RESTORE_LINK_DIALOG);
@@ -18,7 +25,8 @@ export function RestoreLinkDialog() {
   const date = backup ? isoDayLabel(backup.createdAt) : null;
   const contents = backup ? contentsOf(backup.data) : null;
   const saved = favorites.value.length + favoriteChants.value.length + positions.value.size;
-  const hasData = saved + Object.keys(practiceLog.value).length > 0;
+  const memorials = memorialDays.value.length + undatedMemorials.value.length;
+  const hasData = saved + memorials + Object.keys(practiceLog.value).length > 0;
   const place = inAppBrowser ? `trong ${inAppBrowser}` : 'ở ngoài trình duyệt';
   const there = inAppBrowser ? `trong ${inAppBrowser}` : 'ở đây';
   return (
@@ -40,7 +48,9 @@ export function RestoreLinkDialog() {
         {date ? `Bản sao ngày ${date}` : 'Bản sao này'}
         {contents ? ` có ${contents}.` : ' chưa có bài nào được lưu.'}
       </p>
-      {hasData && <p>Bài đã lưu, chỗ nghe dở, chỗ tụng dở đang có trên trình duyệt này sẽ được thay bằng bản sao.</p>}
+      {hasData && (
+        <p>Bài đã lưu, ngày giỗ, chỗ nghe dở, chỗ tụng dở đang có trên trình duyệt này sẽ được thay bằng bản sao.</p>
+      )}
       {inAppBrowser != null && (
         <p>
           Bác đang mở trang {place}: lấy lại ở đây thì bài chỉ nằm {there}. Muốn dùng ở trình duyệt, bác bấm nút ba chấm
@@ -58,6 +68,8 @@ function contentsOf(data: Readonly<Record<string, unknown>>): string | null {
   const parts = [
     [count(data.favorites), 'bài nghe đã lưu'],
     [count(data.favoriteChants), 'bài tụng đã lưu'],
+    [count(data.memorialDays), 'ngày giỗ'],
+    [count(data.undatedMemorials), 'người chưa nhớ ngày giỗ'],
     [count(data.positions), 'bài đang nghe dở'],
     [count(data.chantProgress), 'bài đang tụng dở'],
     [count(data.practice), 'ngày công phu'],

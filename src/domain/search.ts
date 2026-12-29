@@ -1,5 +1,6 @@
 import type { CatalogIndex } from '../data/catalog';
 import { playlistDisplayCount, youTubeThumbnailUrl, type Chant, type Prayer, type Track } from '../data/model';
+import { asksFor, CHANT_NAMES, MEMORIAL_NAMES, otherWordings, RITE_NAMES, SECTION_NAMES } from './searchNames';
 import { foldVietnamese } from './text';
 
 // Tìm kiếm như SearchViewModel.kt bên Android: so cả dấu khi gõ có dấu, rồi bỏ dấu; chữ cuối có thể đang gõ dở.
@@ -31,12 +32,22 @@ export interface TrackGroup {
   readonly count: number;
 }
 
+/** Một mục nằm giữa bài tụng, như "Thần chú Vãng Sanh" trong Kinh A Di Đà; [section] là tên mục ở Mục lục. */
+export interface ChantSection {
+  readonly title: string;
+  readonly note?: string;
+  readonly chant: Chant;
+  readonly section: string;
+}
+
 export interface SearchResults {
   /** Bài kinh nghe hợp với từ khoá, bài có nguyên cụm từ khoá trong tên lên đầu; ô tìm kiếm trống thì là mọi bài. */
   readonly tracks: readonly Track[];
   /** Ô tìm kiếm trống: [tracks] chia theo chủ đề. */
   readonly groups: readonly TrackGroup[];
+  /** Bài tụng hợp với từ khoá; bài mà từ khoá là tên khác của nó (searchNames.ts) lên đầu. */
   readonly chants: readonly Chant[];
+  readonly sections: readonly ChantSection[];
   readonly prayers: readonly Prayer[];
   /** Văn khấn hiện trước bài tụng: tên bài khấn có nguyên cụm từ khoá (như "văn khấn"), tên bài tụng thì không. */
   readonly prayersFirst: boolean;
@@ -44,6 +55,8 @@ export interface SearchResults {
   readonly spotlights: readonly SearchLink[];
   /** Từ khoá là tìm màn niệm Phật đếm chuỗi hạt: hiện thẻ "Niệm Phật" trên cùng. */
   readonly beads: boolean;
+  /** Từ khoá là tìm phần Ngày giỗ trong nhà ('days'), hay chỗ tính lễ cho người mới mất ('rites'): có thẻ trên cùng. */
+  readonly memorial: 'days' | 'rites' | null;
   /** true khi ô tìm kiếm trống: hiện toàn bộ bài kinh. */
   readonly isShowingAll: boolean;
 }
@@ -52,8 +65,10 @@ export function isNotFound(results: SearchResults): boolean {
   return (
     !results.isShowingAll &&
     !results.beads &&
+    !results.memorial &&
     results.tracks.length === 0 &&
     results.chants.length === 0 &&
+    results.sections.length === 0 &&
     results.prayers.length === 0 &&
     results.videos.length === 0 &&
     results.spotlights.length === 0
@@ -272,8 +287,8 @@ export class SearchIndex {
     this.suggestions = SUGGESTIONS.filter((text) => this.matchMode(new SearchQuery(text)) != null);
   }
 
-  /** Cách so chữ chặt nhất mà có mục khớp, ở bất cứ mục nào; null khi không cách nào ra kết quả. */
-  private matchMode(query: SearchQuery): MatchMode | null {
+  /** Có mục nào hợp với [query] theo cách so chữ [mode] không. */
+  private finds(query: SearchQuery, mode: MatchMode): boolean {
     const all: readonly (readonly SearchEntry<unknown>[])[] = [
       this.trackEntries,
       this.chantEntries,
@@ -281,34 +296,77 @@ export class SearchIndex {
       this.videoEntries,
       this.spotlightEntries,
     ];
-    return query.modes.find((mode) => all.some((entries) => entries.some((entry) => entry.matches(query, mode)))) ?? null;
+    return all.some((entries) => entries.some((entry) => entry.matches(query, mode)));
+  }
+
+  /** Cách so chữ chặt nhất mà có mục khớp, ở bất cứ mục nào; null khi không cách nào ra kết quả. */
+  private matchMode(query: SearchQuery): MatchMode | null {
+    return query.modes.find((mode) => this.finds(query, mode)) ?? null;
+  }
+
+  /**
+   * Từ khoá [text] và cách so chữ ra kết quả. Không ra gì mà được thử tiếp ([retry]) thì thử những cách gõ khác, nhưng
+   * chỉ so theo cách chặt nhất: "lễ cưới" không ra bài có chữ "cuối".
+   */
+  private bestQuery(text: string, retry: boolean): { query: SearchQuery; mode: MatchMode | null } {
+    const first = new SearchQuery(text);
+    const mode = this.matchMode(first);
+    if (mode || !retry) return { query: first, mode };
+    for (const wording of otherWordings(text)) {
+      const query = new SearchQuery(wording);
+      const [strictest] = query.modes;
+      if (this.finds(query, strictest)) return { query, mode: strictest };
+    }
+    return { query: first, mode: null };
+  }
+
+  /** Bài tụng có tên khác là [text]. */
+  private namedChants(text: string): Chant[] {
+    const ids = CHANT_NAMES.flatMap(({ names, chants }) => (asksFor(text, names) ? chants : []));
+    return [...new Set(ids)].flatMap((id) => this.index.standaloneChants.find((chant) => chant.id === id) ?? []);
+  }
+
+  private sections(text: string): ChantSection[] {
+    return SECTION_NAMES.flatMap(({ names, title, note, chant: id, section }) => {
+      const chant = this.index.standaloneChants.find((item) => item.id === id);
+      return chant && asksFor(text, names) ? [{ title, note, chant, section }] : [];
+    });
   }
 
   search(text: string): SearchResults {
-    const query = new SearchQuery(text);
-    if (query.isEmpty) {
+    if (new SearchQuery(text).isEmpty) {
       return {
         tracks: this.index.catalog.tracks,
         groups: this.groups,
         chants: [],
+        sections: [],
         prayers: [],
         prayersFirst: false,
         videos: [],
         spotlights: [],
         beads: false,
+        memorial: null,
         isShowingAll: true,
       };
     }
-    const mode = this.matchMode(query);
+    const named = this.namedChants(text);
+    const sections = this.sections(text);
+    const beads = asksForBeads(text);
+    const memorial = asksFor(text, RITE_NAMES) ? 'rites' : asksFor(text, MEMORIAL_NAMES) ? 'days' : null;
+    const known = named.length + sections.length > 0;
+    const { query, mode } = this.bestQuery(text, !known && !beads && !memorial);
+    const chants = searchIn(this.chantEntries, query, mode).filter((chant) => !named.includes(chant));
     return {
       tracks: searchIn(this.trackEntries, query, mode),
       groups: [],
-      chants: searchIn(this.chantEntries, query, mode),
+      chants: [...named, ...chants],
+      sections,
       prayers: searchIn(this.prayerEntries, query, mode),
-      prayersFirst: titled(this.prayerEntries, query, mode) && !titled(this.chantEntries, query, mode),
+      prayersFirst: !known && titled(this.prayerEntries, query, mode) && !titled(this.chantEntries, query, mode),
       videos: searchIn(this.videoEntries, query, mode),
       spotlights: searchIn(this.spotlightEntries, query, mode),
-      beads: asksForBeads(text),
+      beads,
+      memorial,
       isShowingAll: false,
     };
   }

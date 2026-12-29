@@ -1,12 +1,14 @@
 import { weekdayLabel } from './dates';
 import { isoDate, plusDays, type LocalDate } from './localDate';
 import {
+  dayName,
   FAMILY_PRAYER_ID,
+  hasAnniversary,
   MEMORIAL_NOTICE_DAYS,
   memorialCountdown,
   memorialDates,
+  memorialDayLabel,
   memorialTitle,
-  yearlyDayLabel,
   type Memorial,
 } from './memorialDays';
 import { specialDayOf, suggestedChantId, type SpecialDay } from './specialDays';
@@ -37,7 +39,7 @@ const MEMORIAL_TIME = '0600';
 
 export interface CalendarRequest {
   readonly settings: ReminderSettings;
-  /** Ngày giỗ trong nhà bác đã ghi, có cả giỗ chung. */
+  /** Ngày giỗ trong nhà bác đã ghi, có cả giỗ chung, các lễ của người mới mất. */
   readonly memorials: readonly Memorial[];
   /** Ngày đầu tiên có nhắc (hôm nay). */
   readonly from: LocalDate;
@@ -63,6 +65,7 @@ export function specialDaysUntil(from: LocalDate): LocalDate {
  * - Ngày giỗ trong nhà: một sự kiện lúc 6 giờ sáng hôm đó, đường dẫn mở Văn khấn Gia tiên; và trước đó 7, 3, 1 ngày,
  *   mỗi hôm một sự kiện vào giờ bác chọn, "Còn 7 ngày nữa là giỗ ông nội". Đừng gộp thành nhiều lời nhắc của một sự
  *   kiện: Outlook chỉ giữ lời nhắc đầu tiên trong tệp, còn lịch nào tự đặt giờ nhắc riêng thì chỉ báo sáng ngày giỗ.
+ *   Lễ 49 ngày, 100 ngày cũng vậy, nhưng đường dẫn chỉ mở trang: Văn khấn Gia tiên là bài khấn ngày giỗ.
  * Giờ ghi theo giờ của máy (không kèm múi giờ): đi đâu cũng nhắc đúng 7 giờ tối ở nơi đó. Lịch nhắc ngay lúc bắt đầu.
  */
 export function reminderCalendar(request: CalendarRequest): string {
@@ -137,19 +140,20 @@ export function reminderCalendar(request: CalendarRequest): string {
           `${uid}-truoc-${daysLeft}`,
           at(plusDays(group.date, -daysLeft)),
           memorialCountdown({ ...group, daysLeft }),
-          `Ngày giỗ là ${weekdayLabel(group.date)}. Mở Nghe Kinh: ${siteUrl}`,
+          `${capitalize(dayName(group.memorials))} là ${weekdayLabel(group.date)}. Mở Nghe Kinh: ${siteUrl}`,
           siteUrl,
         ),
       );
     }
-    const day = capitalize(yearlyDayLabel(group.memorials[0]));
+    const day = capitalize(memorialDayLabel(group.memorials[0]));
+    const url = hasAnniversary(group.memorials) ? prayerUrl : siteUrl;
     lines.push(
       ...event(
         uid,
         at(group.date, MEMORIAL_TIME),
         capitalize(memorialTitle(group.memorials)),
-        prayer ? `${day}. Đọc ${prayer}: ${prayerUrl}` : `${day}. Mở Nghe Kinh: ${prayerUrl}`,
-        prayerUrl,
+        url === siteUrl ? `${day}. Mở Nghe Kinh: ${url}` : `${day}. Đọc ${prayer}: ${url}`,
+        url,
       ),
     );
   }
