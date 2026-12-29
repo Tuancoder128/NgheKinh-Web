@@ -1540,6 +1540,9 @@ Bản Android, iOS chưa có.
   của lời nhắc đổi thành "Còn 7 ngày nữa là giỗ ông nội", "Mai là giỗ ông nội" (người dùng chọn bốn lần nhắc này, để không
   ai quên; bản đầu chưa có lần 7 ngày). Máy chủ không biết ngày giỗ nên chỉ nhắc rằm, mùng 1 thì chưa đủ: bảng ngày giỗ có
   sẵn nút "Bật nhắc mỗi ngày".
+- **Một hôm phải nhắc mấy giỗ** thì nhắc đủ: giỗ gần nhất ở dòng trên cùng, các giỗ kia ở phần dưới, như "Mai là giỗ bà
+  ngoại (Thứ Ba, 17/8)". Sửa 29/12/2026: giỗ hôm nay mà trùng rằm, mùng 1, ngày vía thì phần dưới bỏ sót các giỗ kia. Nay
+  phần đó ghi riêng trong tệp lời nhắc (`others`), `push-sw.js` nối vào sau tên ngày rằm.
 - **Giờ nhắc:** cả bốn lần đều vào giờ nhắc tụng bác chọn. Để 7 giờ tối thì hôm giỗ cũng tối mới báo; muốn được nhắc từ
   sáng thì chọn giờ buổi sáng.
 - **Ghi rồi mà máy chưa tự nhắc được** (chưa bật thông báo, hay bỏ "Nhắc mỗi ngày") thì thẻ ngày giỗ trong Cài đặt ghi rõ
@@ -1606,6 +1609,9 @@ Cách làm:
   chỉ nhận giờ nhắc, múi giờ và địa chỉ nhận thông báo.
 - Lời nhắc, chạy đúng tệp `push-sw.js`: trước 7 ngày, 3 ngày, 1 ngày, sáng và tối ngày giỗ, giỗ trùng ngày rằm, chưa ghi
   tên, tệp của bản trước, không có tệp. Tệp lịch: đủ ngày, đúng giờ báo, phần nhắc tụng y như cũ.
+- Nhắc sót giỗ kế (sửa 29/12/2026): 260 nhà ghép ngẫu nhiên, 10.084 lời nhắc, chạy đúng hai tệp `push-sw.js` trước và sau
+  khi sửa. Trước sót 234 lần, sau không sót lần nào; mọi lời nhắc khác giống từng chữ, kể cả khi tệp lời nhắc hay service
+  worker còn của bản trước. Trong Chrome, giỗ rằm tháng Bảy và giỗ hôm sau: sáng, tối đều báo đủ.
 - Trên bản build, 40 tình huống: hai nút rằm, mùng 1; báo từ 7 ngày trước; ghi, sửa, xoá; ghi thiếu; gõ tên dài; hai
   người cùng ngày giỗ; đóng giữa chừng; qua nửa đêm; dữ liệu hỏng; bấm vào thông báo; chọn ngày trên lịch, đổi tháng,
   năm, tháng nhuận, đi bằng phím mũi tên. Mười tình huống là của ô "Không nhớ ngày giỗ": chỉ lưu tên, tải lại vẫn còn;
@@ -1690,6 +1696,8 @@ Cất bài nghe (`src/player/audioCache.ts`, `src/app/storedAudio.ts`, `src/ui/c
 - **Dấu "Có sẵn trong máy"** ở mọi danh sách bài. Mất mạng thì thẻ báo ghi nghe được mấy bài, có nút "Xem bài nghe được".
 - **Xoá từng bài:** Cài đặt → "Nghe khi không có mạng" → "Xem, xoá từng bài".
 - Bài giảng đã cất theo cách cũ thì tự xoá ở lần đầu mở bản này, có báo một lần. Có mạng thì vẫn nghe như thường.
+- **Đang mất mạng thì chưa xoá** bài nào còn nghe được, cả bài giảng cũ lẫn bài tụng 60 ngày không nghe: để tới lần mở
+  trang có mạng (sửa 29/12/2026; trước đó mở lúc mất mạng cũng xoá, bác hết bài để nghe mà chưa tải lại được).
 
 Danh sách bài nghe (`src/domain/listening.ts`, `src/ui/screens/CategoryScreen.tsx`):
 
@@ -1718,6 +1726,9 @@ tên bài; phải: thanh tua, các nút). Máy nhỏ mà chọn chữ to nhất 
 - 30 tình huống: tự cất bài tụng, không tự cất bài giảng, bấm cất, chờ tới lượt, thôi giữa chừng, đứt mạng, hết chỗ, xoá
   từng bài, xoá bài đang phát, 60 ngày không nghe, máy đang có sẵn bài giảng cũ, mất mạng, nghe tiếp, đã nghe, chọn năm.
 - Cất thật một bài giảng từ archive.org (3,3 MB) rồi phát lại từ máy, tua tới tua lui: không hỏi lại archive.org.
+- Mở trang lúc mất mạng, máy chủ cũng tắt (29/12/2026): bài giảng cũ, bài tụng lâu không nghe còn đủ, chạm là nghe được;
+  bài trình duyệt đã xoá thì ra khỏi danh sách. Lần mở sau có mạng mới dọn, có báo. Máy đang dùng bản trước, lên bản này
+  rồi mở lần đầu lúc mất mạng cũng vậy. Mở lúc có mạng thì dọn giống hệt bản trước.
 - 32 phép thử cách chọn bài nghe tiếp và năm giảng, trên cả danh mục.
 - Video, bằng Chrome 159 giả điện thoại Android, để nguyên cách chặn tự phát: bốn chủ đề video chạm một lần là phát có
   tiếng, kể cả khi trình phát vừa bị bỏ vì niệm Phật, tụng kinh hay để không lâu. Giả làm Safari thì trình phát được giữ

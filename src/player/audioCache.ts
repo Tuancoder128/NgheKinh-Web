@@ -323,7 +323,8 @@ export interface RemovedLectures {
  * - bỏ bài trang tự cất mà [UNUSED_DAYS] ngày không nghe, và bài không còn trong danh mục ([trackById]);
  * - bỏ bài giảng trang từng tự cất: tới tháng 12/2026 bài nào nghe quá nửa phút cũng được cất, có máy tới 800 MB;
  * - đối chiếu danh sách với Cache Storage: trình duyệt có thể đã xoá bớt, hay ghi danh sách bị lỗi.
- * Bài đang ở thanh phát nhỏ ([current]) thì để lần sau, kẻo đang nghe mà mất tệp. Trả về các bài giảng vừa xoá, để báo.
+ * Bài đang ở thanh phát nhỏ ([current]) thì để lần sau, kẻo đang nghe mà mất tệp. Đang mất mạng thì bài nào còn nghe
+ * được cũng để lần sau: xoá lúc đó là bác mất bài để nghe, mà chưa tải lại được. Trả về các bài giảng vừa xoá, để báo.
  */
 export async function tidyAudioCache(
   trackById: ReadonlyMap<string, Track>,
@@ -340,7 +341,7 @@ export async function tidyAudioCache(
     const staying = entries.filter(([id, entry]) => {
       const track = trackById.get(id);
       if (!track || !files.has(cacheKey(id))) return false;
-      if (entry.kept || id === current) return true;
+      if (entry.kept || id === current || !navigator.onLine) return true;
       if (!isLecture(track.categoryId)) return entry.usedAt >= oldest;
       count += 1;
       bytes += entry.bytes;

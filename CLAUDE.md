@@ -112,7 +112,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   `audio-offline/<mã bài>` cùng trang; `public/audio-sw.js` (sw.js nạp vào) trả bài từ Cache Storage, kể cả từng đoạn
   khi tua. Chỉ có ở bản build: thử bằng `npm run preview`. Trang chỉ tự cất bài tụng; bài giảng (28 MB một bài, thường
   nghe một lần) chỉ cất khi bác bấm "Cất vào máy", tất cả tối đa 400 MB: người dùng đã chọn vậy cho nhẹ máy, đừng quay
-  lại kiểu bài nào cũng cất. Danh mục có thêm chủ đề gồm bài tụng thì thêm mã vào `CHANTED` trong
+  lại kiểu bài nào cũng cất. Dọn bài đã cất (`tidyAudioCache`) thì đừng xoá lúc mất mạng: bác hết bài để nghe mà chưa tải
+  lại được. Danh mục có thêm chủ đề gồm bài tụng thì thêm mã vào `CHANTED` trong
   `src/domain/listening.ts`, không thì trang coi là bài giảng.
 - Video YouTube: trình phát chính thức của YouTube (IFrame API, `youtube-nocookie.com`), `src/player/youtube.ts` và
   `src/ui/components/YouTubeEmbed.tsx`. Mở ra là tự phát có tiếng; không bao giờ phát không tiếng hay hiện nút bật tiếng
@@ -161,7 +162,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   không nằm trong lần build của trang) mỗi phút gửi một tín hiệu trống tới máy tới giờ; `public/push-sw.js` (sw.js nạp vào)
   ghi lời nhắc từ `nhac-tung.json` trong Cache Storage `nk-nhac-tung` do `src/app/pushReminder.ts` để sẵn. Đổi dạng tệp đó
   thì sửa cả hai bên, và `push-sw.js` vẫn phải đọc được tệp cũ. Bài đang tụng, tên của bác, tên người đã
-  khuất, ngày giỗ không bao giờ gửi lên máy chủ. Phần `memorials` của tệp đó là lời nhắc ngày giỗ viết sẵn cho từng ngày.
+  khuất, ngày giỗ không bao giờ gửi lên máy chủ. Phần `memorials` của tệp đó là lời nhắc ngày giỗ viết sẵn cho từng ngày;
+  một hôm nhắc mấy giỗ thì `others` là riêng phần các giỗ sau, để hôm giỗ trùng rằm vẫn nhắc đủ.
   Lời nhắc thân thiện, gọi tên người tụng ("Bác An ơi, đến giờ tụng kinh rồi ạ"), cố ý khác bản Android: đừng đổi về "Đến
   giờ tụng kinh". Dòng "from Nghe Kinh" trên iPhone do iOS tự thêm, trang không bỏ được.
   Lần nào nhận tín hiệu cũng phải hiện thông báo (Safari, Chrome thu quyền của trang nhận mà im lặng). Hỏi quyền thông báo

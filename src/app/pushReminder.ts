@@ -284,7 +284,7 @@ function upcomingMemorials(index: CatalogIndex) {
   const invited = prayer ? { id: prayer.id, title: prayer.title } : null;
   return Object.fromEntries(
     Object.entries(memorialNotices(remindedMemorials.peek(), today(), DAYS_AHEAD)).map(
-      ([day, { title, text, today: onTheDay }]) => [day, { title, text, prayer: onTheDay ? invited : null }],
+      ([day, { today: onTheDay, ...notice }]) => [day, { ...notice, prayer: onTheDay ? invited : null }],
     ),
   );
 }

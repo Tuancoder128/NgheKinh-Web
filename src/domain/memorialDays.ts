@@ -242,8 +242,10 @@ export function memorialSignature(memorials: readonly Memorial[]): string {
 export interface MemorialNotice {
   /** Dòng trên cùng: "Mai là giỗ ông nội". */
   readonly title: string;
-  /** Nối sau "Bác An ơi, ": "ngày giỗ là Thứ Ba, 29/12 (21/11 âm lịch)." */
+  /** Nối sau "Bác An ơi, ": "ngày giỗ là Thứ Ba, 29/12 (21/11 âm lịch).", rồi tới [others]. */
   readonly text: string;
+  /** Riêng phần giỗ khác cũng nhắc hôm đó: "Mai là giỗ bà ngoại (Thứ Tư, 30/12)."; không có thì để trống. */
+  readonly others: string;
   /** Hôm đó đúng là ngày giỗ: buổi sáng, buổi trưa thì mời đọc văn khấn. */
   readonly today: boolean;
 }
@@ -266,13 +268,14 @@ export function memorialNotices(
       const { date } = group;
       const known = notices[day];
       if (known) {
-        notices[day] = { ...known, text: `${known.text} ${title} (${weekdayLabel(date, false)}).` };
+        const other = `${title} (${weekdayLabel(date, false)}).`;
+        notices[day] = { ...known, text: `${known.text} ${other}`, others: `${known.others} ${other}`.trim() };
         continue;
       }
       const lunar = toLunar(date);
       const when = `${lunar.day}/${lunar.month} âm lịch`;
       const text = daysLeft === 0 ? `hôm nay là ${when}.` : `ngày giỗ là ${weekdayLabel(date, false)} (${when}).`;
-      notices[day] = { title, text, today: daysLeft === 0 };
+      notices[day] = { title, text, others: '', today: daysLeft === 0 };
     }
   }
   return notices;

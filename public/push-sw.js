@@ -60,8 +60,12 @@ function noticeOf(reminder) {
   const memorial = reminder.memorials?.[today];
   const hello = `${reminder.name ? `Bác ${reminder.name}` : 'Bác'} ơi,`;
   const [invite, hash] = prayerInviteOf(memorial?.prayer) ?? inviteOf(day?.chant, reminder.chant);
-  // Đúng ngày giỗ mà cũng là rằm, mùng 1, ngày vía: tên ngày đó nói đủ rồi, khỏi ghi lại ngày âm lịch.
-  const about = [day && memorial?.prayer ? '' : memorial?.text, day && `${day.title}.`].filter(Boolean).join(' ');
+  // Đúng ngày giỗ mà cũng là rằm, mùng 1, ngày vía: tên ngày đó nói đủ rồi, khỏi ghi lại ngày âm lịch; chỉ nối thêm giỗ
+  // khác cũng nhắc hôm nay, như "Mai là giỗ bà ngoại" (`others`; tệp của bản trước chưa có phần này).
+  const dayTitle = day && `${day.title}.`;
+  const about = (dayTitle && memorial?.prayer ? [dayTitle, memorial.others] : [memorial?.text, dayTitle])
+    .filter(Boolean)
+    .join(' ');
   const opening = memorial ? `${hello} ${about.charAt(0).toLowerCase()}${about.slice(1)}` : about;
   return {
     title: memorial ? memorial.title : `${hello} đến giờ tụng kinh rồi ạ`,
