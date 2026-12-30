@@ -19,14 +19,14 @@
       // bằng /).
       // Ghi dấu "vừa chuyển sang" để Nghe Kinh báo đã mở bằng Chrome (src/app/installNudge.ts). khongchrome=1: nhờ mở
       // Chrome mà máy không có Chrome, trình duyệt mở đường dẫn dự phòng này: ghi lại để thôi mời mở Chrome
-      // (src/app/install.ts).
+      // (src/app/install.ts). them=1: iPhone, bác đang xem cách thêm vào màn hình chính, Nghe Kinh mở luôn các bước.
       (function () {
         var params = new URLSearchParams(location.search);
         var d = params.get('d') || '/';
         if (!/^\/[A-Za-z0-9\-\/._~%:]*$/.test(d)) d = '/';
         try {
           if (params.get('khongchrome') === '1') localStorage.setItem('nk.noChrome', String(Date.now()));
-          else sessionStorage.setItem('nk.switchedFromInApp', '1');
+          else sessionStorage.setItem('nk.switchedFromInApp', params.get('them') === '1' ? 'add' : '1');
         } catch (e) {}
         location.replace('../#' + d);
       })();

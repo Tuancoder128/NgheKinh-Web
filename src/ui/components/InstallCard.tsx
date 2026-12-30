@@ -16,27 +16,19 @@ import { openInChromeToAdd } from '../../app/openInBrowser';
 import { showText } from '../../data/messages';
 import { markStandaloneWelcomed, snoozeInstallHint, standaloneWelcomed } from '../../data/userData';
 import { Icon, type IconName } from '../Icon';
-import { OpenInBrowserButton, showsOpenInBrowser } from './InAppNotice';
+import { OpenInBrowserButton, OpenStepsButton, showsOpenInBrowser } from './InAppNotice';
+import { iosAddSteps, iosLeaveSteps } from './iosSteps';
 import { Spinner } from './Spinner';
 import './HintCard.css';
 
-/** Một bước bác tự làm trên máy: icon của nút cần bấm, rồi lời chỉ. */
-export type InstallStep = readonly [IconName, string];
+/** Một bước bác tự làm trên máy: icon của nút cần bấm, lời chỉ, rồi lời dặn thêm cho máy khác một chút (nếu có). */
+export type InstallStep = readonly [icon: IconName, text: string, note?: string];
 type Step = InstallStep;
 
 const BENEFIT = 'Lần sau bác chạm vào biểu tượng là mở, kín cả màn hình, không phải tìm lại đường dẫn.';
 
+/** Các bước tự làm trên Android; iPhone thì mỗi nơi một khác, ở iosSteps.ts. */
 const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
-  ios: [
-    // Safari trên iOS 26 để nút Chia sẻ trong nút ••• ở cạnh ô địa chỉ.
-    [
-      'iosShare',
-      'Bấm nút Chia sẻ (ô vuông có mũi tên chỉ lên), ở thanh dưới cùng hoặc trên cùng. Không thấy nút đó thì bấm nút ' +
-        '••• trước.',
-    ],
-    ['addToHomeScreen', 'Kéo xuống, chọn “Thêm vào MH chính” (hay “Thêm vào Màn hình chính”).'],
-    ['check', 'Bấm “Thêm” ở góc trên bên phải.'],
-  ],
   android: [
     ['moreVert', 'Bấm nút ⋮ ở góc trên bên phải của trình duyệt.'],
     // Chrome mới có máy ghi mục này là "Cài đặt …" (chữ sau không được hiện trên trang, xem CLAUDE.md); hộp hỏi sau đó
@@ -44,16 +36,16 @@ const STEPS: Partial<Record<InstallWay, readonly Step[]>> = {
     ['addToHomeScreen', 'Chọn “Thêm vào màn hình chính” (có máy ghi “Cài đặt…”).'],
     ['check', 'Bấm “Cài đặt” (hay “Thêm”).'],
   ],
-  inApp: isIos
-    ? [
-        ['moreHoriz', 'Bấm nút ba chấm ••• ở góc trên hay góc dưới.'],
-        ['openInBrowser', 'Chọn “Mở bằng trình duyệt” (hay “Mở bằng Safari”).'],
-      ]
-    : [
-        ['moreVert', 'Bấm nút ba chấm ⋮ ở góc trên bên phải.'],
-        ['openInBrowser', 'Chọn “Mở bằng trình duyệt” (hay “Mở bằng Chrome”).'],
-      ],
+  inApp: [
+    ['moreVert', 'Bấm nút ba chấm ⋮ ở góc trên bên phải.'],
+    ['openInBrowser', 'Chọn “Mở bằng trình duyệt” (hay “Mở bằng Chrome”).'],
+  ],
 };
+
+function stepsFor(way: InstallWay): readonly Step[] {
+  if (isIos) return way === 'ios' ? iosAddSteps() : way === 'inApp' ? iosLeaveSteps() : [];
+  return way === 'android' && isSamsungInternet ? SAMSUNG_STEPS : (STEPS[way] ?? []);
+}
 
 /**
  * Trong Zalo có chỗ chọn cách mở đường dẫn: chọn trình duyệt một lần là từ đó mọi đường dẫn trong Zalo, kể cả của Nghe
@@ -83,26 +75,28 @@ export function installCopy(way: InstallWay): { title: string; text: string; ste
   const text =
     way === 'inApp'
       ? 'Mở ở đây thì không thêm được biểu tượng ra màn hình chính, kinh có thể tắt khi tắt màn hình, và bài đã lưu, chỗ ' +
-        'tụng dở chỉ nằm ở đây. Bác mở bằng trình duyệt nhé:'
+        `tụng dở chỉ nằm ở đây. Bác mở bằng ${isIos ? 'Safari' : 'trình duyệt'} nhé:`
       : way === 'ios'
         ? `${BENEFIT} Bài đã lưu, chỗ tụng dở cũng được giữ kỹ hơn: Safari xoá dữ liệu của trang nào bảy ngày không mở.`
         : BENEFIT;
-  const steps = way === 'android' && isSamsungInternet ? SAMSUNG_STEPS : (STEPS[way] ?? []);
-  return { title, text, steps };
+  return { title, text, steps: stepsFor(way) };
 }
 
-/** Các bước bác tự làm trên máy, đánh số, mỗi bước có hình nút cần bấm. */
+/** Các bước bác tự làm trên máy, đánh số, mỗi bước có hình nút cần bấm; lời dặn thêm nằm dưới, chữ nhỏ hơn. */
 export function InstallSteps({ steps }: { steps: readonly Step[] }) {
   if (steps.length === 0) return null;
   return (
     <ol class="hint-card__steps">
-      {steps.map(([icon, step], index) => (
+      {steps.map(([icon, step, note], index) => (
         <li key={step} class="hint-card__step">
           <span class="hint-card__number" aria-hidden="true">
             {index + 1}
           </span>
           <Icon name={icon} size={24} class="hint-card__step-icon" />
-          <span class="t-body-large">{step}</span>
+          <span class="t-body-large">
+            {step}
+            {note && <span class="hint-card__step-note">{note}</span>}
+          </span>
         </li>
       ))}
     </ol>
@@ -126,8 +120,9 @@ export function showsInstallCard(place: 'home' | 'settings'): boolean {
  * lại, ba lần thì thôi). Trình duyệt đã sẵn sàng thì một nút to: bấm là hộp hỏi "Cài đặt" của trình duyệt hiện ngay.
  * Trình duyệt Android không hiện được hộp hỏi thì nút mở bằng Chrome để thêm. Android mà trình duyệt chưa sẵn sàng
  * (Chrome lần đầu mở trang, chừng nửa phút đầu) thì vòng xoay "Đang chuẩn bị…", sẵn sàng là có nút. iPhone (Apple không
- * cho trang tự thêm), hay Android chờ hết cỡ (waitingForInstall) mà trình duyệt vẫn không cho, thì các bước tự làm. Đã
- * có biểu tượng, hay đang ở máy tính mà trình duyệt không cho thêm, thì không hiện.
+ * cho trang tự thêm), hay Android chờ hết cỡ (waitingForInstall) mà trình duyệt vẫn không cho, thì các bước tự làm.
+ * iPhone trong Zalo, Facebook… thì các bước nằm trong bảng (InstallSheet): bảng mở ra là địa chỉ trang mang dấu để sang
+ * Safari làm tiếp. Đã có biểu tượng, hay đang ở máy tính mà trình duyệt không cho thêm, thì không hiện.
  */
 export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const id = useId();
@@ -140,6 +135,7 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
   const viaChrome = way === 'android' && addViaChrome.value;
   // Android, trình duyệt sắp sẵn sàng: chờ nút thêm, không bắt bác làm tay.
   const waiting = way === 'android' && !viaChrome && waitingForInstall.value;
+  const leaving = isIos && way === 'inApp';
   return (
     <section
       class={home ? 'hint-card hint-card--home' : 'settings-card hint-card'}
@@ -155,7 +151,7 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
       </div>
       <p class="t-body-large hint-card__text">{text}</p>
       {/* Có nút "Mở bằng Chrome" thì không kèm các bước làm tay (Zalo chặn nút thì bảng chỉ cách mở ra, có các bước). */}
-      {!ask && !viaChrome && !waiting && !showsOpenInBrowser() && <InstallSteps steps={steps} />}
+      {!ask && !viaChrome && !waiting && !leaving && !showsOpenInBrowser() && <InstallSteps steps={steps} />}
       {waiting && (
         <p class="t-body-large hint-card__waiting" role="status">
           <span class="hint-card__waiting-spinner" aria-hidden="true">
@@ -167,7 +163,8 @@ export function InstallCard({ place }: { place: 'home' | 'settings' }) {
       {(ask || viaChrome || way === 'inApp' || home) && (
         <div class="hint-card__actions">
           {/* Đang ở trong Zalo, Facebook…: chạm một lần là mở bằng Chrome (iPhone: Safari). */}
-          <OpenInBrowserButton />
+          <OpenInBrowserButton add />
+          {leaving && <OpenStepsButton />}
           {ask && (
             // Gọi ngay trong lúc chạm: trình duyệt chỉ cho mở hộp hỏi ngay sau lần chạm.
             <button type="button" class="filled-button pressable hint-card__add" onClick={() => void promptInstall()}>

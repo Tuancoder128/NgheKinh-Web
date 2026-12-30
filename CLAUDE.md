@@ -146,18 +146,24 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Thêm vào màn hình chính (chỉ có ở bản web): nút thêm chỉ hiện khi chạm một lần là làm được: trình duyệt đã báo
   `beforeinstallprompt` (`installWay` `prompt`, `canAskToInstall()`) thì gọi `promptInstall()` ngay trong lúc chạm
   (trình duyệt chỉ cho mở hộp hỏi ngay sau lần chạm); trình duyệt Android không hỏi được thì `addViaChrome`: mở bằng
-  Chrome để thêm (`openInChromeToAdd`); iPhone thì ba bước (Apple không cho trang tự thêm). Ở Android đừng bắt chờ
+  Chrome để thêm (`openInChromeToAdd`); iPhone thì chỉ từng bước (Apple không cho trang tự thêm). Ở Android đừng bắt chờ
   (vòng xoay) hay chỉ từng bước ở nút vàng, bảng nhắc: chưa sẵn sàng thì không hiện; các bước tự làm chỉ còn ở thẻ
   trong Cài đặt, và chỉ là đường cuối: trình duyệt Android biết hỏi mà chưa sẵn sàng thì thẻ có vòng xoay "Đang chuẩn
   bị nút thêm…" (`waitingForInstall`, tới 45 giây từ lúc mở trang), sẵn sàng là có nút; hết chờ hay bác bấm "Huỷ" mới
   hiện các bước. Trong Zalo, Facebook… trang tự mở bằng Chrome (Android, `intent://`, qua khung ẩn) hay Safari (iPhone,
-  `x-safari-https://`; không được thì 7 ngày sau mới tự thử lại, `nk.autoOpenFailedAt`) lúc vừa mở
+  chỉ trong Zalo, `x-safari-https://`; không được thì 7 ngày sau mới tự thử lại, `nk.autoOpenFailedAt`) lúc vừa mở
   (`startAutoOpenInBrowser` trong `src/app/openInBrowser.ts`, gọi trong `main.tsx` trước `startRestoreLink`), và có nút
   "Mở bằng Chrome"/"Mở bằng Safari". Android: không tự thử bằng chính trang (`location.href = intent://…`) ở nơi chưa
   biết là được: nơi không hiểu đường dẫn đó hiện trang báo lỗi. Cả hai đi qua trang chuyển `public/s/mo.html?d=<màn>`,
   trang này ghi dấu `nk.switchedFromInApp` (lời báo "Đã mở Nghe Kinh bằng Chrome", `src/app/installNudge.ts`), hay
   `nk.noChrome` khi có `khongchrome=1` (máy không có Chrome, `src/app/install.ts`). Đổi tên trang hay khoá đó thì sửa
   cả hai bên.
+- iPhone (README, mục "iPhone: chỉ đúng nút của từng nơi"): mỗi đời Safari, mỗi trình duyệt để nút một chỗ, còn trong
+  Zalo, Messenger… thì không thêm được, nên lời chỉ phải theo đúng nơi bác đang mở, đừng gộp lại thành lời chung chung.
+  Các bước nằm hết ở `src/ui/components/iosSteps.ts`: có iOS mới, hay Zalo, Messenger đổi trình đơn thì sửa ở đó. Nơi
+  nào đi được bằng đường dẫn nào thì ở `safariWayOut` (`src/app/openInBrowser.ts`); đừng tự mở Safari ở ngoài Zalo
+  (Messenger ra màn hình trắng). Dấu `them=1` (đang xem dở cách thêm, sang Safari thì mở luôn các bước) phải khớp giữa
+  `mo.html`, `openInBrowser.ts` và `installNudge.ts`.
 - Nhắc tụng kinh đúng giờ (README, mục cùng tên): máy chủ `push-server/` (Cloudflare Workers + D1, có `package.json` riêng,
   không nằm trong lần build của trang) mỗi phút gửi một tín hiệu trống tới máy tới giờ; `public/push-sw.js` (sw.js nạp vào)
   ghi lời nhắc từ `nhac-tung.json` trong Cache Storage `nk-nhac-tung` do `src/app/pushReminder.ts` để sẵn. Đổi dạng tệp đó

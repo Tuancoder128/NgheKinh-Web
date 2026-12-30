@@ -10,7 +10,8 @@ import { showText } from '../data/messages';
  * Cách thêm trên máy đang dùng:
  * - installed: đang mở từ biểu tượng trên màn hình chính, hay vừa thêm xong: không nhắc nữa;
  * - prompt: trình duyệt cho trang tự hỏi (Chrome, Edge, Samsung Internet…): một nút "Thêm vào màn hình chính";
- * - ios: iPhone, iPad: bác tự bấm nút Chia sẻ rồi chọn "Thêm vào MH chính";
+ * - ios: iPhone, iPad: bác tự làm theo các bước, mỗi trình duyệt, mỗi đời Safari một khác
+ *   (src/ui/components/iosSteps.ts);
  * - android: Android mà trình duyệt chưa cho trang tự hỏi (Chrome lần đầu mở trang phải chờ bác xem trang chừng nửa
  *   phút) hay không biết hỏi: nút vàng chưa hiện, trừ khi mời mở bằng Chrome (addViaChrome); Cài đặt có các bước tự làm;
  * - inApp: đang mở bên trong Zalo, Facebook, Messenger…: phải mở bằng trình duyệt trước;
@@ -27,12 +28,44 @@ interface InstallPromptEvent extends Event {
 const agent = navigator.userAgent;
 export const isIos = /iPad|iPhone|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
 export const isAndroid = /Android/.test(agent);
+/** iPad (có khi khai như máy Mac): nút Chia sẻ của Safari ở góc trên bên phải, không phải cuối màn hình như iPhone. */
+export const isIpad = isIos && !/iPhone|iPod/.test(agent);
 
 /** Điện thoại, máy tính bảng: chỉ ở đây Trang chủ mới nhắc thêm vào màn hình chính. */
 export const isPhone = isIos || isAndroid;
 
 /** Trình duyệt Samsung Internet (có sẵn trên máy Samsung): nút trình đơn ≡ nằm ở góc dưới, không phải ⋮ ở góc trên. */
 export const isSamsungInternet = /SamsungBrowser/.test(agent);
+
+/** iPhone, iPad: chữ riêng của những nơi không có trong danh sách chung của inAppBrowser. */
+const IOS_PLACES: readonly (readonly [RegExp, string])[] = [
+  [/WAiOS|WhatsApp/, 'WhatsApp'],
+  [/Viber/, 'Viber'],
+  [/\bLine\//, 'LINE'],
+  [/Twitter/, 'X'],
+  [/Snapchat/, 'Snapchat'],
+  [/LinkedInApp/, 'LinkedIn'],
+  [/MicroMessenger/, 'WeChat'],
+  [/GSA\//, 'Google'],
+];
+
+/** iPhone, iPad: các trình duyệt thật ngoài Safari, tự thêm được vào màn hình chính (từ iOS 16.4). */
+const IOS_BROWSERS =
+  /CriOS|EdgiOS|FxiOS|Focus\/|OPiOS|OPT\/|OPX\/|YaBrowser|DuckDuckGo|Ddg\/|Brave|Vivaldi|UCBrowser|coc_coc/i;
+
+/**
+ * iPhone, iPad: tên nơi đang mở trang khi đó không phải trình duyệt thật ('' khi không rõ tên). Safari luôn khai đủ
+ * "Version/…" và "Safari/…"; cửa sổ riêng của nơi khác thì thiếu một trong hai, nên nơi lạ cũng nhận ra được. Telegram
+ * khai y như Safari, chỉ lộ ở một biến nó đặt trong trang. Trang mở từ biểu tượng trên màn hình chính của iOS cũ cũng
+ * khai thiếu chữ Safari: không tính.
+ */
+function iosPlace(): string | null {
+  if (isStandalone()) return null;
+  const named = IOS_PLACES.find(([mark]) => mark.test(agent));
+  if (named) return named[1];
+  if ('TelegramWebviewProxy' in window) return 'Telegram';
+  return IOS_BROWSERS.test(agent) || /Version\/\d.*Safari\//.test(agent) ? null : '';
+}
 
 /**
  * Tên nơi đang mở trang, khi đó là trình duyệt riêng bên trong Zalo, Facebook, Messenger… (người thân gửi đường dẫn qua
@@ -42,25 +75,36 @@ export const isSamsungInternet = /SamsungBrowser/.test(agent);
 export const inAppBrowser: string | null = (() => {
   if (/Zalo/i.test(agent)) return 'Zalo';
   if (/Orca-Android|MessengerForiOS|MessengerLiteForiOS/i.test(agent)) return 'Messenger';
-  if (/FBAN|FBAV|FB_IAB|FBIOS/.test(agent)) return 'Facebook';
+  // Messenger đời mới trên iPhone khai như Facebook, chỉ khác số ở FBOP.
+  if (/FBAN\/FBIOS.*FBOP\/80\b/.test(agent)) return 'Messenger';
+  // Facebook đời mới trên iPhone chỉ còn khai "MetaIAB Facebook", phần còn lại y như Safari.
+  if (/FBAN|FBAV|FB_IAB|FBIOS|MetaIAB Facebook/.test(agent)) return 'Facebook';
   if (/Instagram/.test(agent)) return 'Instagram';
-  if (/TikTok|musical_ly|BytedanceWebview/i.test(agent)) return 'TikTok';
+  if (/Barcelona/.test(agent)) return 'Threads';
+  if (/TikTok|musical_ly|\btrill|BytedanceWebview/i.test(agent)) return 'TikTok';
+  if (isIos) return iosPlace();
   if (isAndroid && /; wv\)/.test(agent)) return '';
   return null;
 })();
 
 /**
- * Tên trình duyệt đang mở trang, khi biết chắc: Safari trên iPhone, Chrome trên Android; null khi không rõ (trình duyệt
- * khác, hay đang ở trong Zalo, Facebook…).
+ * Tên trình duyệt đang mở trang, khi biết chắc: Safari, Chrome trên iPhone; Chrome trên Android; null khi không rõ
+ * (trình duyệt khác, hay đang ở trong Zalo, Facebook…).
  */
 export const browserName: 'Safari' | 'Chrome' | null = (() => {
   if (inAppBrowser != null) return null;
-  if (isIos) return /CriOS|FxiOS|EdgiOS|OPiOS/.test(agent) ? null : 'Safari';
+  if (isIos) return /CriOS/.test(agent) ? 'Chrome' : IOS_BROWSERS.test(agent) ? null : 'Safari';
   if (!isAndroid || !/Chrome\/\d/.test(agent)) return null;
   return /EdgA|OPR|SamsungBrowser|MiuiBrowser|YaBrowser|UCBrowser|Firefox|HeyTapBrowser|Vivaldi|coc_coc/i.test(agent)
     ? null
     : 'Chrome';
 })();
+
+/**
+ * Đời Safari trên iPhone, iPad, như 27 (cùng số với đời iOS); 0 khi không phải Safari. Không đọc số "iPhone OS": từ iOS
+ * 26 số đó đứng yên ở 18.
+ */
+export const safariVersion = isIos && browserName === 'Safari' ? Number(/Version\/(\d+)/.exec(agent)?.[1] ?? 0) : 0;
 
 function isStandalone(): boolean {
   return (

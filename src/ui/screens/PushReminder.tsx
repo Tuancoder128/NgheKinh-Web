@@ -13,7 +13,7 @@ import {
   sendTestReminder,
 } from '../../app/pushReminder';
 import { calendarExport, forgetCalendarExport, pushRegistration, reminderSettings } from '../../data/userData';
-import { OpenInBrowserButton } from '../components/InAppNotice';
+import { OpenInBrowserButton, OpenStepsButton, showsOpenInBrowser } from '../components/InAppNotice';
 import { Icon } from '../Icon';
 
 /**
@@ -66,6 +66,8 @@ export function PushReminder() {
           </span>
         </p>
         <OpenInBrowserButton />
+        {/* iPhone có nơi không cho nút nào sang Safari (TikTok…): xem cách làm tay. */}
+        {isIos && !showsOpenInBrowser() && <OpenStepsButton />}
       </div>
     );
   }

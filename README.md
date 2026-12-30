@@ -370,7 +370,8 @@ máy không mở được (lỗi khác với khi bác tự đóng bảng) thì t
 - **Sửa thêm:**
   - Bảng chia sẻ của máy không mở được thì chép thay (xem phần trên).
   - Lời chỉ thêm vào màn hình chính trên iPhone có thêm "Không thấy nút đó thì bấm nút ••• trước": Safari iOS 26 để
-    nút Chia sẻ trong nút •••.
+    nút Chia sẻ trong nút •••. Từ 30/12/2026 mỗi đời Safari có các bước riêng (mục "iPhone: chỉ đúng nút của từng
+    nơi").
   - Trình duyệt Samsung Internet được chỉ nút ≡ ở góc dưới, rồi "Thêm trang vào", "Màn hình chờ".
   - Thanh phát nhỏ là một vùng có tên "Bài đang phát" cho trình đọc màn hình.
 
@@ -406,7 +407,8 @@ Còn lại:
   - bấm đường dẫn trong Zalo rồi "Mở bằng trình duyệt", xem trang còn hỏi lấy lại không;
   - lấy lại trên một máy khác.
 - [ ] Máy Samsung: xem chữ "Thêm trang vào", "Màn hình chờ" trong Samsung Internet có đúng không.
-- [ ] iPhone iOS 26: xem nút Chia sẻ có nằm trong nút ••• không.
+- [x] iPhone iOS 26: nút Chia sẻ nằm trong nút ••• (theo người đã thử trên máy thật, mục "iPhone: chỉ đúng nút của từng
+  nơi").
 - [ ] Sửa hai chỗ axe báo ở trên (`PracticeRow`, `TrackRow`).
 
 ## Đợt D: lần sau mở lại cho dễ (chỉ có ở bản web)
@@ -491,7 +493,7 @@ Còn lại:
   - Tách code các phần ít dùng: video, Cài đặt, chuyên đề, tiểu sử, bảng gửi.
 - **Đợt C (thử trên điện thoại thật):**
   - Xiaomi: nút quay lại, gửi qua Zalo/Facebook, nghe khi mất mạng, nhắc tụng bằng thông báo và bằng tệp lịch, TalkBack.
-  - iPhone: thêm vào màn hình chính trên iOS 26, VoiceOver.
+  - iPhone: thêm vào màn hình chính (danh sách ở mục "iPhone: chỉ đúng nút của từng nơi"), VoiceOver.
 
 ## Báo có bản mới
 
@@ -545,8 +547,8 @@ máy), để biết điện thoại đã nhận bản mới chưa: so với gi�
 ## Mở bằng Chrome, Safari từ Zalo; thêm vào màn hình chính một chạm
 
 Không trang web nào tự thêm được vào màn hình chính mà không hỏi: trình duyệt luôn hiện hộp "Cài đặt" (hay "Thêm") của
-nó, bác bấm một lần. iPhone không cho trang tự hỏi, chỉ có cách làm tay (Chia sẻ → Thêm vào MH chính). Trang làm hết
-phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bước ở chỗ có thể làm một chạm:
+nó, bác bấm một lần. iPhone không cho trang tự hỏi, chỉ có cách làm tay, mỗi nơi một khác (mục "iPhone: chỉ đúng nút của
+từng nơi"). Trang làm hết phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bước ở chỗ có thể làm một chạm:
 
 - **Nút vàng "Thêm Nghe Kinh vào màn hình chính" chỉ hiện khi chạm một lần là được** (`installFabShown` trong
   `src/app/installNudge.ts`):
@@ -560,7 +562,7 @@ phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bư�
     (`addViaChrome`). Bấm là mở đúng trang đó bằng Chrome (`openInChromeToAdd` trong `src/app/openInBrowser.ts`); sang
     Chrome thì nút vàng thêm được một chạm. Máy không có Chrome thì trình duyệt mở đường dẫn dự phòng
     `s/mo.html?…&khongchrome=1`: trang ghi `nk.noChrome`, 30 ngày không mời mở Chrome nữa.
-  - iPhone: nút luôn hiện; bấm thì bảng ba bước trong Safari (Apple không cho trang tự thêm).
+  - iPhone: nút luôn hiện; bấm thì bảng các bước, đúng nút của trình duyệt đang mở (Apple không cho trang tự thêm).
   - Bác bấm "Huỷ" ở hộp hỏi thì nút ẩn trong lần mở này; thẻ trong Cài đặt còn các bước tự làm.
 - **Bảng nhắc** (vừa lưu bài): Android chỉ mở khi trình duyệt đã sẵn sàng, với một nút to;
   chưa sẵn sàng thì không mở và không tính là một lần nhắc.
@@ -576,8 +578,10 @@ phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bư�
   - Android: mở bằng Chrome (`intent://…;package=com.android.chrome`). Lần tự thử đi qua một khung ẩn, Zalo không hiểu
     thì không hiện trang báo lỗi. Cách nào đã mở được (khung ẩn hay chính trang) thì máy ghi lại (`nk.openBrowserVia`):
     lần sau tự mở bằng đúng cách đó.
-  - iPhone: mở bằng Safari (`x-safari-https://`, iOS 17 trở lên), tự thử ngay lần đầu. Không được thì nhớ 7 ngày
-    (`nk.autoOpenFailedAt`) rồi mới tự thử lại, để Zalo không báo lỗi mỗi lần mở; mở được một lần thì xoá dấu đó.
+  - iPhone: chỉ trong Zalo mới tự mở bằng Safari (`x-safari-https://`, iOS 17 trở lên), tự thử ngay lần đầu. Không được
+    thì nhớ 7 ngày (`nk.autoOpenFailedAt`) rồi mới tự thử lại, để Zalo không báo lỗi mỗi lần mở; mở được một lần thì xoá
+    dấu đó. Messenger, Facebook, Instagram… thì bác bấm nút (từ 30/12/2026, lý do ở mục "iPhone: chỉ đúng nút của từng
+    nơi").
   - Nút "Mở bằng Chrome" ("Mở bằng Safari" trên iPhone) vẫn ở thẻ Trang chủ, dòng nhắc đầu bài tụng, văn khấn, bài
     được gửi, và bảng chỉ cách. Bấm thì hiện "Đang mở Chrome…". Android: khung ẩn trước, 1,5 giây chưa được thì thử
     bằng chính trang (chỉ ở Zalo, Facebook, Messenger, Instagram). Quá 3 giây mà trang vẫn hiện thì bảng chỉ cách mở
@@ -592,7 +596,8 @@ phần còn lại, và không bao giờ bắt bác chờ hay đọc từng bư�
 - **Trang chuyển `s/mo.html?d=<màn>`** (`public/s/mo.html`): đường dẫn mở Chrome không mang được phần sau dấu `#`, nên
   màn đang xem đi theo `?d=`. Trang ghi dấu `nk.switchedFromInApp` (sessionStorage), hay `nk.noChrome` khi có
   `khongchrome=1`, rồi chuyển sang `#<màn>`; chỉ nhận địa chỉ màn hình bắt đầu bằng `/`, lạ thì về Trang chủ.
-- **Vừa sang trình duyệt** thì chỉ một lời báo, không bật bảng: "Đã mở Nghe Kinh bằng Chrome." Chrome chưa sẵn sàng thì
+- **Vừa sang trình duyệt** thì chỉ một lời báo, không bật bảng (trừ iPhone, khi bác đang xem dở cách thêm vào màn hình
+  chính: mở luôn các bước làm tiếp): "Đã mở Nghe Kinh bằng Chrome." Chrome chưa sẵn sàng thì
   thêm "Lát nữa, ở Trang chủ có nút vàng “Thêm Nghe Kinh vào màn hình chính”: bác chạm vào là thêm." (bài tụng không có
   nút vàng, Trang chủ thì có). Máy đã có biểu tượng rồi (Chrome cho biết qua `getInstalledRelatedApps`, manifest khai
   `related_applications`) thì báo "Nghe Kinh đã có trên màn hình chính…" và thôi nhắc.
@@ -625,15 +630,102 @@ Còn lại (cần điện thoại thật):
 
 - [ ] Bấm đường dẫn Nghe Kinh trong Zalo trên Android: xem Chrome có tự mở đúng bài không. Không tự mở thì chọn trong
   Zalo mở link bằng trình duyệt web (chỗ chọn ở trên) rồi bấm lại.
-- [ ] Trong Zalo trên iPhone (iOS 17 trở lên): xem Safari có tự mở đúng bài không; Zalo có hiện báo lỗi không (không
-  được thì 7 ngày sau trang mới tự thử lại).
-- [ ] Trong Facebook, Messenger: như trên.
+- [ ] Trong Facebook, Messenger trên Android: như trên. (iPhone: danh sách ở mục kế.)
 - [ ] Chrome mở lần đầu (vừa từ Zalo sang): đếm xem bao lâu thì nút vàng hiện; bấm là hộp "Cài đặt" hiện ngay.
 - [ ] Trình duyệt của Xiaomi, Samsung Internet: có nút vàng một chạm không, hay "Mở bằng Chrome để thêm"; bấm thì Chrome
   có mở đúng trang không.
 - [ ] Đã thêm rồi mà bấm lại đường dẫn: Chrome có báo "Nghe Kinh đã có trên màn hình chính" không.
 - [ ] Xiaomi (POCO): bấm "Cài đặt" mà biểu tượng không hiện thì xem trong Cài đặt của máy → Ứng dụng → Chrome → Quyền
   khác, mục "Lối tắt trên màn hình chính" có bị tắt không.
+
+## iPhone: chỉ đúng nút của từng nơi
+
+Người dùng báo (30/12/2026): bấm đường dẫn trong Zalo, Messenger thì trang mở ở trình duyệt khác, nên lời chỉ thêm vào
+màn hình chính trên iPhone không đúng. Thử bản cũ với 31 nơi mở trang (giả tên trình duyệt), thấy ba chỗ sai:
+
+- Mười hai nơi không phải Safari mà trang vẫn chỉ cách của Safari: Facebook đời mới, Threads, WhatsApp, Viber, Telegram,
+  LINE, X, Snapchat, WeChat, TikTok (có bản), trang tìm kiếm Google, nơi không rõ tên. Trong đó không thêm được.
+- Mọi đời Safari, iPad, Chrome dùng chung ba bước, nói nước đôi. iOS 27 đã đổi nút ••• thành nút ba gạch ở bên kia ô địa
+  chỉ, và giấu mục cần tìm sau nút "Xem thêm".
+- Trong Messenger, trang tự mở Safari bằng `x-safari-https://`. Messenger đời mới gặp đường dẫn đó thì ra màn hình
+  trắng.
+
+Từ nay (`iosPlace` trong `src/app/install.ts` nhận ra nơi đang mở, `src/ui/components/iosSteps.ts` giữ các bước):
+
+| Bác đang mở ở đâu | Trang chỉ gì |
+| --- | --- |
+| Safari iOS 27 | nút ba gạch bên trái ô địa chỉ → Chia sẻ → Xem thêm → Thêm vào Màn hình chính → Thêm |
+| Safari iOS 26 | nút ••• bên phải ô địa chỉ → Chia sẻ → Xem thêm → Thêm vào Màn hình chính → Thêm |
+| Safari iOS 18 trở xuống | nút Chia sẻ giữa thanh dưới → Thêm vào Màn hình chính (iOS 17 trở xuống: MH chính) → Thêm |
+| Safari trên iPad | nút Chia sẻ góc trên bên phải → (từ iOS 26: Xem thêm →) Thêm vào Màn hình chính → Thêm |
+| Chrome | nút Chia sẻ bên phải ô địa chỉ → Thêm vào Màn hình chính → Thêm |
+| Edge, Firefox, Opera… | nút Chia sẻ, không thấy thì ≡ hoặc ••• → Thêm vào Màn hình chính → Thêm |
+| Trong Zalo | tự thử mở Safari; nút "Mở bằng Safari"; không được thì ••• → Mở bằng Safari |
+| Messenger, Facebook, Instagram, Threads | nút "Mở bằng Safari"; không được thì ••• → "… trình duyệt bên ngoài" |
+| TikTok, X, Snapchat, WeChat | không nút nào đi được, chỉ luôn ••• → Mở bằng Safari |
+| WhatsApp, Viber, Telegram, LINE, Google, nơi lạ | nút "Mở bằng Safari"; không được thì ••• → Mở bằng Safari |
+
+- **Nút "Mở bằng Safari" là một đường dẫn thật** (`safariLink`), vì có nơi chỉ cho đi khi chính bác chạm vào. Mỗi nơi
+  chịu một kiểu (`safariWayOut`): Messenger `fb-messenger://extbrowser/?url=`, Instagram `instagram://extbrowser/?url=`,
+  Threads `barcelona://extbrowser/?url=`, LINE `openExternalBrowser=1`, còn lại `x-safari-https://`. Quá 3 giây mà trang
+  vẫn hiện thì bảng các bước tự mở.
+- **Chỉ Zalo mới tự mở** lúc vừa vào trang. Tự thử mà mất cả trang (dấu `nk.openBrowserPageTry` còn đó lúc mở lại) thì
+  thôi tự thử hẳn (`nk.openBrowserVia` = `none`), nút vẫn còn.
+- **Sang Safari là làm tiếp luôn:** bảng chỉ cách mở Safari đang mở thì địa chỉ trang mang dấu `?them=1` (`markAddress`
+  trong `src/app/installNudge.ts`). Bác chọn "Mở bằng Safari" trong trình đơn của Zalo thì địa chỉ đó đi theo, bên
+  Safari mở sẵn bảng các bước ("Đã mở bằng Safari. Bác làm tiếp các bước này nhé."). Nút "Mở bằng Safari" trong bảng,
+  thẻ thì đi qua `s/mo.html?…&them=1`. Đóng bảng, tải lại trang là hết dấu.
+- **Nút "Chép đường dẫn"** ở cuối bảng, cho nơi nào không tìm ra trình đơn. Messenger, Facebook trên iPhone không cho
+  dùng `navigator.clipboard`, nên trang chép bằng lệnh cũ `execCommand('copy')` trước.
+- Bảng các bước trên iPhone dặn đọc hết rồi hãy làm: bấm nút đầu tiên là bảng của Safari che mất. Messenger cũng có chỗ
+  chọn để luôn mở đường dẫn bằng trình duyệt, ghi ở cuối bảng như của Zalo.
+
+Nguồn (đọc ngày 30/12/2026):
+
+- iOS 27:
+  [addtohome.com, thử trên iPhone 15 thật, 17/12/2026](https://addtohome.com/blog/add-website-to-iphone-home-screen),
+  [hướng dẫn iPhone của Apple](https://support.apple.com/vi-vn/guide/iphone/iphea86e5236/ios). iOS 26:
+  [addtohome.com](https://addtohome.com/blog/ios-26-add-to-home-screen-instructions),
+  [Viblo, thử trên iPhone thật iOS 17.0 và 26.0.1](https://viblo.asia/p/lam-sao-de-nguoi-dung-iphone-them-web-app-pwa-vao-man-hinh-chinh-nhung-gi-minh-rut-ra-khi-thu-tren-may-that-pPLkNa0ZJRZ).
+  iPad: [Apple](https://support.apple.com/vi-vn/guide/ipad/ipadc602b75b/ipados). Chrome:
+  [Google](https://support.google.com/chrome/answer/9658361?hl=vi&co=GENIE.Platform%3DiOS).
+- Chữ tiếng Việt trên nút lấy từ tệp chữ của iOS 15 tới 27
+  ([applelocalization.com](https://applelocalization.com/ios/search?q=Add%20to%20Home%20Screen&l=en&l=vi)).
+- Đường dẫn mở Safari: [inapp-debugger, 27/12/2026](https://github.com/shalanah/inapp-debugger) (Messenger màn hình
+  trắng; TikTok, X, Snapchat, WeChat chặn),
+  [addtohome.com về Instagram](https://addtohome.com/blog/instagram-in-app-browser-open-safari).
+- Messenger, Facebook trên iPhone thật (tên trình duyệt, trình đơn •••, lệnh chép): dự án Moodeng, 10/2026,
+  [1204](https://github.com/Moodeng-Credit/Moodeng-Credit-Main/pull/1204),
+  [1211](https://github.com/Moodeng-Credit/Moodeng-Credit-Main/pull/1211),
+  [1220](https://github.com/Moodeng-Credit/Moodeng-Credit-Main/pull/1220).
+- Trình đơn ••• của Zalo:
+  [QuanTriMang](https://quantrimang.com/cong-nghe/cach-mo-link-tren-zalo-bang-trinh-duyet-199742). Chỗ chọn trong
+  Messenger:
+  [FPT Shop](https://fptshop.com.vn/tin-tuc/thu-thuat/cach-sua-loi-messenger-khong-mo-duoc-lien-ket-tiktok-180326).
+
+Chưa thấy ai công bố đã thử `x-safari-https://` trong Zalo trên iPhone thật; chữ tiếng Việt trong trình đơn ••• đời mới
+của Messenger, Facebook, Instagram cũng chưa kiểm được (bản tiếng Anh là "Open in external browser").
+
+Đã thử trên bản build, Chrome giả iPhone, và WebKit (bộ máy của Safari) cho các đường đi chính:
+
+- 31 nơi trên iPhone, iPad: nhận ra đúng nơi, đúng các bước, không lỗi. 8 nơi trên Android: giống hệt bản trước.
+- Zalo: tự thử đúng một lần, không được thì 7 ngày sau mới thử lại, không bật bảng. Messenger: không tự mở; chạm nút là
+  đi bằng đường dẫn thật, chạm hai lần liền chỉ tính một, 3 giây không mở ra thì bảng hiện kèm lời báo.
+- Dấu `?them=1`: có khi bảng mở, hết khi đóng bảng bằng nút Đóng, nút quay lại, phím Esc hay tải lại trang. Mở bằng địa
+  chỉ có dấu thì bảng các bước tự hiện một lần, đúng bài; đường dẫn bản sao vẫn hỏi lấy lại như cũ; mất mạng vẫn mở
+  được.
+- Chép: chọn đủ địa chỉ, không bật bàn phím, bảng không nhảy; cả hai lệnh đều bị chặn thì hiện địa chỉ để gõ tay.
+- Khổ 320 tới 1180 px, năm cỡ chữ, nền sáng và tối: không tràn ngang, chữ nhỏ nhất 14 px (ở cỡ "Vừa"), nút thấp nhất
+  48 px, axe không báo lỗi. Bảng của Safari iOS 26, 27 hiện đủ năm bước ở 390 × 690 px, không phải cuộn.
+
+Còn lại (cần iPhone thật):
+
+- [ ] Bấm đường dẫn trong Zalo: Safari có tự mở đúng bài không, Zalo có báo lỗi không. Không tự mở thì bấm "Mở bằng
+  Safari", rồi thử ••• → "Mở bằng Safari": bên Safari bảng các bước có hiện sẵn không.
+- [ ] Bấm đường dẫn trong Messenger, Facebook: nút "Mở bằng Safari" có mở được không; trong trình đơn ••• dòng đó ghi
+  chữ gì.
+- [ ] Trong Messenger, Zalo: "Chép đường dẫn" rồi dán vào Safari.
+- [ ] Safari iOS 26, 27: làm theo năm bước xem có đúng nút không.
 
 ## Nói để điền chữ: chỉ họ tên nghe được, các điều sau nói mãi không ra chữ
 

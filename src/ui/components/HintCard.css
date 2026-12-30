@@ -72,6 +72,15 @@
   color: var(--primary);
 }
 
+/* Lời dặn thêm dưới một bước, cho máy khác một chút (iosSteps.ts). */
+.hint-card__step-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--on-surface-variant);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
 .hint-card__actions {
   display: flex;
   flex-wrap: wrap;
@@ -124,6 +133,25 @@
   font-size: 1.125rem;
 }
 
+/* iPhone, trong Zalo, Messenger…: nút chép đường dẫn ở cuối bảng. */
+.install-sheet__copy {
+  width: 100%;
+  max-width: 480px;
+  min-height: 52px;
+  margin-top: 12px;
+}
+
+/* Ô chữ bác không thấy, chỉ có trong lúc chép (InstallSheet.tsx). Chữ dưới 16px thì iPhone phóng to trang. */
+.copy-field {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  font-size: 16px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Hình trên nút thêm (thẻ, bảng nhắc): điện thoại, hay vòng xoay lúc đang chờ trình duyệt. Khung cố định để nút không
    nhảy khi đổi hình. */
 .hint-card__add-icon {
@@ -163,17 +191,22 @@
   align-self: stretch;
   justify-content: center;
   min-height: 52px;
+  padding-block: 8px; /* máy nhỏ, cỡ chữ to: nút xuống hai dòng */
 }
 
 /* Nút "Mở bằng Chrome" ("Mở bằng Safari" trên iPhone, OpenInBrowserButton): to, nền đầy, trải hết bề ngang trên
-   điện thoại. */
+   điện thoại. Trên iPhone nút là một đường dẫn: bác giữ tay lâu thì không bật bảng xem trước đường dẫn. */
 .open-in-browser {
   align-self: stretch;
   min-height: 56px;
+  padding-block: 8px;
   font-size: 1.125rem;
+  text-decoration: none;
+  -webkit-touch-callout: none;
 }
 
-.hint-card__actions .open-in-browser {
+.hint-card__actions .open-in-browser,
+.hint-card__actions .in-app-notice__button {
   flex: 1 1 100%;
 }
 
@@ -219,7 +252,13 @@
     padding: 0 24px;
   }
 
-  .hint-card__actions .open-in-browser {
+  .hint-card__actions .open-in-browser,
+  .hint-card__actions .in-app-notice__button {
     flex: 0 0 auto;
+  }
+
+  .install-sheet__copy {
+    width: auto;
+    padding: 0 24px;
   }
 }

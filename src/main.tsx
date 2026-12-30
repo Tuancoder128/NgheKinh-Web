@@ -7,7 +7,7 @@ import { reopenRecentChant } from './app/actions';
 import { App } from './app/App';
 import { startAppearance } from './app/appearance';
 import { startInstallHelp } from './app/install';
-import { startInstallNudge } from './app/installNudge';
+import { startInstallNudge, takeAddMark } from './app/installNudge';
 import { startNavigation } from './app/nav';
 import { startNoZoom } from './app/noZoom';
 import { startAutoOpenInBrowser } from './app/openInBrowser';
@@ -32,6 +32,8 @@ startInstallHelp();
 // Bấm đường dẫn trong Zalo, Facebook…: tự mở bằng Chrome (Android), Safari (iPhone). Gọi trước khi đường dẫn bản sao
 // (#/lay-lai/…) bị lấy ra khỏi địa chỉ, để bản sao đi theo sang trình duyệt.
 startAutoOpenInBrowser();
+// iPhone, vừa từ Zalo, Messenger… sang Safari để thêm vào màn hình chính: lấy dấu đó ra khỏi địa chỉ.
+takeAddMark();
 // Có bản mới thì báo cho bác bấm "Tải lại" (chỉ ở bản đã build). Hỏi ngay từ đầu, trong lúc trang còn đang dựng.
 const hasServiceWorker = import.meta.env.PROD && 'serviceWorker' in navigator;
 if (hasServiceWorker) startUpdateWatch();

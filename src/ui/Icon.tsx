@@ -66,6 +66,10 @@ import sms from '@material-design-icons/svg/round/sms.svg?raw';
 import menu from '@material-design-icons/svg/round/menu.svg?raw';
 import cloudUpload from '@material-design-icons/svg/round/cloud_upload.svg?raw';
 import infoOutlined from '@material-design-icons/svg/outlined/info.svg?raw';
+import notes from '@material-design-icons/svg/round/notes.svg?raw';
+import addBox from '@material-design-icons/svg/outlined/add_box.svg?raw';
+import expandCircleDown from '@material-design-icons/svg/outlined/expand_circle_down.svg?raw';
+import explore from '@material-design-icons/svg/outlined/explore.svg?raw';
 import dharmaWheel from '../assets/vectors/dharma-wheel.svg?raw';
 import incense from '../assets/vectors/incense.svg?raw';
 import lotus from '../assets/vectors/lotus.svg?raw';
@@ -87,6 +91,7 @@ const inner = (svg: string) => svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<
 
 const MATERIAL = {
   add,
+  addBox,
   addToHomeScreen,
   arrowBack,
   arrowDownward,
@@ -102,6 +107,8 @@ const MATERIAL = {
   copyright,
   download,
   downloadDone,
+  expandCircleDown,
+  explore,
   favorite,
   favoriteBorder,
   formatListBulleted,
@@ -121,6 +128,7 @@ const MATERIAL = {
   mic,
   moreHoriz,
   moreVert,
+  notes,
   notificationsActive,
   notificationsNone,
   notificationsOff,
