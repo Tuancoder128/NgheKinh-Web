@@ -231,6 +231,7 @@
 }
 
 .lunar-day {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -265,7 +266,7 @@
 }
 
 @media (hover: hover) {
-  .lunar-day--button:enabled:hover {
+  .lunar-day--button:enabled:not(.lunar-day--marked):hover {
     background: var(--paper-peach);
   }
 }
@@ -290,6 +291,38 @@
 .lunar-day--marked .lunar-day__solar,
 .lunar-day--marked .lunar-day__lunar {
   color: #2c1200;
+}
+
+/* Dấu của ngày có lễ (chấm tròn, góc phải), ngày có giỗ (hình thoi, góc trái); viền màu giấy tách khỏi ô vàng. */
+.day-badge {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b87000;
+}
+
+.day-badge--memorial {
+  border-radius: 1px;
+  background: #724625;
+  transform: rotate(45deg);
+}
+
+/* Dấu nằm vắt lên góc bo của ô, không bị cắt (.pressable cắt mọi thứ thò ra ngoài). */
+.lunar-day.pressable {
+  overflow: visible;
+}
+
+.lunar-day .day-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+
+.lunar-day .day-badge--memorial {
+  right: auto;
+  left: 1px;
 }
 
 /* Đáy tờ lịch: sóng nhạt hết bề ngang, hoa sen ở góc phải, sau các ngày. */

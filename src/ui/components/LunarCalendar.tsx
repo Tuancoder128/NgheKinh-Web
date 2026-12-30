@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { lunarDayLabel, SHORT_WEEKDAYS, weekdayLabel } from '../../domain/dates';
+import type { DayEventKind } from '../../domain/dayEvents';
 import { daysBetween, dayOfWeek, plusDays, sameDate, today, type LocalDate } from '../../domain/localDate';
 import {
   clampMonth,
@@ -33,6 +34,8 @@ interface LunarCalendarProps {
   onPick?: (day: CalendarDay) => void;
   /** Ngày cuối cùng chọn được, các ngày sau thì mờ đi; không có thì chọn ngày nào cũng được. */
   until?: LocalDate;
+  /** Dấu ở góc ô của ngày có lễ, có giỗ; không có thì lịch không đánh dấu ngày nào. */
+  badges?: (date: LocalDate) => readonly DayEventKind[];
   /** Lời đọc thêm về một ngày cho trình đọc màn hình, như "đã tụng". */
   note?: (date: LocalDate) => string | null;
 }
@@ -40,13 +43,15 @@ interface LunarCalendarProps {
 /**
  * Tờ lịch tháng có cả ngày dương (số to) và ngày âm (số nhỏ ở dưới) như lịch treo tường, vẽ theo ảnh mẫu người dùng đưa
  * (26/12/2026): giấy kem, thanh thứ màu nâu, Chủ nhật, mùng 1, rằm chữ vàng, hoa sen ở góc. Dùng để chọn ngày giỗ
- * (MemorialDays.tsx) và làm lịch công phu (PracticeCalendar.tsx). Mùng 1 ghi cả tháng ("1/11"). Mũi tên hai bên sang tháng
- * trước, tháng sau; hai ô ở giữa tới thẳng một tháng của nhiều năm trước.
+ * (MemorialDays.tsx), làm lịch công phu (PracticeCalendar.tsx) và lịch âm dương xem hằng ngày (DayCalendar.tsx). Mùng 1
+ * ghi cả tháng ("1/11"). Mũi tên hai bên sang tháng trước, tháng sau; hai ô ở giữa tới thẳng một tháng của nhiều năm
+ * trước.
  *
  * Lịch lúc nào cũng cao sáu hàng, dòng "Âm lịch" luôn chừa đủ chỗ cho dòng dài nhất: bác bấm mũi tên liền mấy lần thì mọi
  * thứ đứng yên dưới ngón tay, không chạm nhầm một ngày.
  */
-export function LunarCalendar({ view, onView, first, last, marked, onPick, until, note }: LunarCalendarProps) {
+export function LunarCalendar(props: LunarCalendarProps) {
+  const { view, onView, first, last, marked, onPick, until, badges, note } = props;
   const now = today();
   const days = useMemo(() => monthDays(view), [view.year, view.month]);
   const grid = useRef<HTMLDivElement>(null);
@@ -177,6 +182,7 @@ export function LunarCalendar({ view, onView, first, last, marked, onPick, until
             <>
               <span class="lunar-day__solar">{date.day}</span>
               <span class="lunar-day__lunar">{lunar.day === 1 ? `1/${lunar.month}` : lunar.day}</span>
+              {badges?.(date).map((kind) => <DayBadge key={kind} kind={kind} />)}
             </>
           );
           if (!onPick) {
@@ -208,6 +214,11 @@ export function LunarCalendar({ view, onView, first, last, marked, onPick, until
       <PaperPond />
     </div>
   );
+}
+
+/** Dấu của ngày có lễ là chấm tròn, ngày có giỗ là hình thoi: khác cả hình, bác khó nhìn màu vẫn phân biệt được. */
+export function DayBadge({ kind }: { kind: DayEventKind }) {
+  return <span class={`day-badge day-badge--${kind}`} aria-hidden="true" />;
 }
 
 /** Chật phải xuống dòng thì không cắt giữa "tháng Chạp", "năm Bính Ngọ". */

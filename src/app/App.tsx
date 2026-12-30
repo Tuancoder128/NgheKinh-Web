@@ -3,6 +3,7 @@ import { catalogError, catalogIndex } from '../data/catalog';
 import { chantingNow } from '../reading/practice';
 import { AppBackdrop } from '../ui/components/AppBackdrop';
 import { BottomNavBar } from '../ui/components/BottomNavBar';
+import { DayCalendarSheet } from '../ui/components/DayCalendar';
 import { InstallFab } from '../ui/components/InstallFab';
 import { InstallSheet } from '../ui/components/InstallSheet';
 import { MemorialSheets } from '../ui/components/MemorialDays';
@@ -46,6 +47,8 @@ export function App() {
       <ShareSheet />
       {/* Bảng ghi ngày giỗ trong nhà, mở từ Trang chủ hay Cài đặt. */}
       <MemorialSheets />
+      {/* Lịch âm dương, mở từ thẻ "Hôm nay" ở Trang chủ hay từ ô tìm kiếm. */}
+      <DayCalendarSheet />
       {/* Bảng các bài có sẵn trong máy, mở từ màn đang phát, Cài đặt hay thẻ báo mất mạng. */}
       <StoredAudioSheets />
       {/* Bảng nhắc thêm Nghe Kinh vào màn hình chính, hiện đúng lúc bác cần (src/app/installNudge.ts). */}

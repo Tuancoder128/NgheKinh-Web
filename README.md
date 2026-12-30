@@ -1573,9 +1573,9 @@ Cách làm:
 - `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là nút và các bảng. Những ngày
   nhắc nằm một chỗ (`MEMORIAL_NOTICE_DAYS`), dùng cho cả thông báo và tệp lịch; ngay dưới là câu viết ra cho các bảng, thẻ
   (`MEMORIAL_SCHEDULE`).
-- Lịch là `src/ui/components/LunarCalendar.tsx` (dùng chung với lịch công phu), các ngày trong tháng ở
-  `src/domain/lunarMonth.ts`, dùng chung cách tính ngày âm với phần còn lại của trang. Ngày giỗ vẫn lưu theo âm lịch như
-  trước. Lịch lúc nào cũng cao sáu hàng: bấm mũi tên liền mấy lần thì nút đứng yên, không chạm nhầm một ngày.
+- Lịch là `src/ui/components/LunarCalendar.tsx` (dùng chung với lịch công phu, lịch xem hằng ngày), các ngày trong tháng
+  ở `src/domain/lunarMonth.ts`, dùng chung cách tính ngày âm với phần còn lại của trang. Ngày giỗ vẫn lưu theo âm lịch
+  như trước. Lịch lúc nào cũng cao sáu hàng: bấm mũi tên liền mấy lần thì nút đứng yên, không chạm nhầm một ngày.
 - Nút "Lưu ngày giỗ" nằm sẵn ở đáy bảng, vì bảng có lịch dài hơn màn hình điện thoại. Từ 720 px thì giỗ của ai ở bên
   trái, lịch ở bên phải.
 - Người chỉ có tên để ở khoá riêng (`undatedMemorials` trong `src/data/userData.ts`), không chung với `memorialDays`: mọi
@@ -1672,8 +1672,8 @@ Tìm theo tên bác hay gọi:
   hỏi tụng tiếp vẫn hiện.
 - **Ngày giỗ:** "giỗ", "đám giỗ" ra phần Ngày giỗ trong nhà; "49 ngày", "giỗ đầu", "mới mất" ra chỗ tính lễ (ở dưới).
 - "Sanh" với "sinh" coi như một. "Kinh cầu siêu", "lễ Vu Lan" không ra gì thì trang tự tìm "cầu siêu", "Vu Lan".
-- **Vẫn không ra** vì trang chưa có lời: Phổ Môn, Kim Cang, ông Táo, giao thừa, nhập trạch, khai trương… Còn "Chú Lăng
-  Nghiêm" thì chỉ có câu tâm chú trong Kinh Cứu Khổ, thẻ ghi rõ như vậy.
+- **Vẫn không ra** vì trang chưa có lời: Phổ Môn, Kim Cang, ông Táo, nhập trạch, khai trương… Còn "Chú Lăng Nghiêm" thì
+  chỉ có câu tâm chú trong Kinh Cứu Khổ, thẻ ghi rõ như vậy.
 
 Ngày vía Quan Âm, lễ Phật thành đạo:
 
@@ -1752,7 +1752,7 @@ Người dùng đưa ảnh một tờ lịch (26/12/2026), nhờ làm lịch ghi
 
 Cách làm: `src/ui/components/LunarCalendar.tsx` vẽ tờ lịch, hoa sen và sóng ở `LunarCalendarArt.tsx`;
 `PracticeCalendar.tsx` thêm chú thích và thẻ ghi số ngày. Cỡ chữ bên trong tính theo bề ngang tờ lịch, nên lịch nằm ở
-bảng rộng hay hẹp đều vừa.
+bảng rộng hay hẹp đều vừa. Lịch âm dương xem hằng ngày (mục dưới) cũng dùng tờ lịch này.
 
 Đã thử trên bản build: đổi tháng, năm bằng mũi tên và ô chọn, tháng đầu và tháng cuối, sang năm mới, chưa tụng ngày nào,
 nhiều năm; đi bằng phím mũi tên, trình đọc màn hình. 120 cảnh từ 320 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ:
@@ -1760,6 +1760,69 @@ không tràn, chữ từ 14 px, ô chạm của lịch ngày giỗ từ 38 × 46
 
 - [ ] Điện thoại thật: chạm dòng "ngày tụng liên tiếp" ở Trang chủ, bấm mũi tên lùi vài tháng, chọn tháng, năm; xem số có
   rõ không, có đúng với lịch treo tường ở nhà không.
+
+## Văn khấn Giao thừa, lịch âm dương xem hằng ngày
+
+Hai việc người dùng nhờ (29/12/2026). Bản Android, iOS chưa có.
+
+Văn khấn Giao thừa (`#/van-khan/giao-thua`):
+
+- **Lời người dùng đưa.** Người dùng gọi là văn khấn ông Công ông Táo, nhưng lời là bài cúng giao thừa ngoài trời ("Nay
+  là phút giao thừa năm… chuyển sang năm…"), nên trang ghi đúng tên bài, kẻo bác đọc nhầm vào ngày 23 tháng Chạp. Bài
+  cúng ông Công ông Táo thì trang chưa có.
+- **Năm nào đọc cũng đúng năm đó:** tên hai năm ("Bính Ngọ chuyển sang năm Đinh Mùi") và ba vị quan của mỗi năm (Hành
+  khiển, Hành binh, Phán quan) tự đổi, mười hai năm một vòng. Năm Ngọ, năm Mùi theo lời người dùng đưa; mười năm kia
+  theo bảng đăng trên
+  [Thể thao & Văn hóa](https://thethaovanhoa.vn/cung-giao-thua-tet-binh-than-2016-khac-gi-moi-nam-20160206231432089.htm),
+  [VietNamNet](https://infonet.vietnamnet.vn/vuong-hieu-12-vi-hanh-khien-va-phan-quan-theo-tung-con-giap-129230.html),
+  [Znews](https://znews.vn/le-tru-tich-va-chuyen-ban-giao-cu-moi-trong-dem-giao-thua-post1395624.html); có nơi chép khác
+  vài tên. Sang tháng Giêng thì bài vẫn là giao thừa vừa qua, vì bác khấn lúc sang canh thì máy đã ghi mùng 1.
+- **Sửa một chữ trong lời được đưa:** "Quan cũ về triều để khuyết lưu phúc lưu ân" thành "về triều đế khuyết, lưu phúc
+  lưu ân" (đế khuyết là cung vua), như [VOH](https://voh.com.vn/thuong-thuc/van-khan-giao-thua-511672.html) và
+  [Báo Hà Tĩnh](https://baohatinh.vn/van-khan-giao-thua-tet-at-ty-nam-2025-day-du-chuan-xac-va-ngan-gon-nhat-post281860.html)
+  đăng.
+- **Năm sinh** có chỗ trống riêng trong bài này: chạm vào để ghi hay nói, chưa ghi thì bài nhắc "tự nói năm sinh". Các
+  bài khác vẫn đọc năm sinh ngay sau tên.
+
+Lịch âm dương:
+
+- **Vì sao:** Trang chủ chỉ ghi ngày âm của hôm nay. Bác muốn biết một ngày khác là ngày âm nào thì chưa có chỗ xem.
+- **Mở từ dòng ngày âm** ở thẻ Hôm nay, nay có chữ "Xem lịch", hay gõ "lịch âm", "xem lịch" ở ô tìm kiếm. Trang chủ
+  không thêm nút mới.
+- **Chạm một ngày** thì thẻ ở dưới ghi ngày đó là ngày âm nào, năm gì, còn mấy ngày nữa hay đã qua mấy ngày, có lễ gì,
+  giỗ ai. Nút "Về hôm nay" đưa lịch về tháng này. Lần nào mở lịch cũng là hôm nay.
+- **Dấu trên lịch:** chấm tròn ở góc phải là rằm, mùng 1, ngày vía; hình thoi ở góc trái là ngày giỗ nhà mình. Khác cả
+  hình lẫn chỗ, nên bác khó phân biệt màu vẫn nhận ra. Danh sách "Trong tháng…" ở dưới ghi tên từng ngày.
+- **Xem được từ tháng 1/1900 tới tháng 12/2050**, vì từ năm 2054 cách tính ngày âm có ngày sai. Trước năm 1976 thì thẻ
+  nhắc lịch in hồi đó có tháng lệch một ngày, như ở bảng ghi ngày giỗ.
+- **Tháng đã qua hơn một năm thì không ghi ngày giỗ:** trang không biết các cụ mất năm nào, kẻo lịch năm 1975 lại có giỗ
+  của người khi đó còn sống.
+
+Cách làm:
+
+- `src/data/vanKhan.json` giữ văn khấn chỉ có ở bản web, `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép
+  từ Android. `src/domain/newYearEve.ts` cho biết đang là giao thừa năm nào, các vị quan là ai;
+  `src/domain/prayerFill.ts` điền vào bài.
+- `src/ui/components/DayCalendar.tsx` là bảng lịch, dùng lại tờ lịch ở mục trên, thêm `badges` để đánh dấu ngày.
+  `src/domain/dayEvents.ts` cho biết trong tháng có những ngày nào, lấy từ `specialDays.ts` và `remindedMemorials`.
+- Điện thoại thấp thì chọn ngày xong bảng tự kéo thẻ lên cho bác thấy, và bỏ qua cú chạm tới ngay sau đó, kẻo bác chạm
+  đúp lại trúng ngày khác.
+
+Đã thử:
+
+- Lời khấn so với lời người dùng đưa: 424 chữ, chỉ khác chữ "đế". Các ngày quanh giao thừa từ 2026 tới 2033 đều ra đúng
+  năm. Lời các bài khấn, bài tụng cũ sau khi điền tên, ngày: 8.261 dòng, 12 trường hợp, giống bản trước từng chữ.
+- Lịch: 55.152 ngày từ 1900 tới 2050 nối nhau, không sót ngày nào; mùng 1 Tết của mười năm đúng ngày; ngày giỗ trên lịch
+  khớp với phần nhắc giỗ trong 60 tháng.
+- Tìm kiếm, so bản trước với bản này: 272 chữ, gõ có dấu và không dấu, chữ nào trước đây ra thì nay vẫn ra. Trong 54 chữ
+  hay tìm (mục trên) còn 14 chữ không ra.
+- Trên bản build (Chrome, từ 320 px chữ to nhất tới 1440 px, nền tối và nền sáng): đổi tháng, chạm đúp, bàn phím, nút
+  quay lại, tháng nhuận, hai đầu lịch; mở bài khấn, chữ tự chạy, ghi năm sinh, gửi cho người thân, mở từ đường dẫn. Ép
+  trình duyệt chậm 6 lần thì không rơi cú chạm nào. axe-core không báo lỗi.
+
+- [ ] Điện thoại thật: chạm dòng ngày âm ở Trang chủ, chạm vài ngày, đổi vài tháng; xem dấu có dễ thấy không, ngày có
+  đúng với lịch treo tường ở nhà không.
+- [ ] Điện thoại thật: mở Văn khấn Giao thừa, chạm chỗ năm sinh rồi nói, xem bài có điền đúng không.
 
 ## Nhẹ máy, dễ nghe tiếp
 

@@ -18,7 +18,7 @@ import {
 import { timeLabel, weekdayLabel } from '../../domain/dates';
 import { plusDays, sameDate, today } from '../../domain/localDate';
 import { toLunar } from '../../domain/lunar';
-import { compareMonths, monthOf, type CalendarDay, type SolarMonth } from '../../domain/lunarMonth';
+import { compareMonths, FIRST_MONTH, monthOf, type CalendarDay } from '../../domain/lunarMonth';
 import {
   byNextDate,
   cleanMemorialName,
@@ -272,8 +272,6 @@ function MemorialReminder() {
 /** Người hay được làm giỗ trong nhà: chạm là điền vào ô tên. */
 const PEOPLE = ['Ông nội', 'Bà nội', 'Ông ngoại', 'Bà ngoại', 'Cha', 'Mẹ', 'Chồng', 'Vợ'];
 
-/** Lịch lùi được tới tháng này, đủ để tìm ngày mất của ông bà, cụ kỵ. */
-const FIRST_MONTH: SolarMonth = { year: 1900, month: 1 };
 /** Lần giỗ sắp tới xa nhất là 385 ngày nữa: đang tháng 12 thì có thể rơi vào năm sau nữa. */
 const YEARS_AHEAD = 2;
 /** Chưa dời lễ nào. */

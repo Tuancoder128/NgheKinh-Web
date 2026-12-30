@@ -2,7 +2,8 @@ import { lunarMonthLabel } from './dates';
 import type { LocalDate } from './localDate';
 import { lunarYearName, toLunar, type LunarDate } from './lunar';
 
-// Lịch tháng có cả ngày dương và ngày âm (chỉ có ở bản web): chọn ngày giỗ, lịch công phu (LunarCalendar.tsx).
+// Lịch tháng có cả ngày dương và ngày âm (chỉ có ở bản web): lịch âm dương xem hằng ngày, chọn ngày giỗ, lịch công phu
+// (LunarCalendar.tsx).
 
 /** Một tháng dương lịch; [month] từ 1 tới 12. */
 export interface SolarMonth {
@@ -15,6 +16,17 @@ export interface CalendarDay {
   readonly date: LocalDate;
   readonly lunar: LunarDate;
 }
+
+/** Lịch lùi được tới tháng này, đủ để tìm ngày mất của ông bà, cụ kỵ. */
+export const FIRST_MONTH: SolarMonth = { year: 1900, month: 1 };
+/** Lịch âm dương xem được tới tháng này. Từ năm 2054 cách tính ngày âm (lunar.ts) có ngày sai. */
+export const LAST_MONTH: SolarMonth = { year: 2050, month: 12 };
+
+/**
+ * Trước năm này lịch in có tháng lệch một ngày so với cách tính bây giờ (theo giờ Hà Nội): miền Bắc đổi cách tính từ
+ * 1/1/1968 (Quyết định 121/CP), miền Nam dùng giờ sớm hơn một tiếng tới 13/6/1975.
+ */
+export const SAME_CALENDAR_SINCE = 1976;
 
 export function monthOf({ year, month }: LocalDate): SolarMonth {
   return { year, month };

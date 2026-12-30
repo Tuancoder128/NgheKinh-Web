@@ -2,6 +2,7 @@ import type { HtmlTagDescriptor, Plugin } from 'vite';
 import catalog from '../public/data/catalog.json';
 import tungKinh from '../src/data/tungKinh.json';
 import vanCung from '../src/data/vanCung.json';
+import vanKhan from '../src/data/vanKhan.json';
 import { MOVED_PRAYERS } from '../src/domain/moved';
 
 // Trang xem trước khi gửi bài cho người thân (chỉ có ở bản web). Địa chỉ các màn dùng dấu # (#/nghe/<mã bài>), mà
@@ -124,7 +125,8 @@ export function sharePages(): Plugin {
         const description = `${about ? `${about}. ` : ''}Bấm để nghe trên Nghe Kinh.`;
         emit('nghe', track.id, track.title, `Cùng nghe ${track.title}`, description);
       }
-      // Bài chỉ có ở bản web (tungKinh.json, vanCung.json) không nằm trong catalog.json: xem withWebOnly ở catalog.ts.
+      // Bài chỉ có ở bản web (tungKinh.json, vanCung.json, vanKhan.json) không nằm trong catalog.json: xem withWebOnly
+      // ở catalog.ts.
       const webOnly = [...tungKinh.chants, ...vanCung.chants] as CatalogData['chants'];
       for (const chant of [...data.chants, ...webOnly]) {
         const about = chant.subtitle ? `${chant.subtitle}. ` : '';
@@ -133,7 +135,7 @@ export function sharePages(): Plugin {
         emit('tung-kinh', chant.id, chant.title, title, description);
         if (MOVED_PRAYERS.has(chant.id)) emit('tung-kinh', chant.id, chant.title, title, description, 'van-khan');
       }
-      for (const prayer of data.prayers) {
+      for (const prayer of [...data.prayers, ...vanKhan.prayers]) {
         const about = prayer.meaning ? `${prayer.meaning.trim()} ` : '';
         emit('van-khan', prayer.id, prayer.title, prayer.title, `${about}Đọc văn khấn trên Nghe Kinh.`);
       }

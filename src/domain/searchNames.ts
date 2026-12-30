@@ -117,6 +117,36 @@ export const RITE_NAMES = [
 /** Tìm chỗ ghi, xem ngày giỗ trong nhà. */
 export const MEMORIAL_NAMES = ['giỗ', 'đám giỗ', 'ngày mất'];
 
+/**
+ * Tìm tờ lịch âm dương. Không ghi "xem ngày": người ta hay nói vậy khi xem ngày tốt xấu, trang không có. Chữ "lịch"
+ * đứng một mình thì xét riêng ở [asksForCalendar]: "lịch sử Đức Phật" không phải tìm lịch.
+ */
+const CALENDAR_NAMES = [
+  'lịch âm',
+  'âm lịch',
+  'lịch dương',
+  'dương lịch',
+  'lịch vạn niên',
+  'lịch ta',
+  'lịch tháng',
+  'lịch năm',
+  'lịch hôm nay',
+  'lịch hằng ngày',
+  'lịch hàng ngày',
+  'lịch treo tường',
+  'lịch tết',
+  'xem lịch',
+  'tờ lịch',
+  'ngày âm',
+  'xem ngày âm',
+  'đổi ngày âm',
+  'đổi ngày dương',
+  'đổi lịch',
+  'hôm nay ngày',
+  'hôm nay là ngày',
+  'hôm nay mùng',
+];
+
 /** Chữ hay gõ trước tên bài: "bài thần chú…", "nam mô đức…", "cách tính…". */
 const LEADING = (
   'kinh bài thần chú tụng trì đọc nghe niệm nam mô đức phật bồ tát mẹ hiền bà cúng lễ vía ngày văn khấn cách tính'
@@ -159,6 +189,12 @@ export function asksFor(text: string, names: readonly string[]): boolean {
     if (!BEFORE_NAME.some((word) => same(typed[start], word))) return false;
   }
   return false;
+}
+
+/** [text] là tìm tờ lịch âm dương, kể cả khi chỉ gõ "lịch". */
+export function asksForCalendar(text: string): boolean {
+  const typed = wordsOf(text);
+  return (typed.length === 1 && same(typed[0], 'lịch')) || asksFor(text, CALENDAR_NAMES);
 }
 
 /** Miền Nam nói "sanh", miền Bắc nói "sinh": "phóng sanh" là "phóng sinh". */

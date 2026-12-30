@@ -234,12 +234,17 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   đừng đọc thẳng `memorialDays` kẻo sót giỗ chung; gọi tên giỗ bằng `memorialTitle`, lời trong văn khấn bằng
   `memorialInPrayer`. Mỗi nhà cúng một ngày khác nhau: đừng ghi ngày nào là đúng lệ, đừng tự chọn sẵn cho bác. Đừng đưa
   nút chọn ngày chung vào bảng ghi tên: bác dễ tưởng xong rồi, quên lưu tên.
-- Lịch âm dương (`src/ui/components/LunarCalendar.tsx`) dùng chung cho bảng ghi ngày giỗ và lịch công phu, vẽ theo ảnh
-  mẫu người dùng đưa (26/12/2026): giấy kem, thanh thứ nâu, hoa sen, số to là ngày dương, số nhỏ là ngày âm; giữ màu
-  riêng ở cả hai giao diện. Chữ vàng đậm hơn ảnh và số màu nâu trong ô vàng là chủ ý, cho đủ tương phản: đừng đổi sang
-  chữ trắng. Cỡ chữ tính theo bề ngang tờ lịch (`cqw`), nhỏ nhất 14 px. Lịch luôn cao sáu hàng và dòng "Âm lịch: …" luôn
-  chừa đủ chỗ cho tháng dài nhất, để mũi tên đứng yên dưới ngón tay khi bấm liền. Bảng ghi ngày giỗ giữ hai ô "Ngày âm
-  lịch", "Tháng âm lịch" ở trên tờ lịch, vì nhiều nhà nhớ giỗ theo ngày âm.
+- Lịch âm dương (`src/ui/components/LunarCalendar.tsx`) dùng chung cho bảng ghi ngày giỗ, lịch công phu và lịch xem hằng
+  ngày, vẽ theo ảnh mẫu người dùng đưa (26/12/2026): giấy kem, thanh thứ nâu, hoa sen, số to là ngày dương, số nhỏ là
+  ngày âm; giữ màu riêng ở cả hai giao diện. Chữ vàng đậm hơn ảnh và số màu nâu trong ô vàng là chủ ý, cho đủ tương
+  phản: đừng đổi sang chữ trắng. Cỡ chữ tính theo bề ngang tờ lịch (`cqw`), nhỏ nhất 14 px. Lịch luôn cao sáu hàng và
+  dòng "Âm lịch: …" luôn chừa đủ chỗ cho tháng dài nhất, để mũi tên đứng yên dưới ngón tay khi bấm liền. Bảng ghi ngày
+  giỗ giữ hai ô "Ngày âm lịch", "Tháng âm lịch" ở trên tờ lịch, vì nhiều nhà nhớ giỗ theo ngày âm.
+- Lịch xem hằng ngày (`DayCalendar.tsx`, `src/domain/dayEvents.ts`; người dùng nhờ, 29/12/2026) mở từ dòng ngày âm ở thẻ
+  Hôm nay và từ ô tìm kiếm: đừng thêm nút riêng ở Trang chủ. Chấm tròn là ngày lễ, hình thoi là ngày giỗ: giữ khác cả
+  hình, cho bác khó phân biệt màu. Lịch dừng ở năm 2050 (`LAST_MONTH`) vì từ năm 2054 `lunar.ts` có ngày sai. Chỗ nào
+  cho xem ngày trước năm 1976 thì phải nhắc lịch in hồi đó có tháng lệch một ngày (`SAME_CALENDAR_SINCE`). Tháng đã qua
+  hơn một năm thì không ghi ngày giỗ, vì trang không biết các cụ mất năm nào.
 - Tìm theo tên bác hay gọi (người dùng duyệt, 29/12/2026): các tên ở `src/domain/searchNames.ts`, không ghi vào danh
   mục. Chỉ ghi tên của chính bài, chính mục, hay vị được niệm trong bài; bài trang chưa có thì đừng ghi. Tên mục
   (`section`) phải giống hệt tên ở Mục lục: sai một chữ thì thẻ chỉ mở ra đầu bài, nên đổi lời bài thì xem lại. Mở tới
@@ -259,6 +264,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   mới của màn tụng thì có luôn; chỉ không chia theo "Mỗi ngày tụng". Lời không tụng (lời giới thiệu) để ở `intro`; câu chỉ
   dẫn, chữ "Hoặc" thì viết cả dòng trong ngoặc. Thêm bài thì xem lại cách chia dòng, và chỉ dùng lời người dùng đưa hay
   nguồn cho phép.
+- Văn khấn chỉ có ở bản web (Văn khấn Giao thừa) ở `src/data/vanKhan.json`, viết như `prayers` trong `catalog.json`,
+  không ghi thẳng vào đó (lý do như văn cúng, ngay trên). Trong Văn khấn Giao thừa, tên hai năm và các vị quan của năm
+  lấy từ `src/domain/newYearEve.ts`: đừng viết sẵn một năm vào lời. Người dùng đưa lời này với tên "văn khấn ông Công
+  ông Táo", nhưng đây là bài cúng giao thừa; bài cúng ông Công ông Táo (23 tháng Chạp) trang chưa có, nên gõ "ông Táo"
+  thì đừng cho ra bài này.
 - Kệ phóng sinh từng nằm ở "Văn khấn": địa chỉ và đường dẫn đã gửi đi kiểu cũ vẫn phải mở được, nhờ `src/domain/moved.ts`
   (`nav.ts`, `scripts/sharePages.ts` dùng). Chuyển bài từ Văn khấn sang phần khác thì ghi mã bài vào đó.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.

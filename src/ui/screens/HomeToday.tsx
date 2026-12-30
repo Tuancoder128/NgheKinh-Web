@@ -31,6 +31,7 @@ import { nextMoonDayLabel, specialDayOf, suggestedChantId } from '../../domain/s
 import { capitalized, percentLabel } from '../../domain/text';
 import * as player from '../../player/engine';
 import { chantMinutesOf, chantPartTitle } from '../../reading/chantLines';
+import { openDayCalendar } from '../components/DayCalendar';
 import { openMemorialDays } from '../components/MemorialDays';
 import { PracticeSheet } from '../components/PracticeCalendar';
 import { useOverlay, useToday } from '../hooks';
@@ -119,8 +120,8 @@ function portionEnd(plan: ChantPlan): string | null {
 
 /**
  * Thẻ "Hôm nay" ở đầu Trang chủ (TodayPanel bên Android), gom việc của hôm nay vào một chỗ, từ trên xuống:
- * - ngày âm lịch; ngày rằm, mùng 1, ngày vía thì có bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy
- *   ngày nữa tới rằm hay mùng 1;
+ * - ngày âm lịch, chạm vào thì mở lịch âm dương (DayCalendar.tsx, chỉ có ở bản web); ngày rằm, mùng 1, ngày vía thì có
+ *   bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy ngày nữa tới rằm hay mùng 1;
  * - ngày rằm, mùng 1: hai nút mở thẳng văn khấn cúng tại nhà, lễ tại chùa (chỉ có ở bản web);
  * - ngày giỗ bác đã ghi, từ bảy ngày trước (chỉ có ở bản web); đúng ngày thì chạm vào là mở Văn khấn Gia tiên. Người
  *   mới mất thì có lễ 49 ngày, 100 ngày và giỗ đầu;
@@ -150,10 +151,16 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   const sheet = useOverlay(PRACTICE_SHEET);
   return (
     <section class="today-panel">
-      <p class="today-panel__lunar">
+      <button type="button" class="today-panel__lunar pressable" onClick={openDayCalendar}>
         <Icon name="calendarMonth" size={20} />
-        <span class="t-title-small">{lunarShortLabel(date)}</span>
-      </p>
+        <span class="t-title-small today-panel__date">
+          <span>{lunarShortLabel(date)}</span>
+          <span class="today-panel__calendar">
+            Xem lịch
+            <Icon name="keyboardArrowRight" size={20} />
+          </span>
+        </span>
+      </button>
       <h2 class="t-title-large today-panel__title">{special?.title ?? nextMoonDayLabel(date)}</h2>
       {special && chant && (
         <>

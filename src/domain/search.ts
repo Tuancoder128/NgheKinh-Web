@@ -1,6 +1,14 @@
 import type { CatalogIndex } from '../data/catalog';
 import { playlistDisplayCount, youTubeThumbnailUrl, type Chant, type Prayer, type Track } from '../data/model';
-import { asksFor, CHANT_NAMES, MEMORIAL_NAMES, otherWordings, RITE_NAMES, SECTION_NAMES } from './searchNames';
+import {
+  asksFor,
+  asksForCalendar,
+  CHANT_NAMES,
+  MEMORIAL_NAMES,
+  otherWordings,
+  RITE_NAMES,
+  SECTION_NAMES,
+} from './searchNames';
 import { foldVietnamese } from './text';
 
 // Tìm kiếm như SearchViewModel.kt bên Android: so cả dấu khi gõ có dấu, rồi bỏ dấu; chữ cuối có thể đang gõ dở.
@@ -57,6 +65,8 @@ export interface SearchResults {
   readonly beads: boolean;
   /** Từ khoá là tìm phần Ngày giỗ trong nhà ('days'), hay chỗ tính lễ cho người mới mất ('rites'): có thẻ trên cùng. */
   readonly memorial: 'days' | 'rites' | null;
+  /** Từ khoá là tìm lịch âm dương: có thẻ mở lịch trên cùng. */
+  readonly calendar: boolean;
   /** true khi ô tìm kiếm trống: hiện toàn bộ bài kinh. */
   readonly isShowingAll: boolean;
 }
@@ -66,6 +76,7 @@ export function isNotFound(results: SearchResults): boolean {
     !results.isShowingAll &&
     !results.beads &&
     !results.memorial &&
+    !results.calendar &&
     results.tracks.length === 0 &&
     results.chants.length === 0 &&
     results.sections.length === 0 &&
@@ -346,6 +357,7 @@ export class SearchIndex {
         spotlights: [],
         beads: false,
         memorial: null,
+        calendar: false,
         isShowingAll: true,
       };
     }
@@ -353,8 +365,9 @@ export class SearchIndex {
     const sections = this.sections(text);
     const beads = asksForBeads(text);
     const memorial = asksFor(text, RITE_NAMES) ? 'rites' : asksFor(text, MEMORIAL_NAMES) ? 'days' : null;
+    const calendar = asksForCalendar(text);
     const known = named.length + sections.length > 0;
-    const { query, mode } = this.bestQuery(text, !known && !beads && !memorial);
+    const { query, mode } = this.bestQuery(text, !known && !beads && !memorial && !calendar);
     const chants = searchIn(this.chantEntries, query, mode).filter((chant) => !named.includes(chant));
     return {
       tracks: searchIn(this.trackEntries, query, mode),
@@ -367,6 +380,7 @@ export class SearchIndex {
       spotlights: searchIn(this.spotlightEntries, query, mode),
       beads,
       memorial,
+      calendar,
       isShowingAll: false,
     };
   }

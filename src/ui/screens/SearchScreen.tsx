@@ -16,6 +16,7 @@ import type { Track } from '../../data/model';
 import { isNotFound, SearchIndex, type SearchLink, type TrackGroup } from '../../domain/search';
 import { BeadsCard } from '../components/BeadsCard';
 import { ChantCard, PrayerCard } from '../components/Cards';
+import { openDayCalendar } from '../components/DayCalendar';
 import { openMemorialDays, openRecentMemorial } from '../components/MemorialDays';
 import { EmptyState, ListItemCard, SectionHeader, TrackRow } from '../components/Rows';
 import { Sheet, SheetHeader } from '../components/Sheet';
@@ -263,6 +264,17 @@ export function SearchScreen() {
                   />
                 </>
               )}
+              {results.calendar && (
+                <>
+                  <SectionHeader title="Xem lịch" />
+                  <ResultCard
+                    icon={<Icon name="calendarMonth" size={28} />}
+                    title="Lịch âm dương"
+                    note="Xem ngày âm của từng ngày, có ghi rằm, mùng 1, ngày vía, ngày giỗ"
+                    onClick={thenOpen(openDayCalendar)}
+                  />
+                </>
+              )}
               {results.memorial && (
                 <>
                   <SectionHeader title="Ngày giỗ, ngày cúng" />
@@ -436,7 +448,7 @@ interface ResultCardProps {
   onClick: () => void;
 }
 
-/** Một chỗ trong trang hợp với từ khoá mà không phải cả một bài: mục giữa bài tụng, phần Ngày giỗ trong nhà. */
+/** Một chỗ trong trang hợp với từ khoá mà không phải cả một bài: mục giữa bài tụng, lịch, phần Ngày giỗ trong nhà. */
 function ResultCard({ icon, title, note, onClick }: ResultCardProps) {
   return (
     <button type="button" class="reading-card pressable" onClick={onClick}>

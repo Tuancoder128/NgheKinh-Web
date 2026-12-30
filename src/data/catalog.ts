@@ -14,6 +14,7 @@ import {
 } from './model';
 import tungKinh from './tungKinh.json';
 import vanCung from './vanCung.json';
+import vanKhan from './vanKhan.json';
 
 /** Danh mục kèm bảng tra theo mã, dựng một lần sau khi đọc. */
 export interface CatalogIndex {
@@ -128,15 +129,17 @@ export const catalogError = signal<string | null>(null);
 export const catalog = computed(() => catalogIndex.value?.catalog ?? null);
 
 /**
- * Thêm các bài chỉ có ở bản web vào danh mục [raw]: bài tụng kinh (tungKinh.json) rồi văn cúng (vanCung.json). Danh mục
- * chép từ bản Android nên không ghi thẳng vào đó được: lần `npm run sync-android` sau là mất.
+ * Thêm các bài chỉ có ở bản web vào danh mục [raw]: bài tụng kinh (tungKinh.json) rồi văn cúng (vanCung.json), và văn
+ * khấn (vanKhan.json). Danh mục chép từ bản Android nên không ghi thẳng vào đó được: lần `npm run sync-android` sau là
+ * mất.
  */
 function withWebOnly(raw: Record<string, unknown>): Record<string, unknown> {
-  const listed = (key: 'sources' | 'chants') => (Array.isArray(raw[key]) ? raw[key] : []);
+  const listed = (key: 'sources' | 'chants' | 'prayers') => (Array.isArray(raw[key]) ? raw[key] : []);
   return {
     ...raw,
     sources: [...listed('sources'), ...vanCung.sources],
     chants: [...listed('chants'), ...tungKinh.chants, ...vanCung.chants],
+    prayers: [...listed('prayers'), ...vanKhan.prayers],
   };
 }
 

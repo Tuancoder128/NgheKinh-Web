@@ -1,0 +1,79 @@
+/*
+ * Lịch âm dương xem hằng ngày (DayCalendar.tsx, chỉ có ở bản web): tờ lịch giấy kem (LunarCalendar.css) trên nền nâu
+ * như lịch công phu (PracticeCalendar.css, biến màu --practice-*), dưới là thẻ ghi ngày đang xem và các ngày lễ, ngày
+ * giỗ trong tháng. Giữ nguyên màu ở cả giao diện sáng lẫn tối.
+ */
+
+/* Thẻ ghi ngày đang xem. */
+.day-card {
+  padding: 8px 16px 14px;
+  border: 1.5px solid rgba(242, 194, 90, 0.8);
+  border-radius: 20px;
+  background: var(--practice-shade);
+}
+
+/* Hàng này lúc nào cũng cao bằng nút "Về hôm nay": nút hiện ra hay biến mất thì thẻ không cao thấp. */
+.day-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 48px;
+  margin-bottom: 2px;
+}
+
+.day-card__today {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--practice-gold);
+  border-radius: 999px;
+  color: var(--practice-gold);
+  font: 700 1rem/1.5rem var(--sans);
+}
+
+.day-card__lunar {
+  color: var(--practice-gold);
+  font: 700 1.375rem/1.75rem var(--sans);
+}
+
+.day-month__title {
+  margin: 0;
+  padding-inline: 4px;
+  color: var(--practice-gold);
+}
+
+.day-month .day-events {
+  padding-inline: 4px;
+}
+
+.day-events {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-events__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* Mẩu giấy kem như ô ngày, để dấu ở đây giống hệt dấu trên tờ lịch. */
+.day-events__mark {
+  flex: none;
+  /* Đứng giữa dòng chữ đầu, chữ to hay nhỏ cũng vậy. */
+  margin-top: calc(0.75rem - 12px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #fdf2e3;
+}
+
+.day-events__date {
+  display: block;
+}

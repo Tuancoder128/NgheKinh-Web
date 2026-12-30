@@ -1,7 +1,7 @@
 import type { RefObject } from 'preact';
 import { lunarMonthName, weekdayLabel } from '../../domain/dates';
 import { today } from '../../domain/localDate';
-import type { CalendarDay } from '../../domain/lunarMonth';
+import { SAME_CALENDAR_SINCE, type CalendarDay } from '../../domain/lunarMonth';
 import { nextMemorial, yearlyDayLabel, type MemorialDate, type YearlyDay } from '../../domain/memorialDays';
 import { capitalized } from '../../domain/text';
 import { Icon } from '../Icon';
@@ -101,12 +101,6 @@ export function LunarDayFields({
     </div>
   );
 }
-
-/**
- * Trước năm này lịch in có tháng lệch một ngày so với cách tính bây giờ (theo giờ Hà Nội): miền Bắc đổi cách tính từ
- * 1/1/1968 (Quyết định 121/CP), miền Nam dùng giờ sớm hơn một tiếng tới 13/6/1975.
- */
-const SAME_CALENDAR_SINCE = 1976;
 
 /** Ngày giỗ đang chọn và lần giỗ sắp tới theo dương lịch. [picked] là ngày bác chạm trên lịch để ra ngày này. */
 export function NextDate({ on, picked = null }: { on: YearlyDay; picked?: CalendarDay | null }) {

@@ -210,15 +210,41 @@
   margin: 0;
 }
 
+/* Cả hàng là nút mở lịch âm dương: đủ cao cho ngón tay, lấn ra mép thẻ để chữ vẫn đứng chỗ cũ. */
 .today-panel__lunar {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: calc(100% + 16px);
+  min-height: 48px;
+  margin: -12px -8px 0;
+  padding: 0 8px;
+  border-radius: var(--shape-medium);
   color: var(--primary);
+  text-align: start;
+}
+
+.today-panel__lunar > .icon {
+  flex: none;
+}
+
+/* Máy hẹp, chữ to: "Xem lịch" xuống dưới ngày âm. */
+.today-panel__date {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.today-panel__calendar {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .today-panel__title {
-  margin-top: 6px !important;
+  margin-top: 0 !important;
   font-weight: 700;
 }
 

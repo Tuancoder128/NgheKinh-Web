@@ -1,11 +1,12 @@
 import { isLetterOrDigit, isWhitespace } from './chars';
+import type { NewYearEve } from './newYearEve';
 import type { LineMark, ReadingLine } from './readingText';
 
 /**
  * Chỗ trống "……" trong văn khấn, lời kinh được điền giúp; tên dùng làm [LineMark.key] (PrayerBlank bên Android).
  * Có trong [EDITABLE_BLANKS] thì người dùng chạm vào để ghi (họ tên, năm sinh, nơi ở, pháp danh, thầy chủ lễ, nơi đến
- * lễ); ngày âm lịch tự điền, điều cầu nguyện chọn bằng nút ngay dưới dòng. Năm sinh không có chỗ trống riêng trong văn
- * khấn: có năm sinh thì đọc ngay sau tên, "…con là: Nguyễn Văn An, sinh năm 1955".
+ * lễ); ngày âm lịch tự điền, điều cầu nguyện chọn bằng nút ngay dưới dòng. Năm sinh thì chỉ Văn khấn Giao thừa có chỗ
+ * trống riêng; ở các bài khác, có năm sinh thì đọc ngay sau tên, "…con là: Nguyễn Văn An, sinh năm 1955".
  */
 export type PrayerBlank = 'DATE' | 'NAME' | 'BIRTH_YEAR' | 'ADDRESS' | 'DHARMA_NAME' | 'MASTER' | 'WISH' | 'SHRINE';
 
@@ -32,6 +33,7 @@ export function isEditableBlank(key: string): key is PrayerBlank {
  * @param shrine nơi đến lễ (Điện, Phủ, Đền); rỗng thì đọc "Điện, Phủ này"
  * @param birthYear năm sinh, như "1955"; có thì đọc ngay sau tên, rỗng thì thôi
  * @param memorial hôm nay giỗ ai, như "là ngày giỗ của ông nội" (memorialInPrayer), đọc ngay sau ngày; rỗng thì thôi
+ * @param newYearEve năm cũ, năm mới và các vị quan của hai năm đó, cho Văn khấn Giao thừa
  */
 export interface PrayerFill {
   readonly date: string;
@@ -41,10 +43,12 @@ export interface PrayerFill {
   readonly shrine: string;
   readonly birthYear: string;
   readonly memorial: string;
+  readonly newYearEve: NewYearEve;
 }
 
 /** Lời nhắc thay cho chỗ trống khi chưa có thông tin: người đọc tự nói. */
 export const NAME_PROMPT = 'tự xưng họ tên mình';
+export const BIRTH_YEAR_PROMPT = 'tự nói năm sinh';
 export const ADDRESS_PROMPT = 'tự nói nơi ở';
 
 /** Chưa ghi nơi đến lễ thì đọc "đến nơi Điện, Phủ này", vẫn trọn ý. */
@@ -53,16 +57,22 @@ export const DEFAULT_SHRINE = 'Điện, Phủ này';
 export const DOTS = '[.…]{2,}';
 export const DATE_BLANK = new RegExp(`ngày\\s*${DOTS}\\s*tháng\\s*${DOTS}\\s*năm\\s*${DOTS}`, 'giu');
 const NAME_BLANK = new RegExp(`(con là:?\\s*)(${DOTS})`, 'giu');
+const BIRTH_YEAR_BLANK = new RegExp(`(sinh năm:?\\s*)(${DOTS})`, 'giu');
 const ADDRESS_BLANK = new RegExp(`(Ngụ tại:?\\s*)(${DOTS})`, 'giu');
 const WISH_BLANK = new RegExp(`(nguyện được\\s*)(${DOTS}(\\s*\\([^)]*\\))?)`, 'giu');
 const SHRINE_BLANK = new RegExp(`Điện \\(Phủ, Đền\\)\\s*${DOTS}`, 'giu');
+const OLD_YEAR_BLANK = new RegExp(`(giao thừa năm\\s*)(${DOTS})`, 'giu');
+const NEW_YEAR_BLANK = new RegExp(`(chuyển sang năm\\s*)(${DOTS})`, 'giu');
+const OLD_OFFICIALS_BLANK = new RegExp(`(Cựu niên đương cai Hành khiển:\\s*)(${DOTS})`, 'giu');
+const NEW_OFFICIALS_BLANK = new RegExp(`(Đương niên Thiên quan:\\s*)(${DOTS})`, 'giu');
 
 /** "(chúng) " trước "con là": có tên người khấn thì bỏ, đọc thẳng "Tín chủ con là: …". */
 const PLURAL_HINT = /\(chúng\)\s*(con là)/giu;
 
 /**
- * Điền các chỗ "……" của một dòng văn khấn: ngày âm lịch, họ tên (kèm năm sinh), nơi ở, điều cầu nguyện, nơi đến lễ.
- * Chỗ chưa có thông tin (tên, nơi ở) thay bằng lời nhắc người đọc tự nói. Mỗi chỗ điền được đánh dấu bằng một
+ * Điền các chỗ "……" của một dòng văn khấn: ngày âm lịch, họ tên (kèm năm sinh), nơi ở, điều cầu nguyện, nơi đến lễ,
+ * và ở Văn khấn Giao thừa thì cả tên hai năm, các vị quan của hai năm đó.
+ * Chỗ chưa có thông tin (tên, năm sinh, nơi ở) thay bằng lời nhắc người đọc tự nói. Mỗi chỗ điền được đánh dấu bằng một
  * [LineMark], để màn hình tô màu và cho chạm vào sửa.
  */
 export function fillPrayerBlanks(line: ReadingLine, fill: PrayerFill): ReadingLine {
@@ -78,10 +88,16 @@ export function fillPrayerBlanks(line: ReadingLine, fill: PrayerFill): ReadingLi
   for (const match of source.matchAll(DATE_BLANK)) {
     blanks.push({ ...wholeRange(match), pieces: [{ text: fill.date, kind: 'DATE' }, ...memorial] });
   }
+  const birthYears = [...source.matchAll(BIRTH_YEAR_BLANK)];
+  for (const match of birthYears) {
+    const known = fill.birthYear.length > 0;
+    const birthYear: BlankPiece = { text: fill.birthYear || BIRTH_YEAR_PROMPT, kind: 'BIRTH_YEAR', prompt: !known };
+    blanks.push({ ...suffixRange(match, 2), pieces: [birthYear] });
+  }
   for (const match of source.matchAll(NAME_BLANK)) {
     const name: BlankPiece = { text: fill.name || NAME_PROMPT, kind: 'NAME', prompt: fill.name.length === 0 };
     const birthYear: BlankPiece[] =
-      fill.birthYear.length === 0
+      fill.birthYear.length === 0 || birthYears.length > 0
         ? []
         : [
             { text: ', ', kind: null },
@@ -96,6 +112,18 @@ export function fillPrayerBlanks(line: ReadingLine, fill: PrayerFill): ReadingLi
   }
   for (const match of source.matchAll(SHRINE_BLANK)) {
     blanks.push({ ...wholeRange(match), pieces: [{ text: fill.shrine || DEFAULT_SHRINE, kind: 'SHRINE' }] });
+  }
+  const { oldYear, newYear } = fill.newYearEve;
+  const yearly = [
+    [OLD_YEAR_BLANK, oldYear.name],
+    [NEW_YEAR_BLANK, newYear.name],
+    [OLD_OFFICIALS_BLANK, `${oldYear.officials}.`],
+    [NEW_OFFICIALS_BLANK, `${newYear.officials}.`],
+  ] as const;
+  for (const [blank, text] of yearly) {
+    for (const match of source.matchAll(blank)) {
+      blanks.push({ ...suffixRange(match, 2), pieces: [{ text, kind: 'DATE' }] });
+    }
   }
   return withBlanksFilled(line, source, blanks);
 }
