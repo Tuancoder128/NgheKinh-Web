@@ -31,11 +31,13 @@ import './Home.css';
 /**
  * Trang chủ (HomeScreen.kt bên Android): việc của hôm nay và kho kinh để chọn, từ trên xuống:
  * 1. Hôm nay: ảnh bìa và lời chào; thẻ "Hôm nay" có ngày âm lịch, bài nên tụng, bài đang tụng dở, công phu, và ba điều
- *    chỉ có ở bản web: văn khấn ngày rằm, mùng 1, ngày giỗ sắp tới, bài đang nghe dở. Rồi một thẻ nhắc (chỉ có ở bản
- *    web), mỗi lúc một thẻ cho đỡ rối: đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt; lần đầu mở thì
- *    hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở trình duyệt thật
- *    trên điện thoại, nút thêm Nghe Kinh vào màn hình chính nổi ngay trên thanh điều hướng (InstallFab), không phải một
- *    thẻ ở đây. Cuối phần này là các nút tới nhanh: niệm Phật, ngày giỗ trong nhà, và các mục bên dưới (HomeJump).
+ *    chỉ có ở bản web: văn khấn ngày rằm, mùng 1, đêm giao thừa, ngày giỗ sắp tới, bài đang nghe dở. Rồi một thẻ nhắc
+ *    (chỉ có ở bản web), mỗi lúc một thẻ cho đỡ rối: đang mở trong Zalo, Facebook… thì chỉ cách mở bằng trình duyệt;
+ *    lần đầu mở thì hỏi cỡ chữ; lần đầu mở từ biểu tượng thì thẻ chào; rồi tới nhắc gửi bản sao những bài đã lưu. Ở
+ *    trình duyệt thật trên điện thoại, nút thêm Nghe Kinh vào màn hình chính nổi ngay trên thanh điều hướng
+ *    (InstallFab), không phải một thẻ ở đây. Cuối phần này là các nút tới nhanh: niệm Phật, ngày giỗ trong nhà, và các
+ *    mục bên dưới (HomeJump). Riêng câu hỏi cỡ chữ đứng dưới các nút đó (31/12/2026): đứng trên thì đẩy các nút xuống
+ *    gần một màn hình, người mới mở trang không biết có gì để chọn.
  * 2. Tụng kinh: các bài tụng theo lời, rồi niệm Phật đếm chuỗi hạt (chỉ có ở bản web); đứng trên hàng chủ đề (bên
  *    Android thì ở dưới).
  * 3. Chủ đề nghe kinh: hàng thẻ tự chạy, thẻ đang tới lượt phóng to (TopicRow), chạm thẻ nào là phát luôn.
@@ -69,16 +71,9 @@ export function HomeScreen() {
       <div class="screen-content">
         <HomeHero />
         <TodayPanel index={index} />
-        {askTextSize ? (
-          <TextSizeHint />
-        ) : welcome ? (
-          <InstalledWelcome />
-        ) : install ? (
-          <InstallCard place="home" />
-        ) : (
-          remindBackup && <BackupHint />
-        )}
+        {welcome ? <InstalledWelcome /> : install ? <InstallCard place="home" /> : remindBackup && <BackupHint />}
         <HomeJump hasPrayers={catalog.prayers.length > 0} hasOfferings={offerings.length > 0} />
+        {askTextSize && <TextSizeHint />}
         {sutras.length > 0 && (
           <>
             <SectionHeader title="Tụng kinh" />

@@ -255,14 +255,16 @@ axe-core không báo lỗi ở Trang chủ (tối, sáng) và trang chuyên đ�
 - **Hỏi cỡ chữ lần đầu mở trang:** thẻ "Chữ thế này bác đọc có rõ không?" ở Trang chủ, hai nút to "Nhỏ hơn" / "To hơn"
   đổi chữ cả trang ngay, nút "Vừa rồi" để thôi hỏi. Chỉ hỏi người chưa từng chọn cỡ chữ; tự chỉnh chữ ở Cài đặt cũng
   thôi hỏi. Trang chủ mỗi lúc chỉ một thẻ nhắc: đang mở trong Zalo… thì thẻ mở bằng trình duyệt trước, rồi tới hỏi cỡ
-  chữ, trả lời xong mới tới thẻ thêm vào màn hình chính (`src/ui/components/TextSizeHint.tsx`, `HintCard.css`).
+  chữ, trả lời xong mới tới thẻ thêm vào màn hình chính (`src/ui/components/TextSizeHint.tsx`, `HintCard.css`). Từ
+  31/12/2026 thẻ hỏi cỡ chữ đứng dưới các nút tới nhanh.
 - **Hộp hỏi việc khó lấy lại** (xoá "Nghe gần đây", xoá bài đã cất, lấy lại dữ liệu từ tệp): nút "Không" có viền, nút
   đồng ý đỏ son chữ trắng, cả hai cao 52 px, chữ 16 px. Bên Android là hai nút chữ giống hệt nhau.
 - **Chữ:** "Gợi ý cho bạn" thành "Gợi ý cho bác"; nút lặp ở màn đang phát ghi "Lặp hết" thay cho "Lặp DS" (chữ viết
   tắt khó đoán).
-- **Chữ nhỏ 11–12 px lên 14 px** ở chỗ hay đọc: tên người tụng ở thanh phát nhỏ, số video trên thẻ playlist, dòng ghi
-  chú kênh YouTube, nhãn "CHUYÊN ĐỀ", "Có bài giảng", nguồn bài tụng, giấy phép trong bảng thông tin bài, trang tiểu
-  sử (nhãn thông tin, "Đời trước / Đời kế tiếp"), nhãn "Hồi hướng cho", độ dài video. Chữ "Từ đầu" ở thẻ "Nghe tiếp
+- **Chữ nhỏ 11–12 px lên 14 px** (31/12/2026 lên tiếp 16 px, mục "Tìm bằng câu nói, đêm giao thừa…") ở chỗ hay đọc:
+  tên người tụng ở thanh phát nhỏ, số video trên thẻ playlist, dòng ghi chú kênh YouTube, nhãn "CHUYÊN ĐỀ", "Có bài
+  giảng", nguồn bài tụng, giấy phép trong bảng thông tin bài, trang tiểu sử (nhãn thông tin, "Đời trước / Đời kế
+  tiếp"), nhãn "Hồi hướng cho", độ dài video. Chữ "Từ đầu" ở thẻ "Nghe tiếp
   từ…" và dòng ghi nguồn ảnh lên 12 px. Nhãn "Nghe tiếp từ 1:02:05" giữ 12 px: 13 px thì bài dài trên một tiếng tràn
   khỏi thẻ (phải nằm một dòng). Tên người tụng ở thanh phát nhỏ vừa khít ở cỡ chữ "Vừa", từ cỡ "To" thì bị cắt "…" (trước
   đây từ cỡ "Rất to").
@@ -562,7 +564,8 @@ từng nơi"). Trang làm hết phần còn lại, và không bao giờ bắt b�
     (`addViaChrome`). Bấm là mở đúng trang đó bằng Chrome (`openInChromeToAdd` trong `src/app/openInBrowser.ts`); sang
     Chrome thì nút vàng thêm được một chạm. Máy không có Chrome thì trình duyệt mở đường dẫn dự phòng
     `s/mo.html?…&khongchrome=1`: trang ghi `nk.noChrome`, 30 ngày không mời mở Chrome nữa.
-  - iPhone: nút luôn hiện; bấm thì bảng các bước, đúng nút của trình duyệt đang mở (Apple không cho trang tự thêm).
+  - iPhone: nút hiện khi bác đã kéo trang hay mở màn khác (từ 31/12/2026, để không che các nút ở màn đầu tiên); bấm
+    thì bảng các bước, đúng nút của trình duyệt đang mở (Apple không cho trang tự thêm).
   - Bác bấm "Huỷ" ở hộp hỏi thì nút ẩn trong lần mở này; thẻ trong Cài đặt còn các bước tự làm.
 - **Bảng nhắc** (vừa lưu bài): Android chỉ mở khi trình duyệt đã sẵn sàng, với một nút to;
   chưa sẵn sàng thì không mở và không tính là một lần nhắc.
@@ -1196,7 +1199,8 @@ chạm tay vào hình tượng Đức Phật.". Bản Android, iOS vẫn là câ
 - Máy đặt "Giảm chuyển động" (iPhone), "Xoá ảnh động" (Android) hay tắt hiệu ứng hoạt hình (Windows): câu đứng yên,
   xuống dòng cho đủ chữ, ảnh bìa y như trước 25/12. Các ý và số đo về xuống dòng ở dưới nay chỉ còn đúng cho trường hợp
   này.
-- Chữ còn một dòng nên trên điện thoại khung ảnh thấp lại, chừng 405 px ở cỡ chữ "Vừa".
+- Chữ còn một dòng nên trên điện thoại khung ảnh thấp lại, chừng 405 px ở cỡ chữ "Vừa" (từ 31/12/2026 chừng 397 px,
+  vì thu lề trên của chữ).
 
 Đã đo ở 16 khổ từ 320 tới 1920 px, cả năm cỡ chữ: luôn một dòng, chữ cách vầng hào quang ít nhất 13 px (dưới 1000 px, ở
 trên) hay 20 px (từ 1000 px, bên trái); hình đầu vòng và cuối vòng giống hệt nhau; trang không cuộn ngang. Chạy đúng cả
@@ -1875,6 +1879,7 @@ Văn khấn Giao thừa (`#/van-khan/giao-thua`):
   đăng.
 - **Năm sinh** có chỗ trống riêng trong bài này: chạm vào để ghi hay nói, chưa ghi thì bài nhắc "tự nói năm sinh". Các
   bài khác vẫn đọc năm sinh ngay sau tên.
+- Từ 31/12/2026, đêm giao thừa thì thẻ Hôm nay ở Trang chủ có nút mở thẳng bài này (mục ngay dưới).
 
 Lịch âm dương:
 
@@ -1915,6 +1920,76 @@ Cách làm:
 - [ ] Điện thoại thật: chạm dòng ngày âm ở Trang chủ, chạm vài ngày, đổi vài tháng; xem dấu có dễ thấy không, ngày có
   đúng với lịch treo tường ở nhà không.
 - [ ] Điện thoại thật: mở Văn khấn Giao thừa, chạm chỗ năm sinh rồi nói, xem bài có điền đúng không.
+
+## Tìm bằng câu nói, đêm giao thừa, màn đầu tiên, chữ to hơn, nối bài tụng với bài nghe
+
+Năm việc người dùng duyệt (31/12/2026) sau lần xem lại cả trang. Bản Android, iOS chưa có.
+
+Tìm bằng câu nói (`src/domain/searchRequest.ts`, `src/domain/search.ts`):
+
+- **Vì sao:** bấm micro thì bác hay nói như nhờ người khác: "mở kinh Địa Tạng", "cho tôi nghe kinh Dược Sư với". Danh
+  mục không có những chữ nhờ đó. Thử 187 câu như vậy thì 122 câu không ra bài nào.
+- **Trang bỏ các chữ nhờ rồi tìm theo tên bài còn lại:** còn 17 câu không ra, phần lớn vì trang không có bài đó ("ông
+  Táo", "lễ cưới", "ngày tốt"). Cả câu đã là tên một bài, hay hỏi lịch ("xem lịch"), thì tìm nguyên câu như cũ.
+- **Có chữ "nghe" thì bài kinh nghe đứng trên bài tụng;** "mở", "tìm" thì bài tụng vẫn đứng trước. Nói tên thầy, như
+  "nghe thầy Trí Quảng giảng", thì ra các bài của thầy đó.
+
+Đêm giao thừa (`newYearNight` trong `src/domain/newYearEve.ts`, `PrayersToday` trong `src/ui/screens/HomeToday.tsx`):
+
+- Ngày cuối tháng Chạp (sắp tới là 5/2/2027), thẻ Hôm nay ghi "Đêm nay giao thừa, mai là mùng 1 Tết", có nút "Văn khấn
+  Giao thừa" mở thẳng bài. Trước đây thẻ chỉ ghi "Mai là mùng 1 tháng Giêng", bác phải tự đi tìm.
+- Nút còn tới 4 giờ sáng mùng 1, vì bác khấn lúc sang canh thì máy đã ghi mùng 1.
+
+Màn đầu tiên của Trang chủ:
+
+- **Vì sao:** người mới mở trang chỉ thấy ảnh, ngày âm và "0 ngày tụng liên tiếp". Trên máy 360 x 664, hàng nút tới
+  nhanh đầu tiên nằm ở 983 px mà màn hình chỉ thấy tới 588 px; trên iPhone, nút vàng che từ 488 px.
+- **Các nút tới nhanh lên gần đầu trang:** câu hỏi cỡ chữ xuống dưới các nút; hàng công phu chỉ hiện khi bác đã tụng ít
+  nhất một ngày; trên điện thoại thu các khoảng hở quanh ảnh và thẻ. Hàng nút đầu nay ở 526 px: máy 360 x 664 thấy trọn
+  hai nút, từ 384 x 730 thấy bốn nút.
+- **Khung ảnh Đức Phật giữ nguyên chiều cao,** thẻ nằm sát dưới chân ảnh. Bớt chiều cao thêm nữa thì mất tay Đức Phật.
+  Chữ vẫn cách vầng hào quang ít nhất 13 px như trước.
+- **iPhone: nút vàng chờ bác kéo trang (24 px) hay mở màn khác mới hiện** (`watchFirstMove` trong
+  `src/app/installNudge.ts`), rồi ở lại. Android giữ như cũ, vì lần đầu mở trang thì trình duyệt cũng chừng nửa phút sau
+  mới sẵn sàng.
+
+Chữ phụ 16 px:
+
+- Ngày âm, thời lượng, tên người tụng, lời giải thích, chữ trên nút từ 14 px lên 16 px ở cỡ "Vừa" (`theme.css`:
+  title-small, body-medium, label-large, các nút), theo lời khuyên chữ ít nhất 12 point cho người lớn tuổi
+  ([NN/g](https://www.nngroup.com/articles/usability-seniors-improvements/)). Trước đây 71% chữ trong Cài đặt, 38% ở Của
+  tôi, 30% ở Trang chủ nhỏ hơn 16 px; nay không còn. Nút chọn trong Cài đặt cao 48 px thay cho 40 px.
+- Số và đơn vị nằm chung một dòng: "46 phút" không còn ngắt thành "46" rồi "phút" (dấu cách không ngắt trong
+  `formatLength`, `approxDurationLabel`).
+- Còn nhỏ hơn 16 px: dòng ghi nguồn ảnh (12 px), số trên tờ lịch (từ 14 px), và vài nhãn phải nằm một dòng trên máy hẹp
+  (thanh điều hướng, hàng nút dưới cùng màn đang phát, thẻ "Nghe tiếp từ…": 14–15 px ở máy 320 px).
+
+Nối bài tụng với bài nghe (`src/data/sutraPairs.ts`):
+
+- Kinh Địa Tạng, Kinh A Di Đà, Kinh Dược Sư có cả lời để tụng lẫn bài để nghe, mà trước đây muốn đổi qua lại thì phải ra
+  ngoài tìm. Nay đầu bài tụng có nút "Nghe kinh này", màn đang phát và đầu chủ đề Kinh Địa Tạng có nút "Tụng kinh này".
+- **"Nghe kinh này":** chữ đang chạy thì dừng, phát tiếp phần đang nghe dở, hết bộ kinh thì thôi, không sang bài khác
+  của chủ đề.
+- **"Tụng kinh này":** tiếng kinh vẫn phát tới khi bác bấm "Tự chạy" hay "Câu tiếp". Vừa từ bài đó sang nghe thì về lại
+  đúng bài, không mở thêm màn.
+- Lời dịch của bài tụng có khi khác lời đọc, nên trang không hứa là chữ chạy khớp tiếng.
+
+Đã thử trên bản build, bằng trình duyệt trên máy tính giả làm điện thoại:
+
+- 33 màn và bảng, chín khổ và cỡ chữ từ 320 tới 1440 px, so với bản trước. Thẻ "Nghe tiếp từ…", thẻ hỏi cỡ chữ, bảng gửi
+  trước đây bị cắt chữ ở vài khổ thì nay hết. Chật hơn trước có hai chỗ: dòng "Đã tụng…" ở đầu màn đọc (máy 320 px, hay
+  360 px chọn chữ to, thì tên phần đang tụng bị cắt bớt), và thanh phát nhỏ (máy 412 px thì tên bài dài lấy cả hai hàng,
+  không còn chỗ ghi người tụng, như các máy hẹp hơn từ trước).
+- Các đường qua lại giữa bài tụng và bài nghe, nút quay lại, tiêu điểm; giao thừa ở bảy thời điểm từ 4/2 tới 6/2/2027;
+  kéo trang bằng ngón tay cho nút vàng hiện; 39 nơi mở trang vẫn chỉ đúng các bước như bản trước.
+- Trong WebKit (bộ máy của Safari): lệnh phát nằm ngay trong cú chạm, đúng điều Safari đòi để phát có tiếng.
+- Tìm kiếm: 407 tên trong danh mục, mỗi tên gõ sáu kiểu, chỉ 8 trong 2.442 lần ra khác bản trước: tên hai vị thầy nay có
+  thêm các bài giảng của thầy, xếp dưới tiểu sử.
+- axe-core không báo lỗi ở mười màn, nền tối và nền sáng, và ở màn đang phát, hai bảng của nó.
+
+- [ ] iPhone: mở Trang chủ chưa thấy nút vàng, kéo trang thì hiện; ở Kinh A Di Đà bấm "Nghe kinh này" là có tiếng ngay.
+- [ ] Điện thoại thật: bấm micro ở Tìm kiếm, nói "mở kinh Địa Tạng", rồi "cho tôi nghe kinh Dược Sư".
+- [ ] Đêm 5/2/2027: thẻ Hôm nay có nút "Văn khấn Giao thừa", qua nửa đêm vẫn còn.
 
 ## Nhẹ máy, dễ nghe tiếp
 

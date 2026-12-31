@@ -42,6 +42,14 @@
   padding: 0 16px 0 12px;
 }
 
+/* Điện thoại hẹp (360 px): hai nút đầu vẫn vừa một hàng, không đẩy lời kinh xuống. */
+@media (max-width: 379px) {
+  .chant-header__action {
+    gap: 6px;
+    padding: 0 10px 0 8px;
+  }
+}
+
 .chant-header__hint {
   margin-top: 8px !important;
   color: var(--on-surface-variant);
@@ -189,7 +197,7 @@
 }
 
 .turn-button__time {
-  font: 500 0.875rem/1.25rem var(--sans);
+  font: 500 1rem/1.375rem var(--sans);
 }
 
 /* Các nút chọn số biến trong bài, ngay dưới tiêu đề phần thần chú. */

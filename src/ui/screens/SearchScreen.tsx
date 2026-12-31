@@ -60,7 +60,8 @@ const LISTENING: Listening = { kind: 'listening', text: '', opening: null, quiet
  * kinh, chia theo chủ đề. Chạm "Tìm" trên bàn phím, chạm chữ gợi ý hay kéo danh sách thì bàn phím tự ẩn.
  *
  * Tìm được cả theo tên bác hay gọi mà danh mục không ghi (searchNames.ts, chỉ có ở bản web): tên khác của bài, một mục
- * nằm giữa bài tụng (mở ra là tới đúng mục), và ngày giỗ, lễ 49 ngày.
+ * nằm giữa bài tụng (mở ra là tới đúng mục), và ngày giỗ, lễ 49 ngày. Nói như nhờ người khác cũng ra bài
+ * (searchRequest.ts): "mở kinh Địa Tạng"; "cho tôi nghe kinh Địa Tạng" thì bài kinh nghe hiện trên cùng.
  */
 export function SearchScreen() {
   const index = catalogIndex.value;
@@ -201,6 +202,14 @@ export function SearchScreen() {
       ))}
     </>
   );
+  const tracks = results.tracks.length > 0 && (
+    <>
+      <SectionHeader title={`Bài kinh nghe (${results.tracks.length})`} />
+      {results.tracks.map((track, i) => (
+        <TrackRow key={track.id} track={track} onClick={() => play(results.tracks, i)} />
+      ))}
+    </>
+  );
   return (
     <>
       <SearchField
@@ -253,6 +262,7 @@ export function SearchScreen() {
             </>
           ) : (
             <>
+              {results.tracksFirst && tracks}
               {results.beads && (
                 <>
                   <SectionHeader title="Đếm chuỗi hạt" />
@@ -326,14 +336,7 @@ export function SearchScreen() {
                   ))}
                 </>
               )}
-              {results.tracks.length > 0 && (
-                <>
-                  <SectionHeader title={`Bài kinh nghe (${results.tracks.length})`} />
-                  {results.tracks.map((track, i) => (
-                    <TrackRow key={track.id} track={track} onClick={() => play(results.tracks, i)} />
-                  ))}
-                </>
-              )}
+              {!results.tracksFirst && tracks}
             </>
           )}
         </div>

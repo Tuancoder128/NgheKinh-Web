@@ -45,7 +45,8 @@ Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện te
   và luôn rộng bằng khung, cao đúng tỉ lệ (đừng dùng `object-fit: cover` ở đó: khung cao hơn ảnh thì cover phóng ảnh theo
   bề cao, vầng hào quang lấn lên chữ); từ 1000 px chữ nằm bên trái tượng. Câu nhắc nằm trên một dòng, chạy liên tục từ
   phải qua trái (người dùng nhờ); máy đặt giảm chuyển động (`prefers-reduced-motion`) thì đứng yên, xuống dòng cho đủ
-  chữ. Đổi chữ hay ảnh thì đo lại ở 320–1440 px, mọi cỡ chữ, cả hai cách hiện.
+  chữ. Đổi chữ hay ảnh thì đo lại ở 320–1440 px, mọi cỡ chữ, cả hai cách hiện. Trên điện thoại thẻ Hôm nay nằm sát dưới
+  chân ảnh: đừng thu khung ảnh thấp lại hay cho thẻ lấn lên ảnh, kẻo mất tay Đức Phật.
 
 ## Bảng kéo lên
 
@@ -71,13 +72,17 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Hộp hỏi việc khó lấy lại (xoá, thay dữ liệu) thì truyền `destructive` cho `ConfirmDialog`: nút đồng ý đỏ son.
 - Thẻ nhắc ở Trang chủ (`HintCard.css`: mở bằng trình duyệt, hỏi cỡ chữ, chào lần đầu mở từ biểu tượng, thêm vào màn
   hình chính, nhắc gửi bản sao) mỗi lúc chỉ hiện một thẻ; thẻ mới thì xếp vào thứ tự đó trong `HomeScreen.tsx`, đừng
-  chồng thêm.
+  chồng thêm. Câu hỏi cỡ chữ đứng dưới các nút tới nhanh (`HomeJump`), và hàng công phu chỉ hiện khi bác đã tụng
+  (`hasPractised`; người dùng duyệt, 31/12/2026): người mới mở trang trên máy nhỏ (360 x 664) phải thấy trọn hai nút
+  đầu. Thêm gì ở trên các nút đó thì đo lại màn đầu tiên.
 - Nhắc thêm vào màn hình chính (`src/app/installNudge.ts`): bảng nhắc chỉ mở khi bác vừa lưu bài (Android: chỉ khi trình
   duyệt đã sẵn sàng hỏi); bảng nhắc và "Để sau" ở thẻ Trang chủ dùng chung một lượt
   (`installNudgeDue`: 14 ngày mới nhắc lại, nhiều nhất 3 lần). Chỗ nhắc mới cũng phải qua `installNudgeDue`, đừng nhắc
   ngoài lượt đó.
-- Chữ bác phải đọc (tên, nhãn, ghi chú) tối thiểu 14 px ở cỡ chữ "Vừa"; 12 px chỉ cho dòng ghi nguồn, giấy phép ảnh hay
-  nhãn bắt buộc nằm một dòng.
+- Chữ bác phải đọc (tên, nhãn, ghi chú, chữ trên nút) tối thiểu 16 px ở cỡ chữ "Vừa" (người dùng duyệt, 31/12/2026;
+  trước đó 14 px); 12 px chỉ cho dòng ghi nguồn, giấy phép ảnh. Nhãn bắt buộc nằm một dòng (thanh điều hướng, hàng nút
+  dưới cùng màn đang phát, thẻ "Nghe tiếp từ…") thì co theo bề ngang màn hình, nhỏ nhất 14 px; tờ lịch có cỡ riêng. Số
+  và đơn vị ("46 phút") nối bằng `NO_BREAK_SPACE` (`src/domain/text.ts`), kẻo bị ngắt làm hai dòng.
 - Thử bằng bàn phím (Tab, Esc) và axe-core trên bản build trước khi xong việc.
 
 ## Cách làm
@@ -146,7 +151,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Thêm vào màn hình chính (chỉ có ở bản web): nút thêm chỉ hiện khi chạm một lần là làm được: trình duyệt đã báo
   `beforeinstallprompt` (`installWay` `prompt`, `canAskToInstall()`) thì gọi `promptInstall()` ngay trong lúc chạm
   (trình duyệt chỉ cho mở hộp hỏi ngay sau lần chạm); trình duyệt Android không hỏi được thì `addViaChrome`: mở bằng
-  Chrome để thêm (`openInChromeToAdd`); iPhone thì chỉ từng bước (Apple không cho trang tự thêm). Ở Android đừng bắt chờ
+  Chrome để thêm (`openInChromeToAdd`); iPhone thì chỉ từng bước (Apple không cho trang tự thêm), và nút vàng chờ bác
+  kéo trang hay mở màn khác (`lookedAround`), kẻo che các nút ở màn đầu tiên. Ở Android đừng bắt chờ
   (vòng xoay) hay chỉ từng bước ở nút vàng, bảng nhắc: chưa sẵn sàng thì không hiện; các bước tự làm chỉ còn ở thẻ
   trong Cài đặt, và chỉ là đường cuối: trình duyệt Android biết hỏi mà chưa sẵn sàng thì thẻ có vòng xoay "Đang chuẩn
   bị nút thêm…" (`waitingForInstall`, tới 45 giây từ lúc mở trang), sẵn sàng là có nút; hết chờ hay bác bấm "Huỷ" mới
@@ -255,6 +261,12 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   mục. Chỉ ghi tên của chính bài, chính mục, hay vị được niệm trong bài; bài trang chưa có thì đừng ghi. Tên mục
   (`section`) phải giống hệt tên ở Mục lục: sai một chữ thì thẻ chỉ mở ra đầu bài, nên đổi lời bài thì xem lại. Mở tới
   mục (`openChantSection`) không được ghi đè chỗ bác đang tụng dở.
+- Tìm bằng câu nói (người dùng duyệt, 31/12/2026): "mở…", "cho tôi nghe…" thì `src/domain/searchRequest.ts` bỏ chữ nhờ
+  rồi mới tìm, có chữ "nghe" thì bài kinh nghe lên trước. Thêm chữ nhờ thì thử lại những tên bài có chính chữ đó ("hộ
+  niệm", "phát nguyện", "cầu an cho…"): cả câu đã là tên bài, tên mục thì phải tìm nguyên câu.
+- Nút "Nghe kinh này", "Tụng kinh này" nối bài tụng với bài nghe cùng bộ kinh theo `src/data/sutraPairs.ts`. Đừng dùng
+  `trackIds` của bài tụng trong `catalog.json` cho việc đó: bài có `trackIds` là lời chạy theo đúng một bài audio, không
+  hiện ở mục Tụng kinh. Thêm bài nghe của một bộ kinh đã có lời tụng thì ghi vào `sutraPairs.ts`.
 - Bài tụng kinh chỉ có ở bản web (Chú Đại Bi): tên bài ở `src/data/tungKinh.json`, lời bài ở
   `public/data/tung-kinh/*.txt` (cách viết như `public/data/chants/`), không ghi vào `catalog.json` hay `chants/` (lý do
   như văn cúng, ngay dưới). `withWebOnly` (`src/data/catalog.ts`) ghép vào sau các bài chép từ Android. Không ghi
@@ -274,7 +286,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   không ghi thẳng vào đó (lý do như văn cúng, ngay trên). Trong Văn khấn Giao thừa, tên hai năm và các vị quan của năm
   lấy từ `src/domain/newYearEve.ts`: đừng viết sẵn một năm vào lời. Người dùng đưa lời này với tên "văn khấn ông Công
   ông Táo", nhưng đây là bài cúng giao thừa; bài cúng ông Công ông Táo (23 tháng Chạp) trang chưa có, nên gõ "ông Táo"
-  thì đừng cho ra bài này.
+  thì đừng cho ra bài này. Đêm giao thừa thẻ Hôm nay có nút mở thẳng bài này (`newYearNight`), còn tới 4 giờ sáng mùng
+  1; đừng ghi giao thừa vào `specialDays.ts`, vì máy chủ nhắc dùng chung tệp đó.
 - Kệ phóng sinh từng nằm ở "Văn khấn": địa chỉ và đường dẫn đã gửi đi kiểu cũ vẫn phải mở được, nhờ `src/domain/moved.ts`
   (`nav.ts`, `scripts/sharePages.ts` dùng). Chuyển bài từ Văn khấn sang phần khác thì ghi mã bài vào đó.
 - Màu và cỡ chữ: `src/styles/theme.css` (tối là mặc định, `[data-theme='light']`), cỡ chữ đổi bằng `--text-scale`.

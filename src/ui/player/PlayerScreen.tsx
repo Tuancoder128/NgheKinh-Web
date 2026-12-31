@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { chantSutra } from '../../app/actions';
 import { closeOverlay, openOverlay, overlays } from '../../app/nav';
 import { shareTrack } from '../../app/share';
 import { catalogIndex, trackSubtitle } from '../../data/catalog';
 import type { Track } from '../../data/model';
+import { chantOf } from '../../data/sutraPairs';
 import { favoriteSet, toggleFavorite } from '../../data/userData';
 import { formatClock } from '../../domain/text';
 import * as player from '../../player/engine';
@@ -120,6 +122,8 @@ export function PlayerOverlay() {
 function PlayerScreen({ track }: { track: Track }) {
   const index = catalogIndex.value;
   const category = index?.categoryById.get(track.categoryId);
+  // Bài tụng theo lời của cùng bộ kinh (nút "Tụng kinh này").
+  const chant = index ? chantOf(index, [track]) : null;
   const isPlaying = player.isPlaying.value;
   const loopMode = player.loopMode.value;
   const sleepTimer = player.sleepTimer.value;
@@ -201,6 +205,12 @@ function PlayerScreen({ track }: { track: Track }) {
               {pill}
             </span>
           ))}
+          {chant && (
+            <button key="chant" type="button" class="store-button pressable" onClick={() => chantSutra(chant.id)}>
+              <Icon name="autoStories" size={20} />
+              <span>Tụng kinh này</span>
+            </button>
+          )}
           <StoreButton key="store" track={track} />
         </div>
 

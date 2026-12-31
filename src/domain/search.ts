@@ -9,6 +9,7 @@ import {
   RITE_NAMES,
   SECTION_NAMES,
 } from './searchNames';
+import { asRequest } from './searchRequest';
 import { foldVietnamese } from './text';
 
 // Tìm kiếm như SearchViewModel.kt bên Android: so cả dấu khi gõ có dấu, rồi bỏ dấu; chữ cuối có thể đang gõ dở.
@@ -51,6 +52,8 @@ export interface ChantSection {
 export interface SearchResults {
   /** Bài kinh nghe hợp với từ khoá, bài có nguyên cụm từ khoá trong tên lên đầu; ô tìm kiếm trống thì là mọi bài. */
   readonly tracks: readonly Track[];
+  /** Bác nói muốn nghe ("cho tôi nghe kinh…"): [tracks] hiện trên cùng; không thì ở dưới cùng. */
+  readonly tracksFirst: boolean;
   /** Ô tìm kiếm trống: [tracks] chia theo chủ đề. */
   readonly groups: readonly TrackGroup[];
   /** Bài tụng hợp với từ khoá; bài mà từ khoá là tên khác của nó (searchNames.ts) lên đầu. */
@@ -224,6 +227,11 @@ class SearchEntry<T> {
     return query.matchesWords(this.own, mode) || this.groups.some((group) => query.inPhrase(group, mode));
   }
 
+  /** Có nguyên cụm từ khoá, ở chữ của chính mục hay ở tên chủ đề, tên vị thầy. */
+  mentions(query: SearchQuery): boolean {
+    return [this.own, ...this.groups].some((text) => query.modes.some((mode) => query.inPhrase(text, mode)));
+  }
+
   /** 0 khi tên có nguyên cụm từ khoá (không kể dấu): xếp lên đầu. */
   rank(query: SearchQuery): number {
     return query.inPhrase(this.title, PLAIN_PREFIX) ? 0 : 1;
@@ -344,10 +352,46 @@ export class SearchIndex {
     });
   }
 
+  /** Cả câu [text], so đúng dấu đã gõ, có ở một mục nào đó, như "Tìm Đạo Sư": không phải câu nhờ mở bài. */
+  private isName(text: string): boolean {
+    const query = new SearchQuery(text);
+    const [strictest] = query.modes;
+    return query.modes.some((mode) => mode.accents === strictest.accents && this.finds(query, mode));
+  }
+
+  /**
+   * Tìm [text]. Câu nói như nhờ người khác ("mở kinh Địa Tạng", "cho tôi nghe…") thì tìm theo tên bài trong câu, trừ
+   * khi cả câu đã là tên một bài, hay là hỏi lịch. Bác muốn nghe tiếng thì lấy tên nào ra bài kinh nghe.
+   */
   search(text: string): SearchResults {
+    const request = asRequest(text);
+    if (request && (request.hears || this.knows(request.teacher) || !(asksForCalendar(text) || this.isName(text)))) {
+      const found = request.names
+        .map((name) => this.find(name, request.teacher))
+        .filter((results) => !isNotFound(results));
+      const wantsAudio = request.listen || request.teacher != null;
+      const best = (wantsAudio && found.find((results) => results.tracks.length > 0)) || found[0];
+      if (best) return { ...best, tracksFirst: request.listen && best.tracks.length > 0 };
+    }
+    return this.find(text);
+  }
+
+  /** Trang có bài nghe hay video của vị thầy [name]. */
+  private knows(name: string | null): boolean {
+    if (name == null) return false;
+    const query = new SearchQuery(name);
+    return [...this.trackEntries, ...this.videoEntries].some((entry) => entry.mentions(query));
+  }
+
+  /**
+   * Tìm đúng những chữ [text]. Có [teacher] thì chỉ lấy bài của vị thầy đó: "thầy Trí Thoát" mà ra bài "Giải Thoát" của
+   * thầy khác thì sai ý bác.
+   */
+  private find(text: string, teacher: string | null = null): SearchResults {
     if (new SearchQuery(text).isEmpty) {
       return {
         tracks: this.index.catalog.tracks,
+        tracksFirst: false,
         groups: this.groups,
         chants: [],
         sections: [],
@@ -369,15 +413,19 @@ export class SearchIndex {
     const known = named.length + sections.length > 0;
     const { query, mode } = this.bestQuery(text, !known && !beads && !memorial && !calendar);
     const chants = searchIn(this.chantEntries, query, mode).filter((chant) => !named.includes(chant));
+    const by = teacher == null ? null : new SearchQuery(teacher);
+    const ofTeacher = <T>(entries: readonly SearchEntry<T>[]) =>
+      by ? entries.filter((entry) => entry.mentions(by)) : entries;
     return {
-      tracks: searchIn(this.trackEntries, query, mode),
+      tracks: searchIn(ofTeacher(this.trackEntries), query, mode),
+      tracksFirst: false,
       groups: [],
       chants: [...named, ...chants],
       sections,
       prayers: searchIn(this.prayerEntries, query, mode),
       prayersFirst: !known && titled(this.prayerEntries, query, mode) && !titled(this.chantEntries, query, mode),
-      videos: searchIn(this.videoEntries, query, mode),
-      spotlights: searchIn(this.spotlightEntries, query, mode),
+      videos: searchIn(ofTeacher(this.videoEntries), query, mode),
+      spotlights: searchIn(ofTeacher(this.spotlightEntries), query, mode),
       beads,
       memorial,
       calendar,

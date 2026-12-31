@@ -15,7 +15,7 @@ import {
 } from '../../data/userData';
 import { lunarNumbersLabel, lunarShortLabel, weekdayLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
-import { isoDate } from '../../domain/localDate';
+import { isoDate, today } from '../../domain/localDate';
 import { toLunar } from '../../domain/lunar';
 import {
   dayName,
@@ -26,7 +26,8 @@ import {
   TEMPLE_PRAYER_ID,
   type MemorialGroup,
 } from '../../domain/memorialDays';
-import { practiceStreak, type PracticeStreak } from '../../domain/practice';
+import { NEW_YEAR_PRAYER_ID, newYearNight } from '../../domain/newYearEve';
+import { hasPractised, practiceStreak, type PracticeStreak } from '../../domain/practice';
 import { nextMoonDayLabel, specialDayOf, suggestedChantId } from '../../domain/specialDays';
 import { capitalized, percentLabel } from '../../domain/text';
 import * as player from '../../player/engine';
@@ -34,7 +35,7 @@ import { chantMinutesOf, chantPartTitle } from '../../reading/chantLines';
 import { openDayCalendar } from '../components/DayCalendar';
 import { openMemorialDays } from '../components/MemorialDays';
 import { PracticeSheet } from '../components/PracticeCalendar';
-import { useOverlay, useToday } from '../hooks';
+import { useNow, useOverlay } from '../hooks';
 import { Icon, TopicIcon } from '../Icon';
 
 const PRACTICE_SHEET = 'practice-calendar';
@@ -122,7 +123,9 @@ function portionEnd(plan: ChantPlan): string | null {
  * Thẻ "Hôm nay" ở đầu Trang chủ (TodayPanel bên Android), gom việc của hôm nay vào một chỗ, từ trên xuống:
  * - ngày âm lịch, chạm vào thì mở lịch âm dương (DayCalendar.tsx, chỉ có ở bản web); ngày rằm, mùng 1, ngày vía thì có
  *   bài nên tụng kèm nút "Tụng ngay", ngày thường thì cho biết còn mấy ngày nữa tới rằm hay mùng 1;
- * - ngày rằm, mùng 1: hai nút mở thẳng văn khấn cúng tại nhà, lễ tại chùa (chỉ có ở bản web);
+ * - ngày rằm, mùng 1: hai nút mở thẳng văn khấn cúng tại nhà, lễ tại chùa (chỉ có ở bản web). Ngày cuối tháng Chạp thì
+ *   báo đêm nay giao thừa, có nút mở thẳng Văn khấn Giao thừa; nút đó còn tới gần sáng mùng 1 Tết, vì bác khấn lúc sang
+ *   canh thì máy đã ghi mùng 1;
  * - ngày giỗ bác đã ghi, từ bảy ngày trước (chỉ có ở bản web); đúng ngày thì chạm vào là mở Văn khấn Gia tiên. Người
  *   mới mất thì có lễ 49 ngày, 100 ngày và giỗ đầu;
  * - bài đang tụng dở gần nhất: chạm một lần là tụng tiếp ngay chỗ dở, chữ chạy luôn theo cách bác tụng lần trước (bên
@@ -130,14 +133,17 @@ function portionEnd(plan: ChantPlan): string | null {
  *   hôm nay (tới hết phần nào, khoảng bao lâu), tụng xong thì ghi "Hôm nay bác đã tụng xong" và mai tụng tiếp phần nào
  *   (chỉ có ở bản web). Các bài dở khác nằm ở tab Của tôi;
  * - bài đang nghe dở gần nhất (chỉ có ở bản web), khi bác không đang nghe: chạm một lần là nghe tiếp ngay chỗ dở;
- * - công phu: số ngày tụng liên tiếp, hôm nay đã tụng chưa; chạm vào thì xem lịch công phu.
+ * - công phu: số ngày tụng liên tiếp, hôm nay đã tụng chưa; chạm vào thì xem lịch công phu. Bác chưa tụng ngày nào thì
+ *   không có hàng này (bên Android ghi "0 ngày tụng liên tiếp"), cho các nút tới nhanh lên gần đầu trang.
  *
  * Bài đang tụng dở cũng là bài nên tụng hôm nay thì chỉ có hàng "Tụng tiếp", không có thêm nút "Tụng ngay" của cùng bài
  * đó (bên Android thì ngược lại: chỉ còn nút "Tụng ngay", bấm vào còn phải chọn tụng tiếp hay tụng từ đầu, và ngày đó
  * không thấy bác đang tụng dở tới đâu).
  */
 export function TodayPanel({ index }: { index: CatalogIndex }) {
-  const date = useToday();
+  const now = new Date(useNow(60_000, true));
+  const date = today(now);
+  const night = newYearNight(now);
   const special = specialDayOf(date);
   const chant = special ? index.standaloneChants.find((item) => item.id === suggestedChantId(special)) : undefined;
   const resume = latestResume(index);
@@ -147,6 +153,10 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
   const listening = latestListening(index);
   const practice = practiceStreak(practiceLog.value, date);
   const moonDay = [1, 15].includes(toLunar(date).day);
+  const prayerIds = [
+    ...(night ? [NEW_YEAR_PRAYER_ID] : []),
+    ...(moonDay ? [FAMILY_PRAYER_ID, TEMPLE_PRAYER_ID] : []),
+  ];
   const memorial = nearestMemorials(remindedMemorials.value, date, MEMORIAL_SHOWN_DAYS);
   const sheet = useOverlay(PRACTICE_SHEET);
   return (
@@ -161,7 +171,9 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
           </span>
         </span>
       </button>
-      <h2 class="t-title-large today-panel__title">{special?.title ?? nextMoonDayLabel(date)}</h2>
+      <h2 class="t-title-large today-panel__title">
+        {special?.title ?? (night ? 'Đêm nay giao thừa, mai là mùng 1 Tết' : nextMoonDayLabel(date))}
+      </h2>
       {special && chant && (
         <>
           <p class="t-body-large today-panel__suggestion">
@@ -179,7 +191,7 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
           )}
         </>
       )}
-      {moonDay && <PrayersToday index={index} />}
+      <PrayersToday title={moonDay ? 'Văn khấn hôm nay' : 'Văn khấn đêm nay'} ids={prayerIds} index={index} />
       {memorial && <MemorialRow group={memorial} index={index} />}
       {resume && (
         <ResumeRow
@@ -228,33 +240,40 @@ export function TodayPanel({ index }: { index: CatalogIndex }) {
           onClick={() => continueListening(listening.track, index)}
         />
       )}
-      <hr class="today-panel__divider" />
-      <PracticeRow practice={practice} onClick={sheet.show} />
+      {hasPractised(practiceLog.value) && (
+        <>
+          <hr class="today-panel__divider" />
+          <PracticeRow practice={practice} onClick={sheet.show} />
+        </>
+      )}
       <PracticeSheet open={sheet.open} onClose={sheet.hide} />
     </section>
   );
 }
 
-/** Ngày rằm, mùng 1: mở thẳng bài văn khấn đọc hôm nay, chọn theo nơi bác khấn, khỏi phải tìm ở dưới. */
-function PrayersToday({ index }: { index: CatalogIndex }) {
-  const prayers = [FAMILY_PRAYER_ID, TEMPLE_PRAYER_ID].flatMap((id) => index.prayerById.get(id) ?? []);
+/**
+ * Ngày rằm, mùng 1, đêm giao thừa: mở thẳng các bài văn khấn [ids] đọc hôm nay, khỏi phải tìm ở dưới. Nút ghi nơi bác
+ * khấn; Văn khấn Giao thừa thì ghi tên bài, một mình một hàng.
+ */
+function PrayersToday({ title, ids, index }: { title: string; ids: readonly string[]; index: CatalogIndex }) {
+  const prayers = ids.flatMap((id) => index.prayerById.get(id) ?? []);
   if (prayers.length === 0) return null;
   return (
-    <div class="today-prayers" role="group" aria-label="Văn khấn hôm nay">
-      <p class="t-title-medium today-prayers__title">Văn khấn hôm nay</p>
+    <div class="today-prayers" role="group" aria-label={title}>
+      <p class="t-title-medium today-prayers__title">{title}</p>
       <div class="today-prayers__buttons">
         {prayers.map((prayer) => {
-          const place = prayer.place ?? prayer.title;
+          const place = prayer.id === NEW_YEAR_PRAYER_ID ? null : prayer.place;
           return (
             <button
               key={prayer.id}
               type="button"
-              class="today-prayers__button pressable"
-              aria-label={`${place}: ${prayer.title}`}
+              class={`today-prayers__button pressable${place ? '' : ' today-prayers__button--wide'}`}
+              aria-label={place ? `${place}: ${prayer.title}` : undefined}
               onClick={() => openPrayer(prayer.id)}
             >
               <TopicIcon iconKey={prayer.icon} size={28} />
-              <span class="t-title-medium">{place}</span>
+              <span class="t-title-medium">{place ?? prayer.title}</span>
             </button>
           );
         })}

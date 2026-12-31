@@ -47,8 +47,8 @@
   min-width: 0;
   margin: 0;
   padding: 14px 8px 14px 0;
-  font: 400 0.875rem/1.25rem var(--sans);
-  letter-spacing: 0.018em;
+  font: 400 1rem/1.4375rem var(--sans);
+  letter-spacing: 0.012em;
 }
 
 .snackbar__action {
@@ -57,7 +57,7 @@
   padding: 0 12px;
   border-radius: 999px;
   color: var(--inverse-primary);
-  font: 500 0.875rem/1.25rem var(--sans);
+  font: 500 1rem/1.375rem var(--sans);
   letter-spacing: 0.007em;
 }
 

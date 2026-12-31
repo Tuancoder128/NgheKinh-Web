@@ -69,7 +69,14 @@
   margin-left: 12px;
 }
 
-/* Một dòng, không xuống dòng: thiếu chỗ thì xuống dòng sẽ làm mất giờ nghe tiếp. */
+/* Điện thoại: hình lá nhường chỗ cho chữ (trên màn đang phát đã có lá to). */
+@media (max-width: 479px) {
+  .resume-toast__card > .track-art {
+    display: none;
+  }
+}
+
+/* Một dòng, không xuống dòng: thiếu chỗ thì xuống dòng sẽ làm mất giờ nghe tiếp. Máy hẹp, chữ to thì nhỏ lại. */
 .resume-toast__label {
   display: inline-flex;
   align-items: center;
@@ -78,14 +85,15 @@
   border-radius: 999px;
   background: rgba(244, 234, 208, 0.12);
   color: rgba(244, 234, 208, 0.92);
-  font: 500 0.75rem/1rem var(--sans);
-  letter-spacing: 0.042em;
+  font: 500 min(1rem, 4.6vw)/1.375 var(--sans);
+  letter-spacing: 0.007em;
   white-space: nowrap;
 }
 
 .resume-toast__title {
   margin-top: 6px;
   font: 600 1.125rem/1.4375rem var(--serif);
+  text-wrap: balance;
   color: var(--player-cream);
 }
 
@@ -132,8 +140,9 @@
 }
 
 .resume-toast__restart-label {
-  font: 500 0.75rem/1rem var(--sans);
-  letter-spacing: 0.045em;
+  font: 500 min(1rem, 4.6vw)/1.375 var(--sans);
+  letter-spacing: 0.007em;
+  white-space: nowrap;
   color: rgba(244, 234, 208, 0.8);
 }
 

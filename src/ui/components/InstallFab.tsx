@@ -5,6 +5,7 @@ import { installFabShown, openInstallHelp } from '../../app/installNudge';
 import { openInChromeToAdd } from '../../app/openInBrowser';
 import { showInstallFabHidden } from '../../data/messages';
 import { hideInstallFab } from '../../data/userData';
+import { useIgnoreDoubleTap } from '../hooks';
 import { Icon } from '../Icon';
 import './InstallFab.css';
 
@@ -20,7 +21,8 @@ let firstShow = true;
  * duyệt hiện ngay, không phải chờ, không chỉ từng bước: trên Android nút chỉ hiện khi trình duyệt đã sẵn sàng (Chrome
  * lần đầu mở trang thì chừng nửa phút sau, khi bác đã chạm vào trang). Trình duyệt Android không hiện được hộp hỏi
  * (trình duyệt của Xiaomi, Firefox…) thì nút mời mở bằng Chrome để thêm. iPhone không cho trang tự thêm: chạm là bảng
- * ba bước trong Safari (InstallSheet). Dấu ✕ ẩn nút 14 ngày, kèm nút "Hiện lại" ở thông báo phòng khi chạm nhầm.
+ * các bước tự làm (InstallSheet), và nút chờ bác kéo trang hay mở màn khác mới hiện. Dấu ✕ ẩn nút 14 ngày, kèm nút
+ * "Hiện lại" ở thông báo phòng khi chạm nhầm.
  */
 export function InstallFab() {
   return installFabShown() ? <InstallFabBar /> : null;
@@ -34,6 +36,8 @@ function InstallFabBar() {
     firstShow = false;
     return enter;
   });
+  // Nút hiện ra giữa lúc bác đang kéo, đang chạm chỗ khác.
+  const ignoreDoubleTap = useIgnoreDoubleTap(true);
   // Gọi ngay trong lúc chạm: trình duyệt chỉ cho mở hộp hỏi (hay mở Chrome) ngay sau lần chạm.
   const add = () => {
     const now = installWay.peek();
@@ -48,7 +52,7 @@ function InstallFabBar() {
     focusCurrentTitle();
   };
   return (
-    <div class={enter ? 'install-fab install-fab--enter' : 'install-fab'}>
+    <div class={enter ? 'install-fab install-fab--enter' : 'install-fab'} onClickCapture={ignoreDoubleTap}>
       <button type="button" class="install-fab__main pressable" onClick={add}>
         <span class="install-fab__icon" aria-hidden="true">
           <Icon name={viaChrome ? 'openInBrowser' : 'addToHomeScreen'} size={28} />

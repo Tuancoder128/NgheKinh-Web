@@ -1,4 +1,4 @@
-import type { LocalDate } from './localDate';
+import { plusDays, today, type LocalDate } from './localDate';
 import { lunarYearName, toLunar } from './lunar';
 
 /**
@@ -30,6 +30,26 @@ export interface OfficialsYear {
 export interface NewYearEve {
   readonly oldYear: OfficialsYear;
   readonly newYear: OfficialsYear;
+}
+
+/** Mã bài Văn khấn Giao thừa (src/data/vanKhan.json). */
+export const NEW_YEAR_PRAYER_ID = 'giao-thua';
+
+/** Bác khấn giao thừa lúc sang canh thì máy đã ghi mùng 1: tới giờ này sáng mùng 1 vẫn coi là đêm giao thừa. */
+const NIGHT_ENDS_HOUR = 4;
+
+/**
+ * Lúc này có phải đêm giao thừa không, để thẻ Hôm nay ở Trang chủ đưa sẵn Văn khấn Giao thừa: 'eve' là cả ngày cuối
+ * tháng Chạp (29 hay 30), 'newYear' là từ nửa đêm tới gần sáng mùng 1 Tết; null với lúc khác.
+ */
+export function newYearNight(now: Date): 'eve' | 'newYear' | null {
+  const isNewYear = (date: LocalDate) => {
+    const lunar = toLunar(date);
+    return lunar.day === 1 && lunar.month === 1 && !lunar.isLeapMonth;
+  };
+  const date = today(now);
+  if (isNewYear(plusDays(date, 1))) return 'eve';
+  return isNewYear(date) && now.getHours() < NIGHT_ENDS_HOUR ? 'newYear' : null;
 }
 
 /** Giao thừa sắp tới; trong tháng Giêng thì là giao thừa vừa qua, vì bác khấn lúc sang canh thì máy đã ghi mùng 1. */

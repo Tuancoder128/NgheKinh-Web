@@ -97,14 +97,14 @@ export function formatClock(ms: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
-/** 2801 giây -> "47 phút", 10807 -> "3 giờ 0 phút". */
+/** 2801 giây -> "47 phút", 10807 -> "3 giờ 0 phút"; số luôn đi cùng chữ sau nó, không ngắt làm hai hàng. */
 export function formatLength(sec: number | null | undefined): string | null {
   if (sec == null || sec <= 0) return null;
   const h = Math.floor(sec / 3600);
   const m = Math.floor(((sec % 3600) + 30) / 60);
-  if (h > 0) return `${h} giờ ${m} phút`;
-  if (m > 0) return `${m} phút`;
-  return `${sec} giây`;
+  if (h > 0) return `${h}\u00a0giờ ${m}\u00a0phút`;
+  if (m > 0) return `${m}\u00a0phút`;
+  return `${sec}\u00a0giây`;
 }
 
 /** Số MB, làm tròn (chưa tới 1 MB thì ghi 1). */

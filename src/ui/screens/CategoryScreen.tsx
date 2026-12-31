@@ -1,8 +1,9 @@
 import { useId, useMemo, useState } from 'preact/hooks';
-import { nextTrackIndex, playAndOpen, playNextAndOpen } from '../../app/actions';
+import { chantSutra, nextTrackIndex, playAndOpen, playNextAndOpen } from '../../app/actions';
 import { back } from '../../app/nav';
 import { catalogIndex } from '../../data/catalog';
 import type { Category, Track } from '../../data/model';
+import { chantOf } from '../../data/sutraPairs';
 import { heardSet } from '../../data/userData';
 import { isLecture, talkYears } from '../../domain/listening';
 import { formatLength } from '../../domain/text';
@@ -15,8 +16,9 @@ import './Category.css';
 
 /**
  * Một chủ đề (CategoryScreen.kt bên Android): thẻ đầu màu của chủ đề có nút "Phát tất cả", rồi các bài. Bản web có thêm
- * nút "Nghe tiếp" khi bác đã nghe chủ đề này, và nút chọn năm khi bài nào cũng ghi năm giảng (danh sách pháp thoại hơn
- * 200 bài). Mở từ đường dẫn người thân gửi ([sharedTrack]) thì trên cùng có thẻ bài được gửi.
+ * nút "Nghe tiếp" khi bác đã nghe chủ đề này, nút "Tụng kinh này" khi cả chủ đề là một bộ kinh có lời để tụng, và nút
+ * chọn năm khi bài nào cũng ghi năm giảng (danh sách pháp thoại hơn 200 bài). Mở từ đường dẫn người thân gửi
+ * ([sharedTrack]) thì trên cùng có thẻ bài được gửi.
  */
 export function CategoryScreen({ id, sharedTrack = null }: { id: string; sharedTrack?: Track | null }) {
   const index = catalogIndex.value;
@@ -119,6 +121,7 @@ function YearChips({ years, selected, count, onSelect }: YearChipsProps) {
 /** Thẻ đầu chủ đề: đã nghe chủ đề này rồi thì nút to là "Nghe tiếp" kèm tên bài, "Phát từ bài đầu" là nút phụ. */
 function CategoryHeader({ category, tracks }: { category: Category; tracks: readonly Track[] }) {
   const next = nextTrackIndex(category.id, tracks);
+  const chant = catalogIndex.value ? chantOf(catalogIndex.value, tracks) : null;
   const heardCount = isLecture(category.id) ? tracks.filter((track) => heardSet.value.has(track.id)).length : 0;
   const totalSec = tracks.reduce((sum, track) => sum + (track.durationSec ?? 0), 0);
   return (
@@ -153,6 +156,16 @@ function CategoryHeader({ category, tracks }: { category: Category; tracks: read
       {next !== null && next > 0 && (
         <button type="button" class="outlined-button pressable category-header__first" onClick={() => playAndOpen(tracks, 0)}>
           Phát từ bài đầu
+        </button>
+      )}
+      {chant && (
+        <button
+          type="button"
+          class="outlined-button pressable category-header__first"
+          onClick={() => chantSutra(chant.id)}
+        >
+          <Icon name="autoStories" size={20} />
+          Tụng kinh này
         </button>
       )}
     </div>

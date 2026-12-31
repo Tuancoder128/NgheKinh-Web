@@ -107,8 +107,8 @@
 }
 
 .nav-bar__label {
-  max-width: calc(100% - 16px);
-  font: 500 min(0.875rem, calc((var(--nav-item) - 16px) / 4.8)) / 1.43 var(--sans);
+  max-width: calc(100% - 6px);
+  font: 500 min(1rem, calc((var(--nav-item) - 8px) / 4.8)) / 1.375 var(--sans);
   letter-spacing: 0.007em;
   white-space: nowrap;
   overflow: hidden;

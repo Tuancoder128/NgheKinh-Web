@@ -142,7 +142,8 @@ function keepLastWord(text: string): string {
  */
 export function HighlightCard({ highlight, onClick }: { highlight: Highlight; onClick: () => void }) {
   const accent = endColor(highlight.colors);
-  const minutes = highlight.video.durationSec != null ? `${Math.floor((highlight.video.durationSec + 30) / 60)} phút` : null;
+  const seconds = highlight.video.durationSec;
+  const minutes = seconds != null ? `${Math.floor((seconds + 30) / 60)}${NO_BREAK_SPACE}phút` : null;
   const action = [highlight.action, minutes].filter(Boolean).join(' · ');
   return (
     <button

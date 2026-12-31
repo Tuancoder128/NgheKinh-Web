@@ -154,7 +154,7 @@ const LEADING = (
 /** Tìm theo tên thì trước tên còn hay có hai chữ này: "cầu siêu 49 ngày". */
 const BEFORE_NAME = [...LEADING, 'cầu', 'siêu'];
 
-const wordsOf = (text: string) =>
+export const wordsOf = (text: string) =>
   text
     .toLowerCase()
     .normalize('NFC')
@@ -162,7 +162,7 @@ const wordsOf = (text: string) =>
     .filter(Boolean);
 
 /** Gõ không dấu thì chữ nào bỏ dấu ra giống vậy cũng được; đã gõ dấu thì phải đúng dấu: "giờ" không phải "giỗ". */
-const same = (typed: string, word: string) => typed === word || typed === foldVietnamese(word);
+export const same = (typed: string, word: string) => typed === word || typed === foldVietnamese(word);
 
 /**
  * [typed] gọi [name]: đúng tên, có thêm chữ sau tên, hay mới gõ dở. Tên hai chữ trở lên thì phải gõ tới chữ thứ hai:

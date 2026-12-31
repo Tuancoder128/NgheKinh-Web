@@ -26,6 +26,10 @@ export function practiceStreak(log: PracticeLog, today: LocalDate): PracticeStre
   return { streak, practicedToday };
 }
 
+/** Bác đã có ngày nào tụng chưa. */
+export const hasPractised = (log: PracticeLog): boolean =>
+  Object.values(log).some((seconds) => seconds >= MIN_PRACTICE_SECONDS);
+
 /** Công phu của một tháng dương lịch. */
 export interface PracticeMonth {
   /** Các ngày trong tháng (1 tới 31) có công phu. */

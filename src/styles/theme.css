@@ -200,18 +200,22 @@ h1[tabindex='-1']:focus {
   white-space: nowrap;
 }
 
-/* Cỡ chữ Material 3 (sp -> rem: 16sp = 1rem); tiêu đề dùng chữ có chân Noto Serif đậm vừa, như bên Android. */
+/*
+ * Cỡ chữ Material 3 (sp -> rem: 16sp = 1rem); tiêu đề dùng chữ có chân Noto Serif đậm vừa, như bên Android. Riêng chữ
+ * phụ (title-small, body-medium, label-large) và chữ trên nút: bên Android là 14sp, ở đây 16 px cho người lớn tuổi đọc
+ * rõ (31/12/2026). Các cỡ nhỏ hơn (body-small, label-medium, label-small) đừng dùng cho chữ bác cần đọc.
+ */
 .t-display-small { font: 600 2.25rem/2.75rem var(--serif); }
 .t-headline-large { font: 600 2rem/2.5rem var(--serif); }
 .t-headline-medium { font: 600 1.75rem/2.25rem var(--serif); }
 .t-headline-small { font: 600 1.5rem/2rem var(--serif); }
 .t-title-large { font: 600 1.375rem/1.75rem var(--serif); }
 .t-title-medium { font: 500 1rem/1.5rem var(--sans); letter-spacing: 0.009em; }
-.t-title-small { font: 500 0.875rem/1.25rem var(--sans); letter-spacing: 0.007em; }
+.t-title-small { font: 500 1rem/1.375rem var(--sans); letter-spacing: 0.007em; }
 .t-body-large { font: 400 1rem/1.5rem var(--sans); letter-spacing: 0.031em; }
-.t-body-medium { font: 400 0.875rem/1.25rem var(--sans); letter-spacing: 0.018em; }
+.t-body-medium { font: 400 1rem/1.4375rem var(--sans); letter-spacing: 0.012em; }
 .t-body-small { font: 400 0.75rem/1rem var(--sans); letter-spacing: 0.033em; }
-.t-label-large { font: 500 0.875rem/1.25rem var(--sans); letter-spacing: 0.007em; }
+.t-label-large { font: 500 1rem/1.375rem var(--sans); letter-spacing: 0.007em; }
 .t-label-medium { font: 500 0.75rem/1rem var(--sans); letter-spacing: 0.042em; }
 .t-label-small { font: 500 0.6875rem/1rem var(--sans); letter-spacing: 0.045em; }
 
@@ -271,11 +275,11 @@ h1[tabindex='-1']:focus {
   justify-content: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 24px;
+  padding: 6px 24px;
   border-radius: 999px;
   background: var(--primary);
   color: var(--on-primary);
-  font: 500 0.875rem/1.25rem var(--sans);
+  font: 500 1rem/1.375rem var(--sans);
   letter-spacing: 0.007em;
 }
 
@@ -286,10 +290,10 @@ h1[tabindex='-1']:focus {
   justify-content: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 6px 12px;
   border-radius: 999px;
   color: var(--primary);
-  font: 500 0.875rem/1.25rem var(--sans);
+  font: 500 1rem/1.375rem var(--sans);
   letter-spacing: 0.007em;
 }
 
@@ -305,11 +309,11 @@ h1[tabindex='-1']:focus {
   justify-content: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 20px;
+  padding: 6px 20px;
   border-radius: 999px;
   border: 1px solid var(--outline);
   color: var(--primary);
-  font: 500 0.875rem/1.25rem var(--sans);
+  font: 500 1rem/1.375rem var(--sans);
   letter-spacing: 0.007em;
 }
 
@@ -318,12 +322,12 @@ h1[tabindex='-1']:focus {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 48px;
+  padding: 6px 16px;
   border-radius: 8px;
   border: 1px solid var(--outline-variant);
   color: var(--on-surface-variant);
-  font: 500 0.875rem/1.25rem var(--sans);
+  font: 500 1rem/1.375rem var(--sans);
   letter-spacing: 0.007em;
 }
 

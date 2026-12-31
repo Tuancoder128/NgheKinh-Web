@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
-import { takeChantSection, takeChantStart } from '../../app/actions';
+import { listenToSutra, takeChantSection, takeChantStart } from '../../app/actions';
 import { focusCurrentTitle } from '../../app/focusTitle';
 import { back, openOverlay } from '../../app/nav';
 import { shareChant } from '../../app/share';
 import { catalogIndex } from '../../data/catalog';
 import { showText } from '../../data/messages';
-import type { Chant, Source } from '../../data/model';
+import type { Chant, Source, Track } from '../../data/model';
+import { recordingsOf } from '../../data/sutraPairs';
 import {
   chantMode,
   chantPace,
@@ -335,6 +336,9 @@ export function ChantScreen({
   const content = useMemo(() => (parsed ? new ChantContent(parsed, fill, turns) : null), [parsed, fillKey, turns]);
   const contentRef = useRef(content);
   contentRef.current = content;
+
+  // Các bài nghe của cùng bộ kinh (nút "Nghe kinh này" ở đầu bài).
+  const recordings = catalogIndex.value ? recordingsOf(catalogIndex.value, id) : [];
 
   const readAlong = useMemo(() => new ReadAlongSession(() => contentRef.current?.reading ?? null), []);
   const practice = useMemo(
@@ -766,6 +770,13 @@ export function ChantScreen({
             <>
               <ChantHeader
                 content={content}
+                recordings={recordings}
+                onListen={() => {
+                  // Màn đang phát mở lên trên thì màn này vẫn hiện: không dừng thì chữ chạy, chuông lẫn tiếng kinh.
+                  readAlong.stop();
+                  readAlong.stopStepping();
+                  listenToSutra(recordings);
+                }}
                 isFavorite={favoriteChantSet.value.has(id)}
                 onToggleFavorite={() => toggleFavoriteChant(id)}
               />
@@ -844,17 +855,22 @@ export function ChantScreen({
 }
 
 /**
- * Đầu bài, gọn để lời tụng hiện ra sớm: tên bài, lời giới thiệu ngắn, nguồn bản dịch, nút lưu vào "Của tôi" và nút gửi.
- * Cách dùng hai nút "Tự chạy", "Câu tiếp" chỉ ghi tới khi bác đã dùng. Sách không ghi dấu chuông thì ghi rõ chỗ thỉnh
- * chuông do trang tự đặt. Bài có lời giới thiệu dài của người soạn thì gấp sẵn dưới cùng, bác muốn đọc mới mở: đó không
- * phải lời tụng, để mở sẵn thì phải cuộn mãi mới tới lời tụng.
+ * Đầu bài, gọn để lời tụng hiện ra sớm: tên bài, lời giới thiệu ngắn, nguồn bản dịch, nút lưu vào "Của tôi", nút gửi,
+ * và nút "Nghe kinh này" khi trang có bài nghe của cùng bộ kinh ([recordings]). Cách dùng hai nút "Tự chạy", "Câu tiếp"
+ * chỉ ghi tới khi bác đã dùng. Sách không ghi dấu chuông thì ghi rõ chỗ thỉnh chuông do trang tự đặt. Bài có lời giới
+ * thiệu dài của người soạn thì gấp sẵn dưới cùng, bác muốn đọc mới mở: đó không phải lời tụng, để mở sẵn thì phải cuộn
+ * mãi mới tới lời tụng.
  */
 function ChantHeader({
   content,
+  recordings,
+  onListen,
   isFavorite,
   onToggleFavorite,
 }: {
   content: ChantContent;
+  recordings: readonly Track[];
+  onListen: () => void;
   isFavorite: boolean;
   onToggleFavorite: () => void;
 }) {
@@ -882,6 +898,12 @@ function ChantHeader({
           <Icon name="share" size={18} />
           <span class="t-label-large">Gửi người thân</span>
         </button>
+        {recordings.length > 0 && (
+          <button type="button" class="tonal-button chant-header__action pressable" onClick={onListen}>
+            <Icon name="headphones" size={18} />
+            <span class="t-label-large">Nghe kinh này</span>
+          </button>
+        )}
       </div>
       {!hasText && <p class="t-body-large chant-header__hint">Bài này chưa có lời để tụng theo.</p>}
       {hasText && showHowTo && (

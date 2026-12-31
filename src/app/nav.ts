@@ -283,6 +283,17 @@ export function closeOverlay(id: string): void {
   go(index - 1 - depth.value);
 }
 
+/**
+ * Đóng lớp phủ [id] cùng mọi lớp mở chồng trên nó, xong thì làm [then], như mở một màn: màn mới nằm ngay trên màn bên
+ * dưới, bấm quay lại thì về đó, không về lớp phủ.
+ */
+export function closeOverlayThen(id: string, then: () => void): void {
+  if (navigating) return;
+  const index = visible.value.findIndex((entry) => entry.kind === 'overlay' && entry.id === id);
+  if (index < 0) then();
+  else go(index - 1 - depth.value, then);
+}
+
 function onPopState(event: PopStateEvent): void {
   navigating = false;
   window.clearTimeout(navigatingTimer);

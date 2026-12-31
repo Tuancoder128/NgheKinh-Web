@@ -205,6 +205,26 @@
   border: 2px solid var(--primary);
 }
 
+/*
+ * Điện thoại: thu các khoảng hở quanh ảnh và thẻ Hôm nay, để bác mở trang là thấy ngay các nút tới nhanh (31/12/2026):
+ * máy nhỏ (360 x 664) thấy trọn hai nút, máy lớn hơn thấy bốn nút. Khung ảnh giữ nguyên chiều cao, thẻ nằm sát dưới
+ * chân ảnh chứ không lấn lên: thu ảnh hay lấn lên thì mất tay Đức Phật.
+ */
+@media (max-width: 599px) {
+  .home-hero__text {
+    padding-top: 8px;
+  }
+
+  .home-hero + .today-panel {
+    margin-block: 0;
+    padding-bottom: 12px;
+  }
+
+  .home-hero + .today-panel + .home-jump {
+    margin-top: 8px;
+  }
+}
+
 .today-panel p,
 .today-panel h2 {
   margin: 0;
@@ -234,13 +254,18 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 12px;
+  gap: 0 8px;
 }
 
 .today-panel__calendar {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+}
+
+/* Bớt khoảng trống sẵn có quanh dấu mũi tên: đầu mũi tên thẳng mép thẻ, và máy 390 px vẫn vừa một dòng. */
+.today-panel__calendar > .icon {
+  margin-inline: -2px -6px;
 }
 
 .today-panel__title {
@@ -311,7 +336,8 @@
   color: var(--on-primary-container);
 }
 
-/* Ngày rằm, mùng 1: hai nút mở thẳng văn khấn, cạnh nhau; chữ to không vừa thì mỗi nút một hàng. */
+/* Ngày rằm, mùng 1: hai nút mở thẳng văn khấn, cạnh nhau; chữ to không vừa thì mỗi nút một hàng. Đêm giao thừa có thêm
+   nút Văn khấn Giao thừa, rộng hết hàng. */
 .today-prayers {
   margin-top: 14px;
 }
@@ -338,6 +364,10 @@
   border-radius: var(--shape-medium);
   background: var(--secondary-container);
   color: var(--on-secondary-container);
+}
+
+.today-prayers__button--wide {
+  grid-column: 1 / -1;
 }
 
 /* Cả hàng chữ trên một dòng, ẩn đi, chỉ để đo xem có vừa không. */

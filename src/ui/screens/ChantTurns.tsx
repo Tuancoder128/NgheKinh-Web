@@ -47,7 +47,7 @@ export function TurnButtons({ turns, minutes, onChoose }: TurnButtonsProps) {
 
 /** "khoảng 1 giờ 10 phút" -> "1 giờ 10 phút", nút hẹp thì chỉ xuống hàng sau chữ "giờ". */
 function timeLabel(label: string): string {
-  return label.replace('khoảng ', '').replace(/(\d+) /g, '$1\u00a0');
+  return label.replace('khoảng ', '');
 }
 
 /** Lần đầu mở bài có thần chú tụng nhiều biến: hỏi tụng mấy biến. Hỏi một lần thôi; đổi lại ở Mục lục hay trong bài. */

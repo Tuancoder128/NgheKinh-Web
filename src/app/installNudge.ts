@@ -1,15 +1,16 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { showText } from '../data/messages';
 import { installFabHidden, installSnooze, onItemSaved, snoozeInstallHint } from '../data/userData';
 import { addViaChrome, browserName, installedAlready, installWay, isIos, isPhone } from './install';
-import { openOverlay, overlays } from './nav';
+import { openOverlay, overlays, screens } from './nav';
 
 // Nhắc thêm Nghe Kinh vào màn hình chính (chỉ có ở bản web):
 // - nút nổi "Thêm Nghe Kinh vào màn hình chính" ngay trên thanh điều hướng (InstallFab), tới khi thêm xong; bấm ✕ thì
 //   14 ngày sau mới hiện lại. Android: nút chỉ hiện khi chạm một lần là hộp hỏi "Cài đặt" của trình duyệt hiện ngay
 //   (Chrome lần đầu mở trang thì chừng nửa phút sau mới sẵn sàng), hay khi mời mở bằng Chrome để thêm; không bao giờ
-//   bắt chờ hay chỉ từng bước. iPhone: hiện ngay, chạm là các bước tự làm (Apple không cho trang tự thêm), đúng nút của
-//   đời Safari, của trình duyệt đang mở (src/ui/components/iosSteps.ts);
+//   bắt chờ hay chỉ từng bước. iPhone: chờ bác kéo trang hay mở màn khác mới hiện (watchFirstMove), chạm là các bước tự
+//   làm (Apple không cho trang tự thêm), đúng nút của đời Safari, của trình duyệt đang mở
+//   (src/ui/components/iosSteps.ts);
 // - bảng nhắc (InstallSheet) lúc bác vừa lưu một bài (Android: chỉ khi trình duyệt đã sẵn sàng); nhắc rồi thì 14 ngày
 //   sau mới nhắc lại. Rời bài đang tụng dở thì không nhắc, không báo gì (người dùng bảo bỏ, 27/12/2026);
 // - đang mở trong Zalo, Facebook… thì thẻ ở Trang chủ chỉ cách mở bằng trình duyệt trước ("Để sau": 14 ngày). iPhone:
@@ -54,15 +55,41 @@ export function installNudgeDue(now: Date = new Date()): boolean {
   return count === 0 || at == null || !within(at, SNOOZE_DAYS, now);
 }
 
+/** Từ lúc mở trang, bác đã kéo trang hay đã mở màn khác chưa ([watchFirstMove]). */
+const lookedAround = signal(false);
+
+/** Kéo quá chừng này điểm ảnh mới tính là bác kéo trang. */
+const SCROLLED_PX = 24;
+
+/**
+ * iPhone: nút nổi chờ tới khi bác kéo trang hay mở màn khác (31/12/2026), kẻo che mất nửa dưới của màn đầu tiên, chỗ
+ * có các nút Nghe kinh, Niệm Phật… Đã hiện rồi thì thôi, về đầu trang nút vẫn còn. Android không phải chờ kiểu này: lần
+ * đầu mở trang, trình duyệt cũng chừng nửa phút sau mới sẵn sàng.
+ */
+function watchFirstMove(): void {
+  effect(() => {
+    if (screens.value.length > 1) lookedAround.value = true;
+  });
+  const onScroll = ({ target }: Event) => {
+    if (!(target instanceof HTMLElement) || !target.classList.contains('screen-scroll')) return;
+    if (target.scrollTop < SCROLLED_PX) return;
+    lookedAround.value = true;
+    document.removeEventListener('scroll', onScroll, true);
+  };
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+}
+
 /**
  * Nút nổi "Thêm Nghe Kinh vào màn hình chính" có hiện không: ở điện thoại, trong trình duyệt thật (trong Zalo,
  * Facebook… thì không: phải mở bằng trình duyệt trước), chạm vào là làm được ngay (Android: trình duyệt đã sẵn sàng
- * hiện hộp hỏi "Cài đặt", hay mời mở bằng Chrome; iPhone: luôn hiện), chưa có biểu tượng, chưa nhắc đủ ba lần, và bác
- * không vừa bấm ✕ trong 14 ngày qua. Bảng nhắc vừa hiện không làm nút ẩn đi.
+ * hiện hộp hỏi "Cài đặt", hay mời mở bằng Chrome; iPhone: lúc nào cũng được, nhưng chờ bác kéo trang hay mở màn khác),
+ * chưa có biểu tượng, chưa nhắc đủ ba lần, và bác không vừa bấm ✕ trong 14 ngày qua. Bảng nhắc vừa hiện không làm nút
+ * ẩn đi.
  */
 export function installFabShown(now: Date = new Date()): boolean {
   const way = installWay.value;
-  const ready = way === 'prompt' || way === 'ios' || (way === 'android' && addViaChrome.value);
+  const ready =
+    way === 'prompt' || (way === 'ios' && lookedAround.value) || (way === 'android' && addViaChrome.value);
   if (!isPhone || !ready) return false;
   if (installSnooze.value.count >= MAX_NUDGES) return false;
   const hidden = installFabHidden.value;
@@ -110,8 +137,9 @@ function markAddress(): void {
   history.replaceState(history.state, '', ADD_MARK + location.hash);
 }
 
-/** Nhắc thêm vào màn hình chính mỗi khi bác lưu thêm một bài. Gọi một lần lúc mở trang. */
+/** Nhắc thêm vào màn hình chính mỗi khi bác lưu thêm một bài, và nút nổi. Gọi một lần lúc mở trang. */
 export function startInstallNudge(): void {
+  watchFirstMove();
   // Chờ bấm xong (nút lưu có thể nằm trong một effect, hay đang mở bảng khác): rồi mới mở bảng nhắc.
   onItemSaved(() => window.setTimeout(nudgeAfterSave, 0));
   offerAfterSwitch();

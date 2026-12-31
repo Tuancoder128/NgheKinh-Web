@@ -17,7 +17,7 @@ import * as player from '../player/engine';
 import { playTracks } from '../player/playTracks';
 import { unlockBell } from '../reading/bell';
 import { FEATURES } from './features';
-import { navigate, openOverlay, screens } from './nav';
+import { closeOverlayThen, navigate, openOverlay, screens } from './nav';
 import { openStoredAudio } from './storedAudio';
 
 /** Phát danh sách [tracks] từ bài [index] rồi mở màn đang phát (onOpenPlayer bên Android). */
@@ -169,6 +169,26 @@ function playFrom(tracks: readonly Track[], at: number): void {
 export function playNextAndOpen(tracks: readonly Track[], at: number): void {
   playFrom(tracks, at);
   openOverlay('player');
+}
+
+/**
+ * Nút "Nghe kinh này" ở đầu bài tụng: phát các bài nghe [tracks] của cùng bộ kinh, từ bài nên nghe tiếp, rồi mở màn
+ * đang phát. Chỉ phát bộ kinh đó, hết thì dừng, không sang bài khác của chủ đề.
+ */
+export function listenToSutra(tracks: readonly Track[]): void {
+  playNextAndOpen(tracks, nextTrackIndex(tracks[0].categoryId, tracks) ?? 0);
+}
+
+/**
+ * Nút "Tụng kinh này" ở màn đang phát, ở đầu chủ đề: mở bài tụng [id] của cùng bộ kinh. Tiếng kinh vẫn phát, tới khi
+ * bác bấm "Tự chạy" hay "Câu tiếp" thì tạm dừng (readAlong.ts). Vừa từ chính bài đó sang nghe thì chỉ đóng màn đang
+ * phát, kẻo hai màn cùng một bài chồng lên nhau, bấm quay lại vẫn thấy bài đó.
+ */
+export function chantSutra(id: string): void {
+  closeOverlayThen('player', () => {
+    const top = screens.peek().at(-1)?.route;
+    if (top?.name !== 'chant' || top.id !== id) openChant(id);
+  });
 }
 
 /** Mở chuyên đề [id] (như "Các đời Đức Pháp chủ"). */

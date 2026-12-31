@@ -8,6 +8,7 @@
 }
 
 .share-option {
+  flex: none; /* chữ to, máy nhỏ: bảng cuộn, không ép hàng thấp lại làm mất chữ */
   display: flex;
   align-items: center;
   gap: 16px;

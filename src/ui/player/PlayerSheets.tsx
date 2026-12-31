@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { catalogIndex } from '../../data/catalog';
 import type { Track } from '../../data/model';
+import { chantOf } from '../../data/sutraPairs';
 import { formatLength } from '../../domain/text';
 import { BO_DE_PATHS, Icon } from '../Icon';
 import { PlayingBars } from '../components/Artwork';
@@ -228,7 +229,11 @@ export function InfoSheet({ overlayId, track }: { overlayId: string; track: Trac
         {track?.text?.trim() ? (
           <p class="t-body-large info-sheet__lyrics">{track.text}</p>
         ) : (
-          <p class="t-body-medium info-sheet__muted">Chưa có lời kinh cho bài này.</p>
+          <p class="t-body-medium info-sheet__muted">
+            {track && index && chantOf(index, [track])
+              ? 'Muốn tụng theo lời, bác bấm “Tụng kinh này” ở dưới tên bài.'
+              : 'Chưa có lời kinh cho bài này.'}
+          </p>
         )}
         <h3 class="t-title-medium info-sheet__gap">Nguồn</h3>
         <p class="t-body-medium">{source?.name ?? 'Không rõ'}</p>
