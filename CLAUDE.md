@@ -215,7 +215,9 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   bên Android bảng kéo lên trên máy tính bảng chỉ rộng tối đa 640 dp). Làm phần mới thì thử cả khổ máy tính bảng, máy
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
-  bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về.
+  bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về. Danh sách ngày giỗ ở đây thu gọn
+  sẵn (`MemorialList folded`), và dòng "Developer" dưới dòng phiên bản, đều do người dùng nhờ (31/12/2026): đừng mở sẵn
+  danh sách, đừng bỏ dòng đó.
 - Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
   khấn", rồi "Văn cúng" (có Kệ phóng sinh); "Gợi ý cho bác" ở dưới cùng. Trên "Tụng kinh" có năm nút (`HomeJump`): ba
   nút tới các mục ở xa, một nút mở màn niệm Phật, một nút "Ngày giỗ trong nhà" (người dùng nhờ để chung nhóm này,
@@ -246,6 +248,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   đừng đọc thẳng `memorialDays` kẻo sót giỗ chung; gọi tên giỗ bằng `memorialTitle`, lời trong văn khấn bằng
   `memorialInPrayer`. Mỗi nhà cúng một ngày khác nhau: đừng ghi ngày nào là đúng lệ, đừng tự chọn sẵn cho bác. Đừng đưa
   nút chọn ngày chung vào bảng ghi tên: bác dễ tưởng xong rồi, quên lưu tên.
+- Ở Trang chủ và trong danh sách ngày giỗ, tên người đã khuất phải in đậm, nổi bật (người dùng nhờ, 31/12/2026): dùng
+  `MemorialTitle`, `DeceasedName` (`MemorialParts.tsx`), đừng ghi thẳng chữ của `memorialTitle`.
 - Lịch âm dương (`src/ui/components/LunarCalendar.tsx`) dùng chung cho bảng ghi ngày giỗ, lịch công phu và lịch xem hằng
   ngày, vẽ theo ảnh mẫu người dùng đưa (26/12/2026): giấy kem, thanh thứ nâu, hoa sen, số to là ngày dương, số nhỏ là
   ngày âm; giữ màu riêng ở cả hai giao diện. Chữ vàng đậm hơn ảnh và số màu nâu trong ô vàng là chủ ý, cho đủ tương

@@ -83,9 +83,10 @@ const SPECIAL_DAYS =
  * Tab Cài đặt (SourcesScreen.kt bên Android): cỡ chữ đầu tiên, để người lớn tuổi mở ra là thấy ngay chỗ chỉnh chữ; giao
  * diện sáng / tối; thêm vào màn hình chính (chỉ có ở bản web, khi chưa thêm); nhắc tụng kinh (bằng thông báo, hay lịch
  * của điện thoại); người tụng, người khấn (họ tên, năm sinh, nơi ở điền sẵn vào văn khấn); ngày giỗ trong nhà (chỉ có ở
- * bản web); sao lưu dữ liệu; danh mục kinh. Khác bản Android: không có các phần nguồn nội dung, kênh YouTube, video
- * tuyển chọn. Nguồn, giấy phép của bài nghe nằm ở bảng thông tin bài kinh (InfoSheet), nguồn của bài tụng ở đầu bài
- * (ChantScreen), tên kênh ở chỗ xem video.
+ * bản web); sao lưu dữ liệu; danh mục kinh; cuối trang là phiên bản, dưới đó là tên người làm trang (người dùng nhờ,
+ * 31/12/2026). Khác bản Android: không có các phần nguồn nội dung, kênh YouTube, video tuyển chọn. Nguồn, giấy phép của
+ * bài nghe nằm ở bảng thông tin bài kinh (InfoSheet), nguồn của bài tụng ở đầu bài (ChantScreen), tên kênh ở chỗ xem
+ * video.
  */
 export function SettingsScreen() {
   const index = catalogIndex.value;
@@ -131,10 +132,13 @@ export function SettingsScreen() {
             </p>
           )}
         </SettingsCard>
-        <p class="t-body-medium settings__muted settings__version" onClick={tapVersion}>
-          Phiên bản web {__APP_VERSION__}
-          {buildLabel() && ` · bản ngày ${buildLabel()}`}
-        </p>
+        <div class="t-body-medium settings__muted settings__version">
+          <p onClick={tapVersion}>
+            Phiên bản web {__APP_VERSION__}
+            {buildLabel() && ` · bản ngày ${buildLabel()}`}
+          </p>
+          <p>Developer: Vũ Văn Tuân</p>
+        </div>
       </div>
     </div>
   );
@@ -259,7 +263,7 @@ function MemorialSettings() {
           </span>
         </p>
       )}
-      <MemorialList />
+      <MemorialList folded />
     </SettingsCard>
   );
 }

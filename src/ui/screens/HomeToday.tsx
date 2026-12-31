@@ -21,7 +21,6 @@ import {
   dayName,
   FAMILY_PRAYER_ID,
   hasAnniversary,
-  memorialTitle,
   nearestMemorials,
   TEMPLE_PRAYER_ID,
   type MemorialGroup,
@@ -34,6 +33,7 @@ import * as player from '../../player/engine';
 import { chantMinutesOf, chantPartTitle } from '../../reading/chantLines';
 import { openDayCalendar } from '../components/DayCalendar';
 import { openMemorialDays } from '../components/MemorialDays';
+import { MemorialTitle } from '../components/MemorialParts';
 import { PracticeSheet } from '../components/PracticeCalendar';
 import { useNow, useOverlay } from '../hooks';
 import { Icon, TopicIcon } from '../Icon';
@@ -304,7 +304,9 @@ function MemorialRow({ group, index }: { group: MemorialGroup; index: CatalogInd
         <span class="t-title-medium resume-row__label">
           {when} {day}
         </span>
-        <span class="t-title-large">{capitalized(memorialTitle(memorials))}</span>
+        <span class="t-title-large">
+          <MemorialTitle memorials={memorials} />
+        </span>
         <span class="t-body-medium resume-row__detail">
           {prayer ? `Bấm để đọc ${prayer.title}` : `${weekdayLabel(date, false)} · ${lunarNumbersLabel(date)}`}
         </span>

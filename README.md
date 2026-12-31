@@ -544,7 +544,8 @@ nhất thì phần chữ cuộn, hai nút vẫn hiện sẵn ở đáy hộp. Ph
 - [ ] Xiaomi (mở từ biểu tượng, từ trình duyệt): hộp có hiện không, bấm "Tải lại" có ra bản mới không.
 
 Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của
-máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho.
+máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho. Ngay dưới là dòng
+"Developer", ghi tên người làm trang (người dùng nhờ, 31/12/2026).
 
 ## Mở bằng Chrome, Safari từ Zalo; thêm vào màn hình chính một chạm
 
@@ -1602,6 +1603,12 @@ Bản Android, iOS chưa có.
   Phật", "Văn khấn", "Văn cúng" (người dùng nhờ đưa vào đây, 26/12/2026; trước đó là thẻ ở cuối phần Văn khấn), và ở Cài
   đặt. Đã ghi rồi thì nút hiện luôn giỗ sắp tới: "Giỗ ông nội · còn 3 ngày". Bác chọn giỗ của ai (tám nút có sẵn, hay gõ
   tên), rồi chọn ngày. Chọn xong thấy ngay "Lần tới: Chủ Nhật, 11/4/2027 · còn 106 ngày".
+- **Tên người in đậm, nổi hẳn lên** (người dùng nhờ, 31/12/2026) ở nút "Ngày giỗ trong nhà", thẻ Hôm nay và danh sách:
+  tên có màu, to hơn chữ "Giỗ", chữ "và" ở hai bên. Giỗ chung thì nổi chữ "các cụ", "trong nhà".
+- **Danh sách ở Cài đặt thu lại còn một dòng** (người dùng nhờ, 31/12/2026, cho trang Cài đặt ngắn): "Xem danh sách 7
+  người", kèm ngày giỗ gần nhất. Chạm thì cả danh sách mở ra ở dưới, chạm nữa thì thu lại. Bảng mở từ Trang chủ vẫn hiện
+  đủ ngay. Đang thu lại mà ghi thêm người thì lưu xong hiện bảng các ngày giỗ, để bác thấy người vừa ghi, và lời mời
+  chọn ngày giỗ chung.
 - **Lịch có cả ngày dương và ngày âm** (người dùng nhờ, 26/12/2026) ngay trong bảng ghi: số to là ngày dương, số nhỏ ở
   dưới là ngày âm, mùng 1 ghi cả tháng ("1/11"). Nhớ ngày âm thì chọn ở hai ô ngày, tháng, lịch mở tới lần giỗ sắp tới và
   tô ngày đó. Chỉ biết ngày dương thì chạm vào ngày đó trên lịch, hai ô tự đổi theo. Nhớ ngày mất của nhiều năm trước thì
@@ -1669,6 +1676,9 @@ Cách làm:
 - `src/domain/memorialDays.ts` tính ngày và viết lời; `src/ui/components/MemorialDays.tsx` là nút và các bảng. Những ngày
   nhắc nằm một chỗ (`MEMORIAL_NOTICE_DAYS`), dùng cho cả thông báo và tệp lịch; ngay dưới là câu viết ra cho các bảng, thẻ
   (`MEMORIAL_SCHEDULE`).
+- Câu gọi tên giỗ chia thành từng khúc ở `memorialTitleParts`, khúc nào cho biết giỗ của ai thì có dấu `who`;
+  `MemorialTitle` (`src/ui/components/MemorialParts.tsx`) tô đậm các khúc đó. `memorialTitle` là chính các khúc ấy nối
+  lại, cho thông báo, tệp lịch. Tên ngắn như "ông ngoại" thì không ngắt dòng ở giữa.
 - Lịch là `src/ui/components/LunarCalendar.tsx` (dùng chung với lịch công phu, lịch xem hằng ngày), các ngày trong tháng
   ở `src/domain/lunarMonth.ts`, dùng chung cách tính ngày âm với phần còn lại của trang. Ngày giỗ vẫn lưu theo âm lịch
   như trước. Lịch lúc nào cũng cao sáu hàng: bấm mũi tên liền mấy lần thì nút đứng yên, không chạm nhầm một ngày.
@@ -1736,6 +1746,10 @@ Cách làm:
   hay chưa chọn ngày, thì nhắc tụng như thường.
 - 280 tới 1440 px và điện thoại xoay ngang, bốn cỡ chữ, nền tối và nền sáng, mọi bước của phần nói và của giỗ chung.
   axe-core không báo lỗi.
+- Tên in đậm, danh sách thu gọn (31/12/2026): 60.000 cách ghép người, giỗ chung và các lễ, câu gọi tên giống bản trước
+  từng chữ. Trên bản build (Chrome): giỗ còn xa, còn 3 ngày, đúng ngày; mở, thu danh sách, chạm đúp, dùng bàn phím; thêm
+  người lúc danh sách đang thu và đang mở; sửa, xoá hết; chưa ghi ai; người chưa nhớ ngày; 320 tới 1440 px; axe-core nền
+  tối và nền sáng. Nhà có bảy người thì thẻ ở Cài đặt cao 441 px, trước là 1.511 px.
 
 - [ ] Điện thoại thật: mở bảng "Thêm ngày giỗ", chạm một ngày trên lịch, bấm mũi tên đổi tháng, chọn năm khác; xem chữ có
   rõ, ô có dễ chạm không.

@@ -310,20 +310,41 @@ function peopleOf(memorials: readonly Memorial[]): { named: Named[]; together: N
 const peopleWith = (rite: Rite['rite'], memorials: readonly Memorial[]) =>
   memorials.filter((memorial): memorial is Rite => 'rite' in memorial && memorial.rite === rite);
 
+/** Một khúc của câu gọi tên giỗ. Khúc cho biết giỗ của ai ([who]: tên người, "các cụ") thì chỗ hiện ra tô đậm. */
+export interface TitlePart {
+  readonly text: string;
+  readonly who?: true;
+}
+
 /**
- * Giỗ của ai, viết giữa câu: "giỗ ông nội và bà nội", "giỗ chung các cụ", "giỗ ông nội và giỗ chung các cụ", "lễ 49
- * ngày của ông nội".
+ * Giỗ của ai, viết giữa câu, chia thành từng khúc: "giỗ " + "ông nội" + " và " + "bà nội"; "giỗ chung " + "các cụ";
+ * "lễ 49 ngày của " + "ông nội".
  */
-export function memorialTitle(memorials: readonly Memorial[]): string {
+export function memorialTitleParts(memorials: readonly Memorial[]): TitlePart[] {
   const { named, together } = peopleOf(memorials);
-  const names = named.map(({ name }, i) => (i === 0 ? `giỗ ${inSentence(name)}` : inSentence(name)));
-  const shared = together.length > 0 ? [`giỗ chung ${together.every(isElder) ? 'các cụ' : 'trong nhà'}`] : [];
+  const nameOf = ({ name }: Named): TitlePart => ({ text: inSentence(name), who: true });
+  const list = (items: readonly TitlePart[][]) =>
+    items.flatMap((item, i) => (i === 0 ? item : [{ text: i < items.length - 1 ? ', ' : ' và ' }, ...item]));
+  const names = named.map((person, i) => (i === 0 ? [{ text: 'giỗ ' }, nameOf(person)] : [nameOf(person)]));
+  const shared: TitlePart[] = [
+    { text: 'giỗ chung ' },
+    { text: together.every(isElder) ? 'các cụ' : 'trong nhà', who: true },
+  ];
   const rites = RITES.flatMap((rite) => {
     const people = peopleWith(rite, memorials);
-    return people.length > 0 ? [`${rite} của ${memorialNames(people)}`] : [];
+    return people.length > 0 ? [[{ text: `${rite} của ` }, ...list(people.map((person) => [nameOf(person)]))]] : [];
   });
-  return joined([...names, ...shared, ...rites]);
+  return list([...names, ...(together.length > 0 ? [shared] : []), ...rites]);
 }
+
+/**
+ * Như [memorialTitleParts], liền một câu: "giỗ ông nội và bà nội", "giỗ chung các cụ", "giỗ ông nội và giỗ chung các
+ * cụ", "lễ 49 ngày của ông nội".
+ */
+export const memorialTitle = (memorials: readonly Memorial[]): string =>
+  memorialTitleParts(memorials)
+    .map(({ text }) => text)
+    .join('');
 
 /**
  * Có người tới ngày giỗ: giỗ hằng năm, giỗ chung, giỗ đầu. Chỉ có lễ 49 ngày, 100 ngày thì không, và trang không mời

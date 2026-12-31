@@ -1,8 +1,15 @@
-import type { RefObject } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { lunarMonthName, weekdayLabel } from '../../domain/dates';
 import { today } from '../../domain/localDate';
 import { SAME_CALENDAR_SINCE, type CalendarDay } from '../../domain/lunarMonth';
-import { nextMemorial, yearlyDayLabel, type MemorialDate, type YearlyDay } from '../../domain/memorialDays';
+import {
+  memorialTitleParts,
+  nextMemorial,
+  yearlyDayLabel,
+  type Memorial,
+  type MemorialDate,
+  type YearlyDay,
+} from '../../domain/memorialDays';
 import { capitalized } from '../../domain/text';
 import { Icon } from '../Icon';
 
@@ -19,6 +26,23 @@ export function nextLabel({ date, daysLeft }: MemorialDate): string {
   return `${weekdayLabel(date)} · ${daysLeftLabel(daysLeft)}`;
 }
 
+/** Tên ngắn chừng này chữ, như "ông ngoại", thì không ngắt dòng ở giữa. */
+const SHORT_NAME = 10;
+
+/** Tên người đã khuất, in đậm và có màu, để bác nhìn là thấy ngay giỗ của ai (người dùng nhờ, 31/12/2026). */
+export const DeceasedName = ({ name }: { name: string }) => (
+  <strong class="memorial-name">{name.length <= SHORT_NAME ? name.replaceAll(' ', '\u00a0') : name}</strong>
+);
+
+/** Đứng đầu dòng: "Giỗ ông nội và bà nội", "Lễ 49 ngày của ông nội"; tên người in đậm. */
+export const MemorialTitle = ({ memorials }: { memorials: readonly Memorial[] }) => (
+  <span class="memorial-title">
+    {memorialTitleParts(memorials).map(({ text, who }, i) =>
+      who ? <DeceasedName key={i} name={text} /> : i === 0 ? capitalized(text) : text,
+    )}
+  </span>
+);
+
 /** Một dòng trong danh sách, chạm để sửa: tên, ngày giỗ hay ngày mất [day] (nếu có), rồi từng dòng [notes]. */
 export function MemorialListRow({
   title,
@@ -26,7 +50,7 @@ export function MemorialListRow({
   notes,
   onClick,
 }: {
-  title: string;
+  title: ComponentChildren;
   day?: string;
   notes: readonly string[];
   onClick: () => void;

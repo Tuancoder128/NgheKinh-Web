@@ -40,6 +40,7 @@ import {
   RITES,
   ritesOf,
   yearlyDayLabel,
+  type MemorialGroup,
   type MemorialName,
 } from '../../domain/memorialDays';
 import type { MemorialDraft } from '../../domain/spokenMemorial';
@@ -51,7 +52,15 @@ import { speechSupported } from '../speech';
 import { CheckRow } from './CheckRow';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LunarCalendar } from './LunarCalendar';
-import { daysLeftLabel, LunarDayFields, MemorialListRow, NextDate, nextLabel } from './MemorialParts';
+import {
+  daysLeftLabel,
+  DeceasedName,
+  LunarDayFields,
+  MemorialListRow,
+  MemorialTitle,
+  NextDate,
+  nextLabel,
+} from './MemorialParts';
 import { MemorialRites } from './MemorialRites';
 import { MemorialVoice, type VoiceStage } from './MemorialVoice';
 import { SHARED_SHEET, SharedMemorialRow, SharedMemorialSheet } from './SharedMemorial';
@@ -101,23 +110,54 @@ export function openMemorialDays(): void {
   else openOverlay(LIST_SHEET);
 }
 
+/** Ngày giỗ gần nhất, tính cả giỗ chung và lễ của người mới mất; null khi chưa ghi ngày nào. */
+const useNextMemorial = () => nearestMemorials(remindedMemorials.value, useToday(), Infinity);
+
 /**
  * Nút "Ngày giỗ trong nhà" trong nhóm nút tới nhanh ở Trang chủ: mở bảng ghi; đã ghi thì cho biết ngày giỗ gần nhất.
  * Chưa ghi thì nói giúp được gì: nhà có người mới mất không đoán ra là vào đây.
  */
 export function MemorialButton() {
-  const next = nearestMemorials(remindedMemorials.value, useToday(), Infinity);
+  const next = useNextMemorial();
   return (
     <button type="button" class="home-jump__button home-jump__button--wide pressable" onClick={openMemorialDays}>
       <Icon name="calendarMonth" size={28} />
       <span>
         <span class="t-title-medium">Ngày giỗ trong nhà</span>
         <span class="t-body-medium home-jump__note">
-          {next
-            ? `${capitalized(memorialTitle(next.memorials))} · ${daysLeftLabel(next.daysLeft)}`
-            : 'Nhắc ngày giỗ, tính lễ 49\u00a0ngày, 100\u00a0ngày'}
+          {next ? <NextMemorial next={next} /> : 'Nhắc ngày giỗ, tính lễ 49\u00a0ngày, 100\u00a0ngày'}
         </span>
       </span>
+    </button>
+  );
+}
+
+/** "Giỗ ông nội · còn 12 ngày"; chật thì xuống dòng sau dấu "·". */
+const NextMemorial = ({ next }: { next: MemorialGroup }) => (
+  <>
+    <MemorialTitle memorials={next.memorials} />
+    {'\u00a0· '}
+    {daysLeftLabel(next.daysLeft)}
+  </>
+);
+
+/**
+ * Dòng đầu danh sách ở Cài đặt: chạm thì cả danh sách mở ra ở dưới, chạm nữa thì thu lại. Đang thu lại thì cho biết đã
+ * ghi mấy người, ngày giỗ gần nhất.
+ */
+function UnfoldRow({ open, count, onClick }: { open: boolean; count: number; onClick: () => void }) {
+  const next = useNextMemorial();
+  return (
+    <button type="button" class="memorial-row pressable" aria-expanded={open} onClick={onClick}>
+      <span class="memorial-row__text">
+        <span class="t-title-medium">{open ? 'Thu gọn danh sách' : `Xem danh sách ${count} người`}</span>
+        {!open && next && (
+          <span class="t-body-large memorial-row__next">
+            Gần nhất: <NextMemorial next={next} />
+          </span>
+        )}
+      </span>
+      <Icon name="keyboardArrowDown" size={28} class="memorial-row__arrow" />
     </button>
   );
 }
@@ -125,9 +165,15 @@ export function MemorialButton() {
 /**
  * Các ngày giỗ đã ghi, ngày tới trước đứng trước, rồi tới những người chưa có ngày và ngày giỗ chung của họ (chạm một
  * dòng để sửa, xoá), và nút thêm. Người mới mất thì ghi ngày mất và những lễ sắp tới, qua giỗ đầu thì như mọi người.
+ *
+ * Ở Cài đặt ([folded]) thì danh sách thu lại còn một dòng, chạm mới mở ra, để trang ngắn (người dùng nhờ, 31/12/2026).
+ * Đang thu lại mà ghi thêm người thì lưu xong hiện bảng các ngày giỗ, để bác thấy người vừa ghi, và lời mời chọn ngày
+ * giỗ chung.
  */
-export function MemorialList() {
+export function MemorialList({ folded = false }: { folded?: boolean }) {
   const date = useToday();
+  const [open, setOpen] = useState(!folded);
+  const ignoreDoubleTap = useIgnoreDoubleTap(open);
   const memorials = memorialDays.value
     .map((memorial) => {
       const { day, month } = memorial;
@@ -137,31 +183,36 @@ export function MemorialList() {
     })
     .sort((a, b) => a.next.daysLeft - b.next.daysLeft);
   const undated = undatedMemorials.value;
-  const empty = memorials.length + undated.length === 0;
+  const count = memorials.length + undated.length;
   return (
-    <div class="memorial-list">
-      {memorials.map(({ memorial, died, rites, next }) => (
-        <MemorialListRow
-          key={memorial.id}
-          title={died ? memorial.name : `Giỗ ${memorialNames([memorial])}`}
-          day={died ? deathLabel(died) : yearlyDayLabel(memorial)}
-          notes={died ? rites.map((rite) => `${capitalized(rite.rite)}: ${nextLabel(rite)}`) : [nextLabel(next)]}
-          onClick={() => openForm(memorial)}
-        />
-      ))}
-      {undated.map((memorial) => (
-        <MemorialListRow
-          key={memorial.id}
-          title={memorial.name}
-          notes={[sharedMemorialDay.value ? 'Nhắc vào ngày giỗ chung' : 'Chưa nhớ ngày giỗ']}
-          onClick={() => openForm(memorial)}
-        />
-      ))}
-      {undated.length > 0 && <SharedMemorialRow />}
+    <div class="memorial-list" onClickCapture={ignoreDoubleTap}>
+      {folded && count > 0 && <UnfoldRow open={open} count={count} onClick={() => setOpen(!open)} />}
+      {open && (
+        <>
+          {memorials.map(({ memorial, died, rites, next }) => (
+            <MemorialListRow
+              key={memorial.id}
+              title={died ? <DeceasedName name={memorial.name} /> : <MemorialTitle memorials={[memorial]} />}
+              day={died ? deathLabel(died) : yearlyDayLabel(memorial)}
+              notes={died ? rites.map((rite) => `${capitalized(rite.rite)}: ${nextLabel(rite)}`) : [nextLabel(next)]}
+              onClick={() => openForm(memorial)}
+            />
+          ))}
+          {undated.map((memorial) => (
+            <MemorialListRow
+              key={memorial.id}
+              title={<DeceasedName name={memorial.name} />}
+              notes={[sharedMemorialDay.value ? 'Nhắc vào ngày giỗ chung' : 'Chưa nhớ ngày giỗ']}
+              onClick={() => openForm(memorial)}
+            />
+          ))}
+          {undated.length > 0 && <SharedMemorialRow />}
+        </>
+      )}
       <button
         type="button"
-        class={empty ? 'filled-button memorial-list__add pressable' : 'outlined-button memorial-list__add pressable'}
-        onClick={() => openForm(null)}
+        class={`${count === 0 ? 'filled-button' : 'outlined-button'} memorial-list__add pressable`}
+        onClick={() => openForm(null, !open)}
       >
         <Icon name="add" />
         <span class="t-title-medium">Thêm ngày giỗ</span>

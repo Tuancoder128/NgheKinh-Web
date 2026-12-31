@@ -39,9 +39,41 @@
 }
 
 /* Đậm hơn màu nhấn một chút: nền sáng thì chữ nhỏ vẫn đủ tương phản (4,5:1). */
+.memorial-row__action,
+.memorial-name {
+  color: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
+}
+
 .memorial-row__action {
   flex: none;
-  color: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
+}
+
+/* Tên người đã khuất nổi hẳn lên giữa câu "Giỗ … · còn 12 ngày". */
+.memorial-name {
+  font-weight: 700;
+  font-size: 1.125em;
+}
+
+/* Câu đó đứng làm tên của cả một dòng (thẻ Hôm nay, danh sách): "Giỗ", "và" là chữ thường, nhường chỗ cho tên người.
+   Trang chỉ nạp phông có chân nét 600, là nét đậm nhất. */
+.t-title-large > .memorial-title {
+  font: 400 1.125rem/1.875rem var(--sans);
+  color: var(--on-surface-variant);
+}
+
+.t-title-large .memorial-name {
+  font: 600 1.5rem/1.875rem var(--serif);
+}
+
+/* Dòng mở, thu gọn danh sách ở Cài đặt. */
+.memorial-row__arrow {
+  flex: none;
+  color: var(--primary);
+  transition: transform 200ms;
+}
+
+[aria-expanded='true'] > .memorial-row__arrow {
+  transform: rotate(180deg);
 }
 
 .memorial-list__add {
