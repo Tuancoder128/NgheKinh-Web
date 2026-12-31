@@ -102,7 +102,8 @@ self.addEventListener('notificationclick', (event) => {
 async function openPage(hash) {
   const scope = self.registration.scope;
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const page = windows.find((client) => client.url.startsWith(scope));
+  // Trang có thể mang một khung ẩn (vi-tri.html): chọn trang, không chọn khung.
+  const page = windows.find((client) => client.frameType !== 'nested' && client.url.startsWith(scope));
   if (!page) return self.clients.openWindow(scope + hash);
   page.postMessage({ type: 'nhac-tung', hash });
   return page.focus();

@@ -1,31 +1,21 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { findPlace, PlaceError, type FoundPlace, type PlaceProblem } from '../app/whereAmI';
-import { speechSupported } from './speech';
-
-const INSTEAD = speechSupported ? 'nói hay gõ nơi cúng' : 'gõ nơi cúng';
-
-const MESSAGES: Record<PlaceProblem, string> = {
-  denied: `Trình duyệt chưa được phép xem vị trí của máy. Bác cho phép rồi bấm lại, hoặc ${INSTEAD} nhé.`,
-  position: `Máy chưa tìm được chỗ bác đang đứng. Bác ra chỗ thoáng rồi bấm lại, hoặc ${INSTEAD} nhé.`,
-  // Mất mạng thì phần lớn máy cũng không nghe được giọng nói.
-  offline: 'Máy đang mất mạng nên chưa hỏi được tên chỗ này. Bác gõ nơi cúng nhé.',
-  service: `Bản đồ đang bận, chưa cho biết tên chỗ này. Lát nữa bác bấm lại, hoặc ${INSTEAD} nhé.`,
-  unnamed: `Bản đồ chưa có tên chỗ này. Bác ${INSTEAD} nhé.`,
-};
+import { note, noteEnvironment } from './speechShared';
 
 export interface PlaceFinder {
   readonly finding: boolean;
-  /** Lời báo vì sao chưa tìm được; null khi không có. */
-  readonly error: string | null;
-  start(onFound: (place: FoundPlace) => void): void;
+  /** Vì sao lượt vừa rồi chưa tìm được; null khi không có. */
+  readonly problem: PlaceProblem | null;
+  /** Tìm từ vị trí vừa xin trong lúc bác bấm nút (askPosition). */
+  start(position: Promise<GeolocationPosition>, onFound: (place: FoundPlace) => void): void;
   stop(): void;
-  clearError(): void;
+  clearProblem(): void;
 }
 
 /** Tìm chỗ bác đang đứng (app/whereAmI.ts) trong một bảng. Bảng đóng ([open]) thì thôi tìm. */
 export function usePlaceFinder(open: boolean): PlaceFinder {
   const [finding, setFinding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<PlaceProblem | null>(null);
   const search = useRef<AbortController | null>(null);
 
   const stop = () => {
@@ -34,22 +24,31 @@ export function usePlaceFinder(open: boolean): PlaceFinder {
     setFinding(false);
   };
   useEffect(() => (open ? stop : undefined), [open]);
-  const start = (onFound: (place: FoundPlace) => void) => {
+  const start = (position: Promise<GeolocationPosition>, onFound: (place: FoundPlace) => void) => {
     stop();
     const current = new AbortController();
     search.current = current;
-    setError(null);
+    setProblem(null);
     setFinding(true);
+    noteEnvironment();
+    note('xin vị trí');
     // Bác đã thôi tìm, hay đã bấm tìm lượt khác, thì bỏ kết quả của lượt này.
     const finish = (then: () => void) => {
       if (search.current !== current) return;
       stop();
       then();
     };
-    findPlace(current.signal).then(
-      (place) => finish(() => onFound(place)),
-      (reason) => finish(() => setError(MESSAGES[reason instanceof PlaceError ? reason.problem : 'service'])),
+    findPlace(position, current.signal).then(
+      (place) => {
+        note('đã ra chỗ đứng');
+        finish(() => onFound(place));
+      },
+      (reason) => {
+        const { problem, detail } = reason instanceof PlaceError ? reason : new PlaceError('service');
+        note(`chưa ra chỗ đứng: ${problem} ${detail}`);
+        finish(() => setProblem(problem));
+      },
     );
   };
-  return { finding, error, start, stop, clearError: () => setError(null) };
+  return { finding, problem, start, stop, clearProblem: () => setProblem(null) };
 }

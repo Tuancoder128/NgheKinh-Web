@@ -3,7 +3,7 @@ import { listenToSutra, takeChantSection, takeChantStart } from '../../app/actio
 import { focusCurrentTitle } from '../../app/focusTitle';
 import { back, openOverlay } from '../../app/nav';
 import { shareChant } from '../../app/share';
-import { canFindPlace } from '../../app/whereAmI';
+import { askPosition, canFindPlace } from '../../app/whereAmI';
 import { catalogIndex } from '../../data/catalog';
 import { showText } from '../../data/messages';
 import type { Chant, Source, Track } from '../../data/model';
@@ -653,10 +653,10 @@ export function ChantScreen({
 
   const fieldSheet = useOverlay(`chant-field-${screenKey}`);
   const [request, setRequest] = useState<FieldRequest<FieldKey> | null>(null);
-  const openFields = (start: FieldKey, guided: boolean, findPlace = false) => {
+  const openFields = (start: FieldKey, guided: boolean, position?: Promise<GeolocationPosition>) => {
     // Họ tên, năm sinh, nơi ở cùng một bảng, có hàng ô các bước; pháp danh, thầy chủ lễ, nơi cúng một mình.
     const person: readonly FieldKey[] = PERSON_FIELDS;
-    setRequest({ id: Date.now(), fields: person.includes(start) ? person : [start], start, guided, findPlace });
+    setRequest({ id: Date.now(), fields: person.includes(start) ? person : [start], start, guided, position });
     fieldSheet.show();
   };
   /** Bác cho biết nơi đang cúng (rỗng là xoá): đọc trong bài, và nhớ để lần sau cúng ở đó thì chạm một cái là xong. */
@@ -709,7 +709,7 @@ export function ChantScreen({
     <PlaceCard
       last={lastPlace && lastPlace !== AT_HOME ? lastPlace : null}
       onSpeak={() => openFields('PLACE', false)}
-      onFind={() => openFields('PLACE', false, true)}
+      onFind={() => openFields('PLACE', false, askPosition())}
       onPick={(picked) => {
         saveOfferingPlace(picked);
         // Cúng ở nhà mà chưa ghi nơi ở: hỏi luôn, để đọc "tại tư gia…".

@@ -1,14 +1,16 @@
 import { flushSync } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { canFindPlace, type FoundPlace } from '../../app/whereAmI';
+import { askPosition, canFindPlace, type FoundPlace } from '../../app/whereAmI';
 import { MAX_PRAYER_FIELD_LENGTH, type PrayerProfile } from '../../data/userData';
 import { parseBirthYear } from '../../domain/birthYear';
 import { tidyPlace } from '../../domain/offeringPlace';
 import type { PrayerBlank } from '../../domain/prayerFill';
+import { InstallSteps } from '../components/InstallCard';
 import { Sheet, SheetCloseButton } from '../components/Sheet';
 import { Spinner } from '../components/Spinner';
 import { KeyboardMicButton, Listening, SpeechLog } from '../components/Voice';
 import { Icon } from '../Icon';
+import { ALLOW, ALLOW_PLACE_GUIDE, PLACE_MESSAGES, type AllowPlaceGuide } from '../placeHelp';
 import { closeMicrophone, NO_VOICE_MESSAGE, onIphone, speechSupported, type SpeechRequest } from '../speech';
 import { useListening } from '../useListening';
 import { usePlaceFinder } from '../usePlaceFinder';
@@ -152,8 +154,8 @@ export interface FieldRequest<Key extends FieldKey = ProfileBlank> {
   readonly start: Key;
   /** Hỏi lần lượt từ [start] tới hết, có nút "Bỏ qua"; false thì lưu xong điều [start] là đóng bảng. */
   readonly guided: boolean;
-  /** Mở bảng là tìm luôn chỗ bác đang đứng (chỉ cho nơi cúng). */
-  readonly findPlace?: boolean;
+  /** Vị trí của máy, xin ngay lúc bác bấm nút (askPosition): mở bảng là tìm luôn chỗ bác đang đứng (nơi cúng). */
+  readonly position?: Promise<GeolocationPosition>;
 }
 
 /**
@@ -304,14 +306,14 @@ function FieldSheetContent<Key extends FieldKey>({
   // Nghe điều [field]: hỏi lần lượt thì nghe xong là lưu và sang điều kế (bác nói liền một mạch), hỏi một điều thì hiện
   // chữ máy nghe được để xem lại.
   const listenTo = (field: Key) => {
-    finder.clearError();
+    finder.clearProblem();
     start(requestFor(field), (spoken) => (guided ? accept(field, spoken) : review(field, spoken)));
   };
 
   // Tìm chỗ bác đang đứng: ra tên phường, xã thì hiện để bác xem lại, đúng thì lưu.
-  const findHere = () => {
+  const findHere = (position: Promise<GeolocationPosition>) => {
     clearError();
-    finder.start((place) => {
+    finder.start(position, (place) => {
       setPending(place.name);
       setFound(place);
       setHeard(null);
@@ -320,7 +322,7 @@ function FieldSheetContent<Key extends FieldKey>({
   };
   // Trước khi vẽ, để bảng mở ra là đã "Đang tìm…".
   useLayoutEffect(() => {
-    if (request.findPlace) findHere();
+    if (request.position) findHere(request.position);
   }, []);
 
   // Nút micro: nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
@@ -343,7 +345,7 @@ function FieldSheetContent<Key extends FieldKey>({
       setFound(null);
       setError(null);
       clearError();
-      finder.clearError();
+      finder.clearProblem();
     });
   };
   const speakToKeyboard = offerKeyboardMic ? () => openEditor(true) : null;
@@ -370,6 +372,7 @@ function FieldSheetContent<Key extends FieldKey>({
     }
   };
 
+  const guide = finder.problem === 'blocked' ? ALLOW_PLACE_GUIDE : null;
   const [before, part, after] = info.question;
   return (
     <div class="sheet-body field-sheet">
@@ -401,8 +404,8 @@ function FieldSheetContent<Key extends FieldKey>({
             <strong>{part}</strong>
             {after}
           </p>
-          {/* Đang tìm, hay đã ra chỗ bác đứng, thì khỏi cần ví dụ: màn nhỏ thấy được ngay các nút ở dưới. */}
-          {!finder.finding && !found && (
+          {/* Đang tìm, đã ra chỗ bác đứng, hay đang chỉ cách bật quyền, thì khỏi cần ví dụ: màn nhỏ đỡ phải cuộn. */}
+          {!finder.finding && !found && !guide && (
             <>
               <p class="t-body-large field-sheet__muted">{info.example}</p>
               <p class="t-body-medium field-sheet__muted">{info.note}</p>
@@ -436,11 +439,12 @@ function FieldSheetContent<Key extends FieldKey>({
               info={info}
               saved={value(current)}
               voiceError={voiceError}
-              placeError={finder.error}
+              placeError={finder.problem && !guide ? PLACE_MESSAGES[finder.problem] : null}
+              guide={guide}
               canListen={speechSupported}
               skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
               onListen={startListening}
-              onFindPlace={current === 'PLACE' && canFindPlace ? findHere : null}
+              onFindPlace={current === 'PLACE' && canFindPlace ? () => findHere(askPosition()) : null}
               onType={() => openEditor(false)}
               onKeyboardMic={speakToKeyboard}
               onSkip={finishStep}
@@ -580,7 +584,7 @@ function FindingPlace({ onStop }: { onStop: () => void }) {
         <Spinner size={44} stroke={4} color="currentColor" />
       </span>
       <p class="t-title-large field-listening__heard">Đang tìm chỗ bác đang đứng…</p>
-      <p class="t-body-large">Máy có hỏi thì bác bấm “Cho phép” nhé.</p>
+      <p class="t-body-large">Máy có hỏi thì bác bấm {ALLOW} nhé.</p>
       <p class="t-body-large field-sheet__muted">
         Vị trí chỉ gửi tới bản đồ OpenStreetMap để hỏi tên phường, xã. Nghe Kinh không lưu lại.
       </p>
@@ -602,6 +606,7 @@ function StepActions({
   saved,
   voiceError,
   placeError,
+  guide,
   canListen,
   skipLabel,
   onListen,
@@ -616,6 +621,8 @@ function StepActions({
   voiceError: string | null;
   /** Lời báo vì sao chưa tìm được chỗ bác đang đứng. */
   placeError: string | null;
+  /** Máy chặn sẵn, không cho xem vị trí: các bước bật lại, thay cho lời báo. */
+  guide: AllowPlaceGuide | null;
   canListen: boolean;
   /** Chữ trên nút bỏ qua điều này; null thì không có nút đó. */
   skipLabel: string | null;
@@ -637,6 +644,12 @@ function StepActions({
         </div>
       )}
       {(voiceError ?? placeError) && <p class="t-body-large field-sheet__error">{voiceError ?? placeError}</p>}
+      {guide && (
+        <div class="field-sheet__guide">
+          <p class="t-body-large">{guide.intro}</p>
+          <InstallSteps steps={guide.steps} />
+        </div>
+      )}
       {/* Nút thật to, cả bề ngang: người cao tuổi nói dễ hơn gõ chữ. */}
       <button
         type="button"

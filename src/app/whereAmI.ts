@@ -1,4 +1,5 @@
 import { mapPlace, type MapAddress, type MapPlace } from '../domain/mapPlace';
+import { isIos } from './install';
 
 // Nút "Lấy chỗ bác đang đứng" ở văn cúng: xin vị trí của máy, rồi hỏi Nominatim của OpenStreetMap chỗ đó là phường, xã
 // nào. Người dùng đồng ý gửi toạ độ tới máy chủ này (31/12/2026); trang không lưu toạ độ.
@@ -15,8 +16,10 @@ const SERVICE_FILE = './data/ban-do.json';
 
 /** Vì sao chưa tìm được. */
 export type PlaceProblem =
-  /** Bác, hay trình duyệt, không cho xem vị trí. */
-  | 'denied'
+  /** Máy hỏi, mà bác chưa cho xem vị trí. */
+  | 'refused'
+  /** Máy chặn sẵn, không hỏi bác: phải bật trong cài đặt của máy. */
+  | 'blocked'
   /** Máy không biết mình đang ở đâu. */
   | 'position'
   | 'offline'
@@ -26,7 +29,11 @@ export type PlaceProblem =
   | 'unnamed';
 
 export class PlaceError extends Error {
-  constructor(readonly problem: PlaceProblem) {
+  /** [detail] là lời của trình duyệt, cho nhật ký chẩn đoán. */
+  constructor(
+    readonly problem: PlaceProblem,
+    readonly detail = '',
+  ) {
     super(problem);
   }
 }
@@ -43,15 +50,12 @@ export const canFindPlace = 'geolocation' in navigator;
 const ROUGH_M = 1_000;
 
 /**
- * Tìm tên phường, xã chỗ bác đang đứng; không được thì báo [PlaceError]. Bác bấm "Thôi tìm" ([signal]) thì không hỏi
- * thêm lượt nào.
+ * Tìm tên phường, xã chỗ bác đang đứng, từ vị trí vừa xin ([askPosition]); không được thì báo [PlaceError]. Bác bấm
+ * "Thôi tìm" ([signal]) thì không hỏi thêm lượt nào.
  */
-export async function findPlace(signal: AbortSignal): Promise<FoundPlace> {
-  if (!navigator.onLine) throw new PlaceError('offline');
+export async function findPlace(position: Promise<GeolocationPosition>, signal: AbortSignal): Promise<FoundPlace> {
   try {
-    // Máy chủ đang tắt thì khỏi xin bác cho xem vị trí.
-    const service = await serviceAddress();
-    const { coords } = await currentPosition();
+    const [service, { coords }] = await Promise.all([serviceAddress(), position]);
     return { name: await placeName(service, coords, signal), rough: coords.accuracy > ROUGH_M };
   } catch (error) {
     throw error instanceof PlaceError ? error : new PlaceError(navigator.onLine ? 'service' : 'offline');
@@ -68,9 +72,23 @@ async function serviceAddress(): Promise<string> {
 
 /** Mở trong Zalo, Messenger có khi không ai hỏi bác, cũng không trả lời: chờ tới chừng này thì thôi. */
 const ANSWER_TIMEOUT_MS = 60_000;
+/** Bác đọc câu hỏi rồi mới bấm thì không nhanh tới mức này: máy tự từ chối, không hỏi. */
+const TOO_QUICK_MS = 1_000;
 const PERMISSION_DENIED = 1;
 
+/**
+ * Xin vị trí của máy. Phải gọi ngay trong lúc bác bấm nút, không chờ gì trước đó: chờ rồi mới gọi thì Safari trên
+ * iPhone không hỏi bác, mà từ chối luôn.
+ */
+export function askPosition(): Promise<GeolocationPosition> {
+  const position = navigator.onLine ? currentPosition() : Promise.reject(new PlaceError('offline'));
+  // Hỏng ngay, trước khi findPlace kịp nhận, thì cũng không thành lỗi không ai bắt.
+  position.catch(() => {});
+  return position;
+}
+
 async function currentPosition(): Promise<GeolocationPosition> {
+  const askedAt = performance.now();
   let timer = 0;
   const unanswered = new Promise<never>((_, reject) => {
     timer = window.setTimeout(() => reject(new Error('không ai trả lời')), ANSWER_TIMEOUT_MS);
@@ -78,7 +96,12 @@ async function currentPosition(): Promise<GeolocationPosition> {
   try {
     return await Promise.race([readPosition(true, 12_000).catch(tryRoughly), unanswered]);
   } catch (error) {
-    throw new PlaceError((error as { code?: unknown }).code === PERMISSION_DENIED ? 'denied' : 'position');
+    const { code, message } = error as { code?: number; message?: string };
+    const waited = performance.now() - askedAt;
+    const detail = `mã ${code} "${message}" sau ${Math.round(waited)} ms${inFrame ? ', ở khung' : ''}`;
+    if (code !== PERMISSION_DENIED) throw new PlaceError('position', detail);
+    if (isIos) openNewFrame();
+    throw new PlaceError(waited < TOO_QUICK_MS ? 'blocked' : 'refused', detail);
   } finally {
     window.clearTimeout(timer);
   }
@@ -92,8 +115,31 @@ function tryRoughly(error: GeolocationPositionError): Promise<GeolocationPositio
 
 function readPosition(enableHighAccuracy: boolean, timeout: number): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy, timeout, maximumAge: 60_000 });
+    const source = inFrame ?? navigator.geolocation;
+    source.getCurrentPosition(resolve, reject, { enableHighAccuracy, timeout, maximumAge: 60_000 });
   });
+}
+
+/** Trang trống cho khung ẩn. Phải là tệp có thật: địa chỉ khác thì service worker đưa cả Nghe Kinh vào khung. */
+const FRAME_PAGE = './vi-tri.html';
+let frame: HTMLIFrameElement | null = null;
+let inFrame: Geolocation | null = null;
+
+/**
+ * iPhone, vừa bị từ chối: mở sẵn một khung ẩn để lần bấm sau xin ở đó. Safari nhớ lời từ chối tới khi đóng trang, bác
+ * bật quyền rồi bấm lại vẫn bị từ chối; khung mới thì được hỏi lại từ đầu. Chrome trên Android không nhớ như vậy.
+ */
+function openNewFrame(): void {
+  frame?.remove();
+  inFrame = null;
+  const opened = document.createElement('iframe');
+  opened.hidden = true;
+  opened.src = FRAME_PAGE;
+  opened.addEventListener('load', () => {
+    inFrame = opened.contentDocument?.defaultView?.navigator.geolocation ?? null;
+  });
+  document.body.append(opened);
+  frame = opened;
 }
 
 // ---- Tên của chỗ đó ----
