@@ -1,4 +1,4 @@
-import { browserName, inAppBrowser, isAndroid, isIos, isIpad } from '../app/install';
+import { browserName, inAppBrowser, isAndroid, isIos, isIpad, launchedStandalone } from '../app/install';
 import type { PlaceProblem } from '../app/whereAmI';
 import type { InstallStep } from './components/InstallCard';
 import { speechSupported } from './speech';
@@ -13,7 +13,8 @@ const word = (vietnamese: string, english: string) => `“${inVietnamese ? vietn
 /** Chữ trên nút đồng ý, ở câu máy hỏi có cho xem vị trí không. */
 export const ALLOW = word('Cho phép', 'Allow');
 
-const INSTEAD = speechSupported ? 'nói hay gõ nơi cúng' : 'gõ nơi cúng';
+/** Làm gì khi không lấy được chỗ đứng. */
+export const INSTEAD = speechSupported ? 'nói hay gõ nơi cúng' : 'gõ nơi cúng';
 
 /** Lời báo vì sao chưa tìm được. Bị chặn mà máy có [ALLOW_PLACE_GUIDE] thì hiện các bước đó, không hiện lời này. */
 export const PLACE_MESSAGES: Record<PlaceProblem, string> = {
@@ -33,10 +34,13 @@ export const PLACE_MESSAGES: Record<PlaceProblem, string> = {
 
 const PRESS_AGAIN = 'Quay lại đây, bấm “Lấy chỗ bác đang đứng”.';
 
+const device = isIpad ? 'iPad' : 'iPhone';
+/** iPhone, mở từ biểu tượng trên màn hình chính: máy có công tắc riêng, cho phép ở Safari thôi thì chưa đủ. */
+const fromIcon = isIos && launchedStandalone.peek();
+
 /** iPhone, iPad: quyền xem vị trí nằm trong cài đặt của máy, mỗi nơi mở trang một dòng riêng. */
 function iosSteps(): readonly InstallStep[] {
   const locationServices = word('Dịch vụ định vị', 'Location Services');
-  // Mở từ biểu tượng trên màn hình chính cũng theo dòng của Safari.
   const name = inAppBrowser || browserName;
   const row =
     name === 'Safari'
@@ -44,15 +48,26 @@ function iosSteps(): readonly InstallStep[] {
       : name
         ? `“${name}”`
         : 'tên nơi bác đang mở trang này';
+  // Công tắc này có từ iOS 18.2. Máy ghi đủ là "Duyệt web trong ứng dụng" (In-App Web Browsing).
+  const iconSwitch: InstallStep = [
+    'settings',
+    `Kéo xuống cuối, bấm ${word('Dịch vụ hệ thống', 'System Services')}, gạt dòng có chữ ` +
+      `${word('Duyệt web', 'Web Browsing')} cho xanh.`,
+    'Mở từ biểu tượng thì máy theo dòng này. Không có dòng đó thì bác bỏ qua.',
+  ];
   return [
     [
       'settings',
-      `Mở ${word('Cài đặt', 'Settings')} của ${isIpad ? 'iPad' : 'iPhone'}, bấm ` +
+      `Mở ${word('Cài đặt', 'Settings')} của ${device}, bấm ` +
         `${word('Quyền riêng tư & Bảo mật', 'Privacy & Security')}, rồi ${locationServices}.`,
     ],
     ['myLocation', `Gạt nút ${locationServices} ở trên cùng cho xanh.`],
     // Máy ghi đủ là "Khi dùng ứng dụng"; chữ sau không được hiện trên trang (CLAUDE.md).
-    ['explore', `Kéo xuống, bấm ${row}, chọn ${word('Khi dùng…', 'While Using…')}.`],
+    [
+      'explore',
+      `Kéo xuống, bấm ${row}, chọn ${word('Khi dùng…', 'While Using…')}${fromIcon ? ', rồi quay lại' : ''}.`,
+    ],
+    ...(fromIcon ? [iconSwitch] : []),
     [
       'check',
       `${PRESS_AGAIN} Máy hỏi thì bấm ${ALLOW}.`,
@@ -73,16 +88,26 @@ const chromeSteps: readonly InstallStep[] = [
 ];
 
 export interface AllowPlaceGuide {
+  /** Vì sao chưa được. */
   readonly intro: string;
+  /** Bấm lại mà máy vẫn chặn. */
+  readonly again: string;
   readonly steps: readonly InstallStep[];
 }
 
 /** Máy chặn sẵn, không hỏi bác: các bước bật lại quyền xem vị trí. Null ở nơi chưa biết chắc các bước. */
 export const ALLOW_PLACE_GUIDE: AllowPlaceGuide | null = isIos
   ? {
-      intro: `${isIpad ? 'iPad' : 'iPhone'} đang chặn, chưa cho Nghe Kinh xem vị trí. Bác bật lại như sau:`,
+      intro: fromIcon
+        ? `${device} đang chặn trang mở từ biểu tượng, chưa cho xem vị trí.`
+        : `${device} đang chặn, chưa cho Nghe Kinh xem vị trí.`,
+      again: `Vừa thử lại mà ${device} vẫn chặn.`,
       steps: iosSteps(),
     }
   : isAndroid && browserName === 'Chrome'
-    ? { intro: 'Máy đang chặn, chưa cho Nghe Kinh xem vị trí. Bác bật lại như sau:', steps: chromeSteps }
+    ? {
+        intro: 'Máy đang chặn, chưa cho Nghe Kinh xem vị trí.',
+        again: 'Vừa thử lại mà máy vẫn chặn.',
+        steps: chromeSteps,
+      }
     : null;

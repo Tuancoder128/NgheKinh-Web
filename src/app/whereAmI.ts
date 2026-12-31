@@ -18,7 +18,7 @@ const SERVICE_FILE = './data/ban-do.json';
 export type PlaceProblem =
   /** Máy hỏi, mà bác chưa cho xem vị trí. */
   | 'refused'
-  /** Máy chặn sẵn, không hỏi bác: phải bật trong cài đặt của máy. */
+  /** Máy chặn sẵn, hay không hỏi bác: phải bật trong cài đặt của máy. */
   | 'blocked'
   /** Máy không biết mình đang ở đâu. */
   | 'position'
@@ -76,6 +76,9 @@ const ANSWER_TIMEOUT_MS = 60_000;
 const TOO_QUICK_MS = 1_000;
 const PERMISSION_DENIED = 1;
 
+/** iPhone vừa từ chối một lần. Từ chối nữa thì chỉ cách bật: có khi máy không hỏi bác mà vẫn chần chừ hơn một giây. */
+let refusedBefore = false;
+
 /**
  * Xin vị trí của máy. Phải gọi ngay trong lúc bác bấm nút, không chờ gì trước đó: chờ rồi mới gọi thì Safari trên
  * iPhone không hỏi bác, mà từ chối luôn.
@@ -94,14 +97,22 @@ async function currentPosition(): Promise<GeolocationPosition> {
     timer = window.setTimeout(() => reject(new Error('không ai trả lời')), ANSWER_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([readPosition(true, 12_000).catch(tryRoughly), unanswered]);
+    const position = await Promise.race([readPosition(true, 12_000).catch(tryRoughly), unanswered]);
+    refusedBefore = false;
+    return position;
   } catch (error) {
     const { code, message } = error as { code?: number; message?: string };
     const waited = performance.now() - askedAt;
     const detail = `mã ${code} "${message}" sau ${Math.round(waited)} ms${inFrame ? ', ở khung' : ''}`;
-    if (code !== PERMISSION_DENIED) throw new PlaceError('position', detail);
-    if (isIos) openNewFrame();
-    throw new PlaceError(waited < TOO_QUICK_MS ? 'blocked' : 'refused', detail);
+    // Có quyền thì máy trả lời đúng hạn, dù không ra chỗ. Chờ hết giờ mà không có mã nào là câu hỏi chưa tới được bác.
+    const silent = code === undefined;
+    if (!silent && code !== PERMISSION_DENIED) throw new PlaceError('position', detail);
+    const blocked = silent || waited < TOO_QUICK_MS || refusedBefore;
+    if (isIos) {
+      refusedBefore = true;
+      openNewFrame();
+    }
+    throw new PlaceError(blocked ? 'blocked' : 'refused', detail);
   } finally {
     window.clearTimeout(timer);
   }

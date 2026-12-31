@@ -138,6 +138,60 @@
   padding: 13px 15px;
 }
 
+/* Bấm lại mà máy vẫn chặn, chưa cho xem vị trí. */
+.field-sheet__again {
+  color: var(--error);
+  font-weight: 700;
+}
+
+/* Trang mở từ biểu tượng trên iPhone: nút mở bài này bằng Safari, rồi các bước bật vị trí, gấp lại. */
+.field-sheet__safari {
+  margin-top: 12px;
+  text-decoration: none;
+  -webkit-touch-callout: none;
+}
+
+.field-sheet__how {
+  margin-top: 4px;
+}
+
+.field-sheet__how[open] {
+  padding-bottom: 8px;
+}
+
+.field-sheet__how-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 4px;
+  border-radius: var(--shape-medium);
+  cursor: pointer;
+  list-style: none;
+}
+
+.field-sheet__how-title::-webkit-details-marker {
+  display: none;
+}
+
+.field-sheet__how-title > .icon {
+  flex: none;
+  color: var(--primary);
+}
+
+.field-sheet__how-title > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-sheet__how-arrow {
+  transition: transform 200ms;
+}
+
+.field-sheet__how[open] .field-sheet__how-arrow {
+  transform: rotate(180deg);
+}
+
 /* Ghi nguồn cạnh tên chỗ bác đang đứng (quy định của OpenStreetMap). */
 .map-credit {
   color: inherit;

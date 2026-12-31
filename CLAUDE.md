@@ -292,7 +292,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   yêu cầu ngừng thì tắt ở `public/data/ban-do.json`; tệp này phải nằm ngoài phần lưu sẵn (`globIgnores`).
 - iPhone: xin vị trí (`askPosition`) phải nằm ngay trong cú chạm, đừng `await` gì trước đó, kẻo Safari từ chối mà không
   hỏi bác. Safari nhớ lời từ chối tới khi đóng trang, nên lần sau xin ở khung ẩn `public/vi-tri.html`; tệp này phải
-  được lưu sẵn, kẻo service worker đưa cả trang vào khung. Lời chỉ cách bật quyền ở `src/ui/placeHelp.ts`.
+  được lưu sẵn, kẻo service worker đưa cả trang vào khung. Lời chỉ cách bật quyền ở `src/ui/placeHelp.ts`. Trang mở từ
+  biểu tượng có công tắc vị trí riêng trong Dịch vụ hệ thống, bật cho Safari thôi chưa đủ: bị chặn thì mời "Mở bài này
+  bằng Safari" trước, các bước bật để sau. Đừng khuyên bác xoá biểu tượng rồi thêm lại: mất hết ngày giỗ, chỗ đang tụng.
+- Bấm một nút lần nữa mà vẫn hỏng thì màn hình phải khác lần trước (`again` ở `usePlaceFinder.ts`): y như cũ thì bác
+  tưởng nút không ăn (người dùng báo đúng như vậy, 31/12/2026).
 - Lời điền vào chỗ trống đổi giữa chừng thì số chữ của bài đổi theo: chỗ đang tụng phải tính lại bằng `sameWordAs`
   (`src/domain/readingText.ts`), như màn tụng đang làm, kẻo chữ nhảy sang câu khác.
 - Văn khấn chỉ có ở bản web (Văn khấn Giao thừa) ở `src/data/vanKhan.json`, viết như `prayers` trong `catalog.json`,

@@ -2048,8 +2048,9 @@ Máy chủ này dùng chung, chạy nhờ quyên góp. Phải giữ đúng
   đọc lại tệp này mỗi lần bác bấm, và service worker không lưu sẵn nó (`globIgnores`), nên trang vừa đăng xong là mọi
   máy theo, không phải chờ bác tải bản mới. Đổi sang máy chủ khác cùng kiểu Nominatim cũng ở tệp này.
 
-**Trên iPhone.** Người dùng báo nút này không chạy trên iPhone, mở từ biểu tượng trên màn hình chính (31/12/2026): bảng
-chỉ báo "chưa được phép xem vị trí". Bản đầu có hai lỗi:
+**Trên iPhone.** Người dùng báo hai lần là nút này không chạy trên iPhone, mở từ biểu tượng trên màn hình chính
+(31/12/2026). Lần đầu bảng chỉ báo "chưa được phép xem vị trí". Lần sau đã bật quyền cho Safari mà bấm vào "không có
+hiện tượng gì". Có bốn chỗ hỏng, hai chỗ đầu sửa ở lần đầu, hai chỗ sau ở lần sau:
 
 - **Xin vị trí muộn.** Trang chờ đọc `ban-do.json` xong mới xin, lúc đó đã ra khỏi cú chạm. Safari trên iPhone chỉ hỏi
   bác khi trang xin ngay trong cú chạm, không thì từ chối luôn. Apple không ghi điều này; hai dự án khác gặp và sửa đúng
@@ -2060,16 +2061,30 @@ chỉ báo "chưa được phép xem vị trí". Bản đầu có hai lỗi:
   ([mã nguồn WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/geolocation/Geolocation.cpp)); đo
   bằng WebKit thì đúng vậy, còn Chrome thì không. Nay bị từ chối là trang mở sẵn một khung ẩn (`public/vi-tri.html`),
   lần bấm sau xin ở khung đó, máy hỏi lại từ đầu.
+- **Chỉ thiếu một công tắc.** Trang mở từ biểu tượng có công tắc riêng, không theo dòng "Trang web Safari": Dịch vụ định
+  vị → Dịch vụ hệ thống → "In-App Web Browsing" (có từ [iOS 18.2](https://x.com/mysk_co/status/1882420224370344297)).
+  Một dự án khác gặp đúng cảnh này trên iPhone thật: công tắc đó tắt thì biểu tượng bị chặn, còn Safari vẫn xem được
+  ([RouteMaker](https://github.com/Macrophage87/RouteMaker/pull/611)). Nay trang chỉ thêm bước này. Trước các bước là
+  nút **"Mở bài này bằng Safari"**: bác chạm một cái là sang Safari, đúng bài đang mở, bấm "Lấy chỗ bác đang đứng" ở đó.
+- **Bấm lại mà màn hình y như cũ.** Máy từ chối trong vài phần nghìn giây, bảng hiện lại đúng những chữ vừa rồi, trông
+  như nút không ăn. Nay "Đang tìm…" hiện ít nhất 0,8 giây, rồi đầu bảng ghi "Vừa thử lại mà iPhone vẫn chặn." Lỗi khác
+  lặp lại (mất mạng, bản đồ bận) thì cũng ghi "Vừa thử lại mà vẫn chưa được."
 
-Bị từ chối thì trang phân biệt theo thời gian (`src/ui/placeHelp.ts` giữ lời chỉ):
+Nút sang Safari dùng đường dẫn `x-safari-https://…` (`leaveForSafariLink` trong `src/app/openInBrowser.ts`). Apple không
+ghi cách này, nhưng có dự án đã dùng được trên iPhone thật ([Cove](https://github.com/dwaipayan-g-6158/Cove/pull/26)).
+iOS 16 trở xuống không hiểu đường dẫn đó nên không có nút. Quá 3 giây mà Safari chưa mở ra thì trang nhắc bác nói hay
+gõ. Đừng khuyên bác xoá biểu tượng rồi thêm lại: ngày giỗ, chỗ đang tụng nằm trong đó, xoá là mất.
 
-- Sau hơn một giây: bác vừa bấm không cho. Nhắc bấm lại rồi chọn "Cho phép".
-- Chưa tới một giây: máy chặn sẵn, không hỏi. Hiện các bước bật lại:
+Bị từ chối thì trang phân biệt như sau (`src/ui/placeHelp.ts` giữ lời chỉ):
+
+- Sau hơn một giây, lần đầu: bác vừa bấm không cho. Nhắc bấm lại rồi chọn "Cho phép".
+- Chưa tới một giây, hay iPhone từ chối lần nữa, hay cả phút không ai trả lời: máy chặn. Hiện các bước bật lại:
 
 | Bác đang mở ở đâu | Trang chỉ gì |
 | --- | --- |
-| iPhone: Safari, biểu tượng màn hình chính | Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Trang web Safari |
-| iPhone: Chrome, Zalo, Messenger… | như trên, nhưng bấm dòng mang tên nơi đó |
+| iPhone: Safari | Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Trang web Safari |
+| iPhone: biểu tượng màn hình chính | nút "Mở bài này bằng Safari"; hay như trên, rồi Dịch vụ hệ thống → Duyệt web |
+| iPhone: Chrome, Zalo, Messenger… | như Safari, nhưng bấm dòng mang tên nơi đó |
 | Android: Chrome, biểu tượng màn hình chính | Chrome → ⋮ → Cài đặt → Cài đặt trang web → Vị trí → Không được phép |
 | Trong Zalo, Facebook… trên Android | mở trang bằng Chrome |
 | Trình duyệt khác | vào phần cài đặt của trình duyệt |
@@ -2078,14 +2093,16 @@ Máy không để tiếng Việt thì tên các mục hiện bằng tiếng Anh.
 [Apple](https://support.apple.com/vi-vn/102647),
 [dòng "Trang web Safari"](https://quantrimang.com/cong-nghe/ngan-yeu-cau-truy-cap-vi-tri-safari-185381),
 [bật như vậy thì hết, ở một trang khác](https://github.com/Remote-Falcon/remote-falcon-issue-tracker/issues/230),
-[biểu tượng trên màn hình chính theo cùng chỗ bật với Safari](https://bugs.webkit.org/show_bug.cgi?id=333241),
+["Dịch vụ hệ thống" ở cuối danh sách](https://support.apple.com/vi-vn/guide/iphone/iph3dd5f9be/ios),
 [Chrome trên Android](https://support.google.com/chrome/answer/142065?hl=vi&co=GENIE.Platform%3DAndroid).
+Chưa thấy nơi nào ghi tên tiếng Việt của "In-App Web Browsing", nên trang chỉ ghi "dòng có chữ “Duyệt web”".
 
 Còn hỏng nữa thì xem nhật ký: chạm năm lần vào dòng "Phiên bản web" cuối tab Cài đặt, bấm lại nút này, rồi bấm "Chép
 nhật ký" ở cuối bảng. Nhật ký ghi đời máy, lời từ chối của trình duyệt và số mili giây; không ghi toạ độ, tên chỗ. Có
-một người báo iOS 26.0.1 chặn vị trí ở trang mở từ biểu tượng, mở bằng Safari thì được
-([diễn đàn Apple](https://developer.apple.com/forums/thread/804381), mới đọc được đoạn trích). iOS 27.3 thì mở từ biểu
-tượng vẫn lấy được vị trí (báo cáo WebKit ở trên, thử trên iPhone thật).
+người báo iOS 26.0.1 ([diễn đàn Apple](https://developer.apple.com/forums/thread/804381), mới đọc được đoạn trích) và
+iOS 26.6.2 ([RouteMaker](https://github.com/Macrophage87/RouteMaker/pull/598)) chặn vị trí ở trang mở từ biểu tượng, mở
+bằng Safari thì được. Ở iOS 27.3, một người thử trên iPhone thật thì mở từ biểu tượng vẫn lấy được vị trí
+([WebKit](https://bugs.webkit.org/show_bug.cgi?id=333241)).
 
 Đã thử trên bản build, bằng trình duyệt trên máy tính giả làm điện thoại (micro giả):
 
@@ -2101,13 +2118,19 @@ tượng vẫn lấy được vị trí (báo cáo WebKit ở trên, thử trên
 - Xin vị trí ngay trong cú chạm, ở cả hai nút; bị chặn, bật quyền rồi bấm lại là ra, không tải lại trang (WebKit và
   Chrome); bác bấm không cho rồi bấm lại; lời chỉ ở chín nơi mở trang trên iPhone, iPad, ba nơi trên Android, và khi
   iPhone để tiếng Anh; khung ẩn khi có service worker, khi nâng cấp từ bản trước, khi chạm thông báo nhắc tụng.
+- Giả làm iPhone mở từ biểu tượng (WebKit): bị chặn lần đầu, bấm lại, chạm nút sang Safari mà Safari mở ra hay không mở
+  ra, iOS 16; 320 tới 820 px, màn ngang, cỡ chữ lớn nhất, axe-core nền tối và nền sáng. Máy tính không thử được Safari
+  thật có mở ra không, và công tắc của iPhone.
 - Hỏi thật 26 chỗ công cộng: 23 chỗ ra đủ tên. Phố Hiến thiếu tên tỉnh, giữa vịnh Hạ Long chỉ ra "Vân Đồn", giữa Biển
   Đông không có tên. Có lượt máy chủ treo hơn 12 giây mà hỏi lại thì trả lời trong 1 giây, nên trang chờ 7 giây rồi hỏi
   lại một lần.
 
 - [ ] Điện thoại thật: mở Kệ phóng sinh, bấm "Nói hay gõ nơi cúng", nói nơi đang đứng, xem câu thưa đọc đúng.
 - [ ] iPhone thật, mở từ biểu tượng: bấm "Lấy chỗ bác đang đứng" thì máy có hỏi không; bấm "Cho phép", xem tên phường có
-  đúng không. Rồi tắt "Trang web Safari" trong Dịch vụ định vị, bấm lại: phải hiện các bước; bật lại, bấm lại là ra.
+  đúng không. Bị chặn thì bấm "Mở bài này bằng Safari": Safari có mở đúng bài không, bấm lại ở đó có ra tên phường
+  không.
+- [ ] iPhone thật để tiếng Việt: Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Dịch vụ hệ thống, xem dòng
+  "In-App Web Browsing" ghi tiếng Việt thế nào. Bật lên rồi bấm lại ở trang mở từ biểu tượng: có ra tên phường không.
 - [ ] Android thật, và khi mở trang trong Zalo: bấm "Lấy chỗ bác đang đứng", xem tên phường có đúng không.
 - [ ] Người dùng xem lại lời hai câu thêm vào; muốn đổi hay bỏ thì sửa ở `public/data/van-cung/`.
 - [ ] Văn khấn: đổi họ tên giữa chừng thì chữ vẫn lùi một câu (có từ trước, `PrayerScreen.tsx` chưa dùng `sameWordAs`).

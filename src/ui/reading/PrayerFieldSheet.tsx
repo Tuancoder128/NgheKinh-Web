@@ -1,5 +1,6 @@
 import { flushSync } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { canLeaveForSafari, leaveForSafariLink, watchLeaving } from '../../app/openInBrowser';
 import { askPosition, canFindPlace, type FoundPlace } from '../../app/whereAmI';
 import { MAX_PRAYER_FIELD_LENGTH, type PrayerProfile } from '../../data/userData';
 import { parseBirthYear } from '../../domain/birthYear';
@@ -10,7 +11,7 @@ import { Sheet, SheetCloseButton } from '../components/Sheet';
 import { Spinner } from '../components/Spinner';
 import { KeyboardMicButton, Listening, SpeechLog } from '../components/Voice';
 import { Icon } from '../Icon';
-import { ALLOW, ALLOW_PLACE_GUIDE, PLACE_MESSAGES, type AllowPlaceGuide } from '../placeHelp';
+import { ALLOW, ALLOW_PLACE_GUIDE, INSTEAD, PLACE_MESSAGES, type AllowPlaceGuide } from '../placeHelp';
 import { closeMicrophone, NO_VOICE_MESSAGE, onIphone, speechSupported, type SpeechRequest } from '../speech';
 import { useListening } from '../useListening';
 import { usePlaceFinder } from '../usePlaceFinder';
@@ -373,6 +374,10 @@ function FieldSheetContent<Key extends FieldKey>({
   };
 
   const guide = finder.problem === 'blocked' ? ALLOW_PLACE_GUIDE : null;
+  const placeError =
+    finder.problem && !guide
+      ? `${finder.again ? 'Vừa thử lại mà vẫn chưa được. ' : ''}${PLACE_MESSAGES[finder.problem]}`
+      : null;
   const [before, part, after] = info.question;
   return (
     <div class="sheet-body field-sheet">
@@ -439,8 +444,9 @@ function FieldSheetContent<Key extends FieldKey>({
               info={info}
               saved={value(current)}
               voiceError={voiceError}
-              placeError={finder.problem && !guide ? PLACE_MESSAGES[finder.problem] : null}
+              placeError={placeError}
               guide={guide}
+              stillBlocked={finder.again}
               canListen={speechSupported}
               skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
               onListen={startListening}
@@ -607,6 +613,7 @@ function StepActions({
   voiceError,
   placeError,
   guide,
+  stillBlocked,
   canListen,
   skipLabel,
   onListen,
@@ -623,6 +630,8 @@ function StepActions({
   placeError: string | null;
   /** Máy chặn sẵn, không cho xem vị trí: các bước bật lại, thay cho lời báo. */
   guide: AllowPlaceGuide | null;
+  /** Bác vừa bấm lại mà máy vẫn chặn. */
+  stillBlocked: boolean;
   canListen: boolean;
   /** Chữ trên nút bỏ qua điều này; null thì không có nút đó. */
   skipLabel: string | null;
@@ -644,12 +653,7 @@ function StepActions({
         </div>
       )}
       {(voiceError ?? placeError) && <p class="t-body-large field-sheet__error">{voiceError ?? placeError}</p>}
-      {guide && (
-        <div class="field-sheet__guide">
-          <p class="t-body-large">{guide.intro}</p>
-          <InstallSteps steps={guide.steps} />
-        </div>
-      )}
+      {guide && <BlockedPlace guide={guide} again={stillBlocked} />}
       {/* Nút thật to, cả bề ngang: người cao tuổi nói dễ hơn gõ chữ. */}
       <button
         type="button"
@@ -685,6 +689,61 @@ function StepActions({
         <button type="button" class="text-button pressable field-sheet__wide field-sheet__clear" onClick={onClear}>
           <span class="t-title-medium">Xoá {info.spokenName} đã lưu</span>
         </button>
+      )}
+    </>
+  );
+}
+
+/**
+ * Máy chặn, chưa cho xem vị trí: vì sao, và các bước bật lại. Trang mở từ biểu tượng trên iPhone thì mời mở bài này
+ * bằng Safari trước, chạm một cái là xong; các bước gấp lại ở dưới, bật một lần thì từ đó bấm ngay ở đây cũng được.
+ */
+function BlockedPlace({ guide, again }: { guide: AllowPlaceGuide; again: boolean }) {
+  const why = again ? <strong class="field-sheet__again">{guide.again}</strong> : guide.intro;
+  if (!canLeaveForSafari) {
+    return (
+      <div class="field-sheet__guide">
+        <p class="t-body-large">{why} Bác bật lại như sau:</p>
+        <InstallSteps steps={guide.steps} />
+      </div>
+    );
+  }
+  return (
+    <div class="field-sheet__guide">
+      <p class="t-body-large">{why} Bác mở bài này bằng Safari, rồi bấm “Lấy chỗ bác đang đứng” ở đó.</p>
+      <LeaveForSafari />
+      <details class="field-sheet__how">
+        <summary class="field-sheet__how-title pressable">
+          <Icon name="settings" />
+          <span class="t-title-medium">Cách bật để bấm ở đây cũng được</span>
+          <Icon name="keyboardArrowDown" class="field-sheet__how-arrow" />
+        </summary>
+        <InstallSteps steps={guide.steps} />
+      </details>
+    </div>
+  );
+}
+
+/** Nút mở bài này bằng Safari: một đường dẫn thật, trình duyệt tự đi. Safari chưa mở ra thì báo ngay dưới nút. */
+function LeaveForSafari() {
+  const [stuck, setStuck] = useState(false);
+  return (
+    <>
+      <a
+        class="tonal-button pressable field-sheet__wide field-sheet__safari"
+        href={leaveForSafariLink()}
+        onClick={() => {
+          setStuck(false);
+          watchLeaving(() => setStuck(true));
+        }}
+      >
+        <Icon name="explore" />
+        <span class="t-title-medium">Mở bài này bằng Safari</span>
+      </a>
+      {stuck && (
+        <p class="t-body-large field-sheet__error" role="status">
+          Safari chưa mở ra. Bác {INSTEAD} nhé.
+        </p>
       )}
     </>
   );

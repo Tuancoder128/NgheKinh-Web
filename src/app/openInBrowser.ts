@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { inAppBrowser, isAndroid, isIos } from './install';
+import { inAppBrowser, isAndroid, isIos, launchedStandalone } from './install';
 
 // Bác bấm đường dẫn trong Zalo, Facebook, Messenger… thì Nghe Kinh mở bằng trình duyệt của máy (chỉ có ở bản web):
 // Android mở bằng Chrome, iPhone mở bằng Safari. Ở trong trình duyệt riêng của Zalo thì không thêm được Nghe Kinh vào
@@ -138,6 +138,34 @@ export const canOpenInBrowser =
 /** iPhone: đường dẫn của nút "Mở bằng Safari", mở đúng màn đang xem. [add]: sang đó là mở luôn các bước thêm. */
 export function safariLink(add: boolean): string {
   return safariWayOut(currentPageUrl(add ? ADD_NEXT : '')) ?? '';
+}
+
+/**
+ * iPhone, mở từ biểu tượng trên màn hình chính: có nút mở màn đang xem bằng Safari được không. Để cho việc mà iPhone
+ * chặn ở đây, còn ở Safari thì không, như xem vị trí. iOS 16 trở xuống không hiểu đường dẫn này.
+ */
+export const canLeaveForSafari =
+  isIos && launchedStandalone.peek() && !/ OS (?:\d|1[0-6])_/.test(navigator.userAgent);
+
+/** Đường dẫn của nút đó. Không qua trang chuyển s/mo.html: trang đó báo "vừa mở bằng Safari" và mời thêm biểu tượng. */
+export function leaveForSafariLink(): string {
+  return `x-safari-${location.origin}${location.pathname}${location.hash}`;
+}
+
+/** Bác vừa chạm nút đó: quá FAIL_AFTER_MS mà Safari chưa mở lên che trang này thì gọi [onFail]. */
+export function watchLeaving(onFail: () => void): void {
+  const done = () => {
+    window.clearTimeout(timer);
+    document.removeEventListener('visibilitychange', onHide);
+  };
+  const onHide = () => {
+    if (document.visibilityState === 'hidden') done();
+  };
+  const timer = window.setTimeout(() => {
+    done();
+    onFail();
+  }, FAIL_AFTER_MS);
+  document.addEventListener('visibilitychange', onHide);
 }
 
 /** iPhone: địa chỉ để bác chép rồi tự dán vào Safari, khi trong Zalo, Facebook… không cách nào mở được. */
