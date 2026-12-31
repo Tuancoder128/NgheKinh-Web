@@ -288,6 +288,18 @@ export class ReadAlongText {
   }
 
   /**
+   * Chữ thứ [word] của [before] (cùng bài, chỉ khác lời điền vào chỗ trống) ở bài này là chữ thứ mấy: cùng dòng, cùng
+   * thứ tự trong dòng; dòng đó nay ngắn hơn thì là chữ cuối dòng.
+   */
+  sameWordAs(before: ReadAlongText, word: number): number {
+    if (word >= before.wordCount) return this.wordCount;
+    const line = before.lineOfWord(word);
+    const first = this.firstWordOf(line);
+    const last = this.firstWordOf(line + 1) - 1;
+    return Math.max(first, Math.min(first + word - before.firstWordOf(line), last));
+  }
+
+  /**
    * Thời gian dành cho chữ thứ [index] khi chữ tự chạy theo nhịp, tính bằng số nhịp: 1 nhịp cho mỗi chữ; sau dấu phẩy
    * nghỉ thêm nửa nhịp; hết câu, hết dòng hay hết một lần tụng thì nghỉ thêm một nhịp; sang phần mới (qua dòng tiêu
    * đề) hay sang biến kế (qua dòng "Biến 3/7") thì nghỉ thêm hai nhịp. Phần nghỉ thêm nhân với [breath]: nhịp chậm thì

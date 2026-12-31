@@ -18,12 +18,14 @@ import {
   dailyChantMinutes,
   favoriteChantSet,
   lastChant,
+  lastOfferingPlace,
   markChantOpen,
   markChantPortionDone,
   markDailyAsked,
   MIN_RESUME_LINE,
   prayerProfile,
   progressFraction,
+  rememberOfferingPlace,
   removeChantProgress,
   saveChantPlan,
   saveChantProgress,
@@ -33,6 +35,7 @@ import {
   setDailyChantMinutes,
   toggleFavoriteChant,
   updatePrayerProfile,
+  type OfferingPlace,
   type PrayerProfile,
   type ReadingProgress,
 } from '../../data/userData';
@@ -44,6 +47,7 @@ import { mantraOf, movedWord, TURN_CHOICES, withTurns, type Mantra } from '../..
 import { lunarDateLabel } from '../../domain/dates';
 import { approxDurationLabel } from '../../domain/durations';
 import { isoDate, today, type LocalDate } from '../../domain/localDate';
+import { AT_HOME, isSameRite, placeLabel, tidyPlace } from '../../domain/offeringPlace';
 import type { ChantPace } from '../../domain/pace';
 import { isEditableBlank } from '../../domain/prayerFill';
 import type { ReadAlongText, ReadingLine } from '../../domain/readingText';
@@ -54,7 +58,7 @@ import { liveReadingTextSize, PracticeTimer } from '../../reading/practice';
 import { ReadAlongSession, readAlongState, type FollowState, type LineRange } from '../../reading/readAlong';
 import { InAppNotice } from '../components/InAppNotice';
 import { NotFoundScreen } from '../components/NotFoundScreen';
-import { useLatest, useOverlay } from '../hooks';
+import { useLatest, useNow, useOverlay } from '../hooks';
 import { Icon } from '../Icon';
 import {
   isProfileBlank,
@@ -62,11 +66,12 @@ import {
   PrayerFieldSheet,
   profileField,
   withProfileField,
+  type FieldKey,
   type FieldRequest,
-  type ProfileBlank,
 } from '../reading/PrayerFieldSheet';
 import { useReadingLifecycle } from '../reading/readingLifecycle';
 import { ReadingScreen, type ReadingProgressBar } from '../reading/ReadingScreen';
+import { speechSupported } from '../speech';
 import { ChantCompletionSheet, type ChantCompletion } from './ChantCompletionSheet';
 import { ChantContentsSheet } from './ChantContentsSheet';
 import { TurnChoices, TurnsCard } from './ChantTurns';
@@ -103,6 +108,7 @@ const PROBE_FILL: ChantFill = {
   master: '',
   currentYear: 0,
   date: '',
+  place: '',
 };
 
 /**
@@ -137,6 +143,8 @@ class ChantContent {
   readonly inferredBells: boolean;
   /** Bài có chỗ xưng tên người tụng, để hỏi tên lúc mới mở bài khi chưa có. */
   readonly hasNameBlank: boolean;
+  /** Bài có câu thưa nơi đang cúng (văn cúng), để hỏi mỗi lần mở bài. */
+  readonly hasPlaceBlank: boolean;
   /** Tên phần (quyển, phẩm…) chứa từng dòng, viết hoa chữ đầu mỗi tiếng cho dễ đọc. */
   readonly partTitles: readonly (string | null)[];
   /** Mục lục: các quyển, phẩm (hay các phần) của bài. */
@@ -144,12 +152,18 @@ class ChantContent {
   /** Thần chú tụng được nhiều biến, như Chú Đại Bi; null khi bài không có. */
   readonly mantra: Mantra | null;
 
-  constructor(parsed: ParsedChant, fill: ChantFill | null, turns: number) {
+  constructor(
+    parsed: ParsedChant,
+    fill: ChantFill | null,
+    readonly turns: number,
+  ) {
     this.chant = parsed.chant;
     this.source = parsed.source;
     const lines = fill ? parsed.lines.map((line) => fillChantBlanks(line, fill)) : parsed.lines;
     this.inferredBells = needsDefaultBells(lines);
-    this.hasNameBlank = lines.some((line) => line.marks.some((mark) => mark.key === 'NAME'));
+    const hasBlank = (key: string) => lines.some((line) => line.marks.some((mark) => mark.key === key));
+    this.hasNameBlank = hasBlank('NAME');
+    this.hasPlaceBlank = hasBlank('PLACE');
     this.reading = chantReadAlong(withTurns(lines, turns));
     const mantra = mantraOf(this.reading);
     this.mantra = mantra;
@@ -294,7 +308,8 @@ const SAME_PLACE_WORDS = 60;
  * là ô vàng nhắc tự nói. Chạm vào chỗ đó (hay bấm "Bắt đầu nói" ở thẻ hỏi lúc mới mở bài) để nói cho trang nhớ.
  *
  * Văn cúng (chỉ có ở bản web) cũng tụng ở màn này, đủ các chức năng trên, trừ chia theo số phút mỗi ngày: một buổi lễ
- * thì cúng cho trọn, không để chữ dừng giữa chừng. Lời giới thiệu của người soạn gấp sẵn ở đầu bài.
+ * thì cúng cho trọn, không để chữ dừng giữa chừng. Lời giới thiệu của người soạn gấp sẵn ở đầu bài. Mỗi lần mở bài hỏi
+ * bác đang cúng ở đâu, để câu thưa đầu bài đọc đúng nơi đó; đổi được ở nút "Nơi cúng" đầu bài.
  *
  * Bài có thần chú tụng nhiều biến (Chú Đại Bi, chỉ có ở bản web): bác chọn 1, 3, 7 hay 21 biến ở thẻ hỏi lúc mở bài lần
  * đầu, ở Mục lục, hay ngay trước phần thần chú. Lời thần chú viết đủ số biến, mỗi biến có dòng "Biến 3/7". Buổi tụng dài
@@ -328,19 +343,36 @@ export function ChantScreen({
   }, [chant]);
 
   const profile = prayerProfile.value;
+  const now = useNow(60_000, true);
+  const day = today(new Date(now));
+  // Nơi đang cúng, đọc trong văn cúng: có khi bác cúng ở nhà, khi ở chùa, khi ra bờ sông, nên mỗi lần mở bài đều hỏi.
+  // Tụng tiếp chỗ dở của buổi cúng vừa rồi thì không hỏi lại.
+  const [offeringPlace, setOfferingPlace] = useState<OfferingPlace | null>(() => {
+    if (!resume) return null;
+    const last = lastOfferingPlace.peek();
+    return last && isSameRite(last.at, now) ? last : { place: '', at: now };
+  });
+  // null khi bác chưa trả lời, hay trả lời đã lâu (trang để mở qua đêm): hỏi lại.
+  const place = offeringPlace && isSameRite(offeringPlace.at, now) ? offeringPlace.place : null;
   // Bài không có chỗ trống nào thì thông tin người tụng đổi cũng không phải dựng lại.
-  const fill = parsed?.hasBlanks ? toChantFill(profile, today()) : null;
+  const fill = parsed?.hasBlanks ? toChantFill(profile, day, place ?? '') : null;
   const fillKey = fill ? JSON.stringify(fill) : '';
   // Số biến thần chú của lần mở bài này: chỉ đổi qua [changeTurns], để chỗ đang tụng đổi theo cùng lúc.
   const [turns, setTurns] = useState(() => chantTurnsOf(id, chantTurns.peek()));
   const content = useMemo(() => (parsed ? new ChantContent(parsed, fill, turns) : null), [parsed, fillKey, turns]);
   const contentRef = useRef(content);
+  const shown = contentRef.current;
   contentRef.current = content;
 
   // Các bài nghe của cùng bộ kinh (nút "Nghe kinh này" ở đầu bài).
   const recordings = catalogIndex.value ? recordingsOf(catalogIndex.value, id) : [];
 
   const readAlong = useMemo(() => new ReadAlongSession(() => contentRef.current?.reading ?? null), []);
+  // Vừa điền lại nơi cúng, họ tên…: câu đó dài ra hay ngắn lại, nên tính lại chữ đang tụng theo dòng, kẻo chữ nhảy sang
+  // câu khác. Đổi số biến thần chú thì [changeTurns] đã tính.
+  if (shown && content && shown !== content && shown.chant === content.chant && shown.turns === content.turns) {
+    readAlong.moveWords((word) => content.reading.sameWordAs(shown.reading, word));
+  }
   const practice = useMemo(
     () =>
       new PracticeTimer(() => {
@@ -619,11 +651,18 @@ export function ChantScreen({
   };
 
   const fieldSheet = useOverlay(`chant-field-${screenKey}`);
-  const [request, setRequest] = useState<FieldRequest | null>(null);
-  const openFields = (start: ProfileBlank, guided: boolean) => {
-    // Họ tên, năm sinh, nơi ở cùng một bảng, có hàng ô các bước; pháp danh, thầy chủ lễ một mình.
-    setRequest({ id: Date.now(), fields: PERSON_FIELDS.includes(start) ? PERSON_FIELDS : [start], start, guided });
+  const [request, setRequest] = useState<FieldRequest<FieldKey> | null>(null);
+  const openFields = (start: FieldKey, guided: boolean) => {
+    // Họ tên, năm sinh, nơi ở cùng một bảng, có hàng ô các bước; pháp danh, thầy chủ lễ, nơi cúng một mình.
+    const person: readonly FieldKey[] = PERSON_FIELDS;
+    setRequest({ id: Date.now(), fields: person.includes(start) ? person : [start], start, guided });
     fieldSheet.show();
+  };
+  /** Bác cho biết nơi đang cúng (rỗng là xoá): đọc trong bài, và nhớ để lần sau cúng ở đó thì chạm một cái là xong. */
+  const saveOfferingPlace = (answer: string) => {
+    const given = { place: tidyPlace(answer), at: Date.now() };
+    setOfferingPlace(given);
+    rememberOfferingPlace(given);
   };
   const contentsSheet = useOverlay(`chant-contents-${screenKey}`);
   const contentsMinutes = useMemo(() => content?.contentsMinutes(pace) ?? [], [content, pace]);
@@ -659,11 +698,28 @@ export function ChantScreen({
     }
     focusCurrentTitle();
   };
-  // Thẻ hỏi trước khi tụng, ở đáy màn hình, mỗi lúc một câu hỏi: có tụng tiếp chỗ dở không; Chú Đại Bi thì tụng mấy
-  // biến; bài dài thì mỗi ngày tụng bao lâu; bài có chỗ xưng tên thì họ tên. Các câu sau chỉ hỏi ở đầu bài, lúc chưa
-  // tụng: cuộn xuống là nhường chỗ cho các nút "Tự chạy", "Câu tiếp".
+  // Thẻ hỏi trước khi tụng, ở đáy màn hình, mỗi lúc một câu hỏi: văn cúng thì đang cúng ở đâu (hỏi trước tiên, vì bấm
+  // "Tụng từ đầu" là chữ chạy tới câu thưa ngay); có tụng tiếp chỗ dở không; Chú Đại Bi thì tụng mấy biến; bài dài thì
+  // mỗi ngày tụng bao lâu; bài có chỗ xưng tên thì họ tên. Trừ câu hỏi tụng tiếp, chỉ hỏi ở đầu bài, lúc chưa tụng:
+  // cuộn xuống là nhường chỗ cho các nút "Tự chạy", "Câu tiếp".
   const notStarted = atTop && !running && follow.cursor === 0;
-  const question = resumeOffer ? (
+  const lastPlace = lastOfferingPlace.value?.place;
+  const question = notStarted && content?.hasPlaceBlank && place == null ? (
+    <PlaceCard
+      last={lastPlace && lastPlace !== AT_HOME ? lastPlace : null}
+      onSpeak={() => openFields('PLACE', false)}
+      onPick={(picked) => {
+        saveOfferingPlace(picked);
+        // Cúng ở nhà mà chưa ghi nơi ở: hỏi luôn, để đọc "tại tư gia…".
+        if (picked === AT_HOME && profile.address === '') openFields('ADDRESS', false);
+        else focusCurrentTitle();
+      }}
+      onLater={() => {
+        setOfferingPlace({ place: '', at: Date.now() });
+        focusCurrentTitle();
+      }}
+    />
+  ) : resumeOffer ? (
     <ResumeCard
       offer={resumeOffer}
       onResume={() => {
@@ -779,6 +835,8 @@ export function ChantScreen({
                 }}
                 isFavorite={favoriteChantSet.value.has(id)}
                 onToggleFavorite={() => toggleFavoriteChant(id)}
+                place={content.hasPlaceBlank ? (place ?? '') : null}
+                onChangePlace={() => openFields('PLACE', false)}
               />
               <InAppNotice why="chỗ tụng dở chỉ được nhớ ở đây, và không thêm được Nghe Kinh ra màn hình chính." />
             </>
@@ -792,14 +850,17 @@ export function ChantScreen({
         question={question}
         questionOnly={atTop}
         onMarkClick={(key) => {
-          if (isEditableBlank(key) && isProfileBlank(key)) openFields(key, false);
+          if (key === 'PLACE' || (isEditableBlank(key) && isProfileBlank(key))) openFields(key, false);
         }}
       />
       <PrayerFieldSheet
         open={fieldSheet.open}
         request={request}
-        value={(field) => profileField(prayerProfile.value, field)}
-        onSave={(field, value) => updatePrayerProfile((old) => withProfileField(old, field, value))}
+        value={(field) => (field === 'PLACE' ? placeLabel(place ?? '') : profileField(prayerProfile.value, field))}
+        onSave={(field, value) => {
+          if (field === 'PLACE') saveOfferingPlace(value);
+          else updatePrayerProfile((old) => withProfileField(old, field, value));
+        }}
         onClose={fieldSheet.hide}
       />
       {content && (
@@ -856,10 +917,11 @@ export function ChantScreen({
 
 /**
  * Đầu bài, gọn để lời tụng hiện ra sớm: tên bài, lời giới thiệu ngắn, nguồn bản dịch, nút lưu vào "Của tôi", nút gửi,
- * và nút "Nghe kinh này" khi trang có bài nghe của cùng bộ kinh ([recordings]). Cách dùng hai nút "Tự chạy", "Câu tiếp"
- * chỉ ghi tới khi bác đã dùng. Sách không ghi dấu chuông thì ghi rõ chỗ thỉnh chuông do trang tự đặt. Bài có lời giới
- * thiệu dài của người soạn thì gấp sẵn dưới cùng, bác muốn đọc mới mở: đó không phải lời tụng, để mở sẵn thì phải cuộn
- * mãi mới tới lời tụng.
+ * và nút "Nghe kinh này" khi trang có bài nghe của cùng bộ kinh ([recordings]). Văn cúng thì có nút ghi hay đổi nơi
+ * đang cúng ([place]: rỗng khi chưa ghi, null khi bài không đọc nơi cúng). Cách dùng hai nút "Tự chạy", "Câu tiếp" chỉ
+ * ghi tới khi bác đã dùng. Sách không ghi dấu chuông thì ghi rõ chỗ thỉnh chuông do trang tự đặt.
+ * Bài có lời giới thiệu dài của người soạn thì gấp sẵn dưới cùng, bác muốn đọc mới mở: đó không phải lời tụng, để mở
+ * sẵn thì phải cuộn mãi mới tới lời tụng.
  */
 function ChantHeader({
   content,
@@ -867,12 +929,16 @@ function ChantHeader({
   onListen,
   isFavorite,
   onToggleFavorite,
+  place,
+  onChangePlace,
 }: {
   content: ChantContent;
   recordings: readonly Track[];
   onListen: () => void;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  place: string | null;
+  onChangePlace: () => void;
 }) {
   const { chant, source } = content;
   const hasText = content.reading.lines.length > 0;
@@ -905,6 +971,17 @@ function ChantHeader({
           </button>
         )}
       </div>
+      {place != null && (
+        <button
+          type="button"
+          class="tonal-button chant-header__action chant-header__place pressable"
+          onClick={onChangePlace}
+        >
+          <Icon name="place" size={18} />
+          <span class="t-label-large">{place ? `Nơi cúng: ${placeLabel(place)}` : 'Ghi nơi cúng'}</span>
+          {place && <span class="t-label-large chant-header__change">Đổi</span>}
+        </button>
+      )}
       {!hasText && <p class="t-body-large chant-header__hint">Bài này chưa có lời để tụng theo.</p>}
       {hasText && showHowTo && (
         <p class="t-body-large chant-header__hint">
@@ -932,6 +1009,51 @@ function ChantHeader({
       )}
       <hr class="chant-header__divider" />
     </div>
+  );
+}
+
+/**
+ * Mở một bài văn cúng là hỏi bác đang cúng ở đâu (chỉ có ở bản web): nói hay gõ, còn cúng ở nhà, hay lại ở chỗ lần
+ * trước ([last]; null khi chưa có), thì chạm một cái là xong.
+ */
+function PlaceCard({
+  last,
+  onSpeak,
+  onPick,
+  onLater,
+}: {
+  last: string | null;
+  onSpeak: () => void;
+  onPick: (place: string) => void;
+  onLater: () => void;
+}) {
+  const id = useId();
+  return (
+    <section class="ask-card" aria-labelledby={`${id}-title`}>
+      <p id={`${id}-title`} class="t-title-medium">
+        Bác đang cúng ở đâu?
+      </p>
+      <p class="t-body-large ask-card__text">Trong bài sẽ đọc đúng nơi này.</p>
+      <div class={last ? 'place-ask place-ask--again' : 'place-ask'}>
+        <button type="button" class="filled-button pressable place-ask__wide" onClick={onSpeak}>
+          <Icon name={speechSupported ? 'mic' : 'keyboard'} />
+          <span>{speechSupported ? 'Nói hay gõ nơi cúng' : 'Ghi nơi cúng'}</span>
+        </button>
+        {last && (
+          <button type="button" class="outlined-button pressable place-ask__wide" onClick={() => onPick(last)}>
+            <Icon name="replay" />
+            <span class="clamp-2">Như lần trước: {last}</span>
+          </button>
+        )}
+        <button type="button" class="outlined-button pressable" onClick={() => onPick(AT_HOME)}>
+          <Icon name="home" />
+          <span>Tại nhà</span>
+        </button>
+        <button type="button" class="outlined-button pressable" onClick={onLater}>
+          Để sau
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -1019,8 +1141,11 @@ function currentLine(reading: ReadAlongText, follow: FollowState, visible: LineR
   return visible?.first ?? 0;
 }
 
-/** Thông tin người tụng điền vào các chỗ trống của lời kinh; [date] là hôm nay, để tính tuổi và ghi ngày cúng. */
-function toChantFill(profile: PrayerProfile, date: LocalDate): ChantFill {
+/**
+ * Thông tin người tụng điền vào các chỗ trống của lời kinh; [date] là hôm nay, để tính tuổi và ghi ngày cúng, [place]
+ * là nơi đang cúng.
+ */
+function toChantFill(profile: PrayerProfile, date: LocalDate, place: string): ChantFill {
   return {
     name: profile.name,
     birthYear: profile.birthYear,
@@ -1029,5 +1154,6 @@ function toChantFill(profile: PrayerProfile, date: LocalDate): ChantFill {
     master: profile.master,
     currentYear: date.year,
     date: lunarDateLabel(date),
+    place,
   };
 }

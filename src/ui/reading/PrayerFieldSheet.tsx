@@ -2,6 +2,7 @@ import { flushSync } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_PRAYER_FIELD_LENGTH, type PrayerProfile } from '../../data/userData';
 import { parseBirthYear } from '../../domain/birthYear';
+import { tidyPlace } from '../../domain/offeringPlace';
 import type { PrayerBlank } from '../../domain/prayerFill';
 import { Sheet, SheetCloseButton } from '../components/Sheet';
 import { KeyboardMicButton, Listening, SpeechLog } from '../components/Voice';
@@ -11,7 +12,10 @@ import { useListening } from '../useListening';
 import './PrayerFieldSheet.css';
 
 /** Các điều về người tụng, người khấn mà người dùng nói (hay gõ) cho trang nhớ. */
-export type ProfileBlank = Exclude<PrayerBlank, 'DATE' | 'WISH'>;
+export type ProfileBlank = Exclude<PrayerBlank, 'DATE' | 'WISH' | 'PLACE'>;
+
+/** Các điều hỏi ở bảng này: về người tụng, người khấn, và nơi đang cúng (văn cúng), chỉ cho lần cúng đó. */
+export type FieldKey = ProfileBlank | 'PLACE';
 
 /** Các điều về người khấn, hỏi lần lượt theo thứ tự này: họ tên, năm sinh, nơi ở. */
 export const PERSON_FIELDS: readonly ProfileBlank[] = ['NAME', 'BIRTH_YEAR', 'ADDRESS'];
@@ -35,7 +39,7 @@ interface FieldInfo {
   readonly note: string;
 }
 
-const FIELDS: Record<ProfileBlank, FieldInfo> = {
+const FIELDS: Record<FieldKey, FieldInfo> = {
   NAME: {
     title: 'Họ tên',
     spokenName: 'họ tên',
@@ -55,7 +59,7 @@ const FIELDS: Record<ProfileBlank, FieldInfo> = {
     spokenName: 'nơi ở',
     question: ['Bác nói ', 'nơi ở', ' của bác'],
     example: 'Ví dụ: thôn Đông, xã Yên Phú, Hà Nội',
-    note: 'Đọc ở chỗ “Ngụ tại…”, “hiện trú…”.',
+    note: 'Đọc ở chỗ “Ngụ tại…”, “hiện trú…”, “tại tư gia…”.',
   },
   DHARMA_NAME: {
     title: 'Pháp danh',
@@ -77,6 +81,13 @@ const FIELDS: Record<ProfileBlank, FieldInfo> = {
     question: ['Bác nói tên ', 'Điện, Phủ, Đền', ' bác đến lễ'],
     example: 'Ví dụ: Phủ Tây Hồ',
     note: 'Không nói thì trong bài đọc là “Điện, Phủ này”.',
+  },
+  PLACE: {
+    title: 'Nơi đang cúng',
+    spokenName: 'nơi cúng',
+    question: ['Bác đang cúng ', 'ở đâu', '?'],
+    example: 'Ví dụ: bờ sông Hàn, phường An Hải, Đà Nẵng',
+    note: 'Chỉ dùng cho lần cúng này, không đổi nơi ở trong Cài đặt.',
   },
 };
 
@@ -130,12 +141,12 @@ const ANSWER_PAUSE_MS = 1_500;
 const ADDRESS_PAUSE_MS = 2_200;
 
 /** Lần mở bảng: điều hỏi trước tiên, và có hỏi lần lượt các điều sau không. */
-export interface FieldRequest {
+export interface FieldRequest<Key extends FieldKey = ProfileBlank> {
   /** Đổi mỗi lần mở bảng, để bảng bắt đầu lại từ đầu. */
   readonly id: number;
   /** Các điều cần hỏi, theo thứ tự ([PERSON_FIELDS], hay chỉ nơi đến lễ). */
-  readonly fields: readonly ProfileBlank[];
-  readonly start: ProfileBlank;
+  readonly fields: readonly Key[];
+  readonly start: Key;
   /** Hỏi lần lượt từ [start] tới hết, có nút "Bỏ qua"; false thì lưu xong điều [start] là đóng bảng. */
   readonly guided: boolean;
 }
@@ -152,7 +163,7 @@ export interface FieldRequest {
  * Năm sinh chưa nghe ra thì dừng lại cho bác xem chữ máy nghe được, nói lại hay gõ. Hỏi một điều thì như cũ: nói xong
  * hiện chữ máy nghe được để xem lại, đúng thì lưu.
  */
-export function PrayerFieldSheet({
+export function PrayerFieldSheet<Key extends FieldKey>({
   open,
   request,
   value,
@@ -161,11 +172,11 @@ export function PrayerFieldSheet({
 }: {
   open: boolean;
   /** Lần mở gần nhất; vẫn giữ lúc bảng đang đóng dần. */
-  request: FieldRequest | null;
+  request: FieldRequest<Key> | null;
   /** Điều đã lưu; rỗng khi chưa có. */
-  value: (field: ProfileBlank) => string;
+  value: (field: Key) => string;
   /** Lưu một điều (rỗng là xoá). */
-  onSave: (field: ProfileBlank, value: string) => void;
+  onSave: (field: Key, value: string) => void;
   onClose: () => void;
 }) {
   const label = !request || request.fields.length > 1 ? 'Thông tin người khấn' : FIELDS[request.start].title;
@@ -185,7 +196,7 @@ export function PrayerFieldSheet({
   );
 }
 
-function FieldSheetContent({
+function FieldSheetContent<Key extends FieldKey>({
   open,
   request,
   value,
@@ -193,9 +204,9 @@ function FieldSheetContent({
   onClose,
 }: {
   open: boolean;
-  request: FieldRequest;
-  value: (field: ProfileBlank) => string;
-  onSave: (field: ProfileBlank, value: string) => void;
+  request: FieldRequest<Key>;
+  value: (field: Key) => string;
+  onSave: (field: Key, value: string) => void;
   onClose: () => void;
 }) {
   const { fields, guided } = request;
@@ -220,7 +231,7 @@ function FieldSheetContent({
   const next = guided ? (fields[index + 1] ?? null) : null;
   const info = FIELDS[current];
 
-  const goTo = (field: ProfileBlank) => {
+  const goTo = (field: Key) => {
     stop();
     setCurrent(field);
     setPending(null);
@@ -233,7 +244,7 @@ function FieldSheetContent({
   const finishStep = () => (next ? goTo(next) : onClose());
 
   // Hiện chữ máy nghe được ở điều [field] để xem lại, đúng thì bấm lưu.
-  const review = (field: ProfileBlank, spoken: string) => {
+  const review = (field: Key, spoken: string) => {
     setHeard(spoken.trim());
     setDictating(false);
     if (field === 'BIRTH_YEAR') {
@@ -248,7 +259,7 @@ function FieldSheetContent({
 
   // Hỏi lần lượt: sang điều kế sau [field] và nghe luôn; hết điều (hay các điều sau đã có, khi bác chỉ nói lại một điều)
   // thì hiện "Đã ghi xong".
-  const advanceFrom = (field: ProfileBlank) => {
+  const advanceFrom = (field: Key) => {
     const following = fields[fields.indexOf(field) + 1];
     if (following && (walkAll.current || value(following) === '')) {
       goTo(following);
@@ -261,7 +272,7 @@ function FieldSheetContent({
   };
 
   // Hỏi lần lượt: nghe được thì lưu luôn và sang điều kế. Năm sinh chưa nghe ra thì dừng lại cho bác xem lại.
-  const accept = (field: ProfileBlank, spoken: string) => {
+  const accept = (field: Key, spoken: string) => {
     if (field === 'BIRTH_YEAR') {
       const year = parseBirthYear(spoken, currentYear);
       if (year == null) {
@@ -282,14 +293,14 @@ function FieldSheetContent({
 
   // Nghe điều [field]: hỏi lần lượt thì nghe xong là lưu và sang điều kế (bác nói liền một mạch), hỏi một điều thì hiện
   // chữ máy nghe được để xem lại.
-  const listenTo = (field: ProfileBlank) => {
+  const listenTo = (field: Key) => {
     start(requestFor(field), (spoken) => (guided ? accept(field, spoken) : review(field, spoken)));
   };
 
   // Nút micro: nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
   const startListening = () => listenTo(current);
   // Chạm một ô: nói lại điều đó; nói xong chỉ hỏi tiếp những điều sau còn trống.
-  const pick = (field: ProfileBlank) => {
+  const pick = (field: Key) => {
     walkAll.current = false;
     goTo(field);
   };
@@ -441,14 +452,14 @@ function FieldSheetContent({
  * Các điều đã ghi (hỏi lần lượt): nói xong điều nào là hiện ngay ở đây, trong lúc máy hỏi điều kế. [hide] là điều đang
  * hỏi (đã có thì hiện ở chỗ "Đã lưu"), null khi đã hỏi hết.
  */
-function SavedValues({
+function SavedValues<Key extends FieldKey>({
   fields,
   hide,
   value,
 }: {
-  fields: readonly ProfileBlank[];
-  hide: ProfileBlank | null;
-  value: (field: ProfileBlank) => string;
+  fields: readonly Key[];
+  hide: Key | null;
+  value: (field: Key) => string;
 }) {
   const shown = fields.filter((field) => field !== hide && value(field) !== '');
   if (shown.length === 0) return null;
@@ -487,16 +498,16 @@ function DoneView({ onClose }: { onClose: () => void }) {
  * Hàng ô các điều cần nói, theo thứ tự: "1 Họ tên", "2 Năm sinh", "3 Nơi ở". Điều đang hỏi tô màu, viền đậm; điều đã
  * có thì có dấu ✓. Chạm vào một ô để nói điều đó.
  */
-function StepRow({
+function StepRow<Key extends FieldKey>({
   fields,
   current,
   done,
   onSelect,
 }: {
-  fields: readonly ProfileBlank[];
-  current: ProfileBlank;
-  done: (field: ProfileBlank) => boolean;
-  onSelect: (field: ProfileBlank) => void;
+  fields: readonly Key[];
+  current: Key;
+  done: (field: Key) => boolean;
+  onSelect: (field: Key) => void;
 }) {
   return (
     <div class="field-steps" role="tablist" aria-label="Các điều cần nói">
@@ -614,7 +625,7 @@ function FieldEditor({
   onListen,
   onKeyboardMic,
 }: {
-  field: ProfileBlank;
+  field: FieldKey;
   info: FieldInfo;
   text: string;
   dictating: boolean;
@@ -662,7 +673,7 @@ function FieldEditor({
           placeholder={info.example}
           inputMode={digitsOnly ? 'numeric' : 'text'}
           enterkeyhint="done"
-          autoCapitalize={field === 'BIRTH_YEAR' ? 'off' : field === 'ADDRESS' ? 'sentences' : 'words'}
+          autoCapitalize={field === 'BIRTH_YEAR' ? 'off' : isAddress(field) ? 'sentences' : 'words'}
           autoComplete="off"
           spellcheck={false}
           onInput={(event) => onTextChange((event.currentTarget as HTMLTextAreaElement).value)}
@@ -705,8 +716,14 @@ function confirmLabel(heard: boolean, nextStep: number | null): string {
   return 'Lưu';
 }
 
+/** Nơi ở, nơi cúng: nói dài hơn tên người, và chỉ viết hoa tên riêng. */
+function isAddress(field: FieldKey): boolean {
+  return field === 'ADDRESS' || field === 'PLACE';
+}
+
 /** Chữ máy nghe được cho gọn: bỏ dấu câu ở cuối, khoảng trắng thừa; họ tên, nơi đến lễ viết hoa chữ đầu mỗi từ. */
-function tidy(spoken: string, field: ProfileBlank): string {
+function tidy(spoken: string, field: FieldKey): string {
+  if (field === 'PLACE') return tidyPlace(spoken).slice(0, MAX_PRAYER_FIELD_LENGTH);
   const words = spoken
     .trim()
     .replace(/[.,!?;:]+$/u, '')
@@ -718,11 +735,11 @@ function tidy(spoken: string, field: ProfileBlank): string {
 }
 
 /** Lời báo khi không nghe được điều [field]. */
-function requestFor(field: ProfileBlank): SpeechRequest {
+function requestFor(field: FieldKey): SpeechRequest {
   return {
     say: `nói ${FIELDS[field].spokenName}`,
     instead: 'gõ chữ',
     feature: 'Nghe giọng nói',
-    pauseMs: field === 'ADDRESS' ? ADDRESS_PAUSE_MS : ANSWER_PAUSE_MS,
+    pauseMs: isAddress(field) ? ADDRESS_PAUSE_MS : ANSWER_PAUSE_MS,
   };
 }

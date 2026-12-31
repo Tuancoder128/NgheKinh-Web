@@ -28,6 +28,7 @@ const SKIPPED = new Set([
   'visits', // khoá cũ (đếm lần mở trang), không dùng nữa
   'lastChant',
   'chantPlan',
+  'offeringPlace', // nơi cúng lần gần nhất
   'standaloneWelcome',
   'installFabHidden',
   // Mở bằng trình duyệt khi đang trong Zalo, Facebook… (src/app/openInBrowser.ts), máy không có Chrome (install.ts).

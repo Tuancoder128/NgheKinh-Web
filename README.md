@@ -1316,7 +1316,8 @@ là cùng một trang); bài thứ ba người dùng đưa lời, chưa rõ ngu�
 - [Nghi thức cúng thí thực](https://thientonphatquang.com/phap-bao/nghi-thuc-cung-thi-thuc): bảy phần, có dấu chuông.
 - [Cầu siêu cho hương linh chết nước](https://thientonphatquang.com/phap-bao/cau-sieu-cho-huong-linh-chet-nuoc): lời
   nguyện và bài sám; sách không ghi dấu chuông nên trang tự thỉnh như các bài khác.
-- Kệ phóng sinh: 48 câu, giữ nguyên lời; câu cuối "(10 lần)" thì trang đếm đủ mười lần.
+- Kệ phóng sinh: 48 câu, giữ nguyên lời; câu cuối "(10 lần)" thì trang đếm đủ mười lần. Từ 31/12/2026 bài này và bài
+  cầu siêu có thêm một câu thưa ngày và nơi cúng (xem "Văn cúng đọc nơi đang cúng").
 
 Cách làm:
 
@@ -1328,9 +1329,8 @@ Cách làm:
   lịch công phu.
 - Khác bài tụng một chỗ: không chia theo "Mỗi ngày tụng" (Mục lục không có phần đó, chữ không tự dừng giữa chừng), vì một
   buổi lễ thì cúng cho trọn.
-- "Hôm nay là ngày…… tháng…… năm…… tại nhà linh chùa…… (hoặc) tại tư gia……": trang điền ngày âm lịch hôm nay và nơi ở
-  trong "Người tụng, người khấn"; đã ghi nơi ở thì bỏ vế "nhà linh chùa". Chưa ghi thì là ô vàng "tự nói nơi ở", chạm vào
-  để nói hay gõ (`src/domain/chantFill.ts`).
+- "Hôm nay là ngày…… tháng…… năm…… tại nhà linh chùa…… (hoặc) tại tư gia……": trang điền ngày âm lịch hôm nay và nơi
+  cúng (`src/domain/chantFill.ts`). Lúc đầu là nơi ở trong "Người tụng, người khấn"; từ 31/12/2026 là nơi bác đang cúng.
 - Bài cầu siêu có sáu đoạn lời của người soạn, không phải lời tụng: gấp trong nút "Lời giới thiệu của người soạn" ở đầu bài
   (`intro`), chữ tự chạy bỏ qua.
 - Tên phần có ghi chú trong ngoặc cũng viết hoa chữ đầu cho dễ đọc ở Mục lục: "Phục Nguyện 1 (tùy chọn)"; Kinh Địa Tạng
@@ -1990,6 +1990,55 @@ Nối bài tụng với bài nghe (`src/data/sutraPairs.ts`):
 - [ ] iPhone: mở Trang chủ chưa thấy nút vàng, kéo trang thì hiện; ở Kinh A Di Đà bấm "Nghe kinh này" là có tiếng ngay.
 - [ ] Điện thoại thật: bấm micro ở Tìm kiếm, nói "mở kinh Địa Tạng", rồi "cho tôi nghe kinh Dược Sư".
 - [ ] Đêm 5/2/2027: thẻ Hôm nay có nút "Văn khấn Giao thừa", qua nửa đêm vẫn còn.
+
+## Văn cúng đọc nơi đang cúng
+
+Người dùng nhờ (31/12/2026): ba bài văn cúng phải đọc nơi đang cúng lúc đó, không lấy nơi ở trong Cài đặt; vào bài thì
+hỏi, cho bác nói hoặc chọn trên bản đồ. Bản Android, iOS chưa có.
+
+Vì sao: Nghi thức cúng thí thực đọc nơi ở trong Cài đặt, mà có khi bác cúng ở chùa hay ngoài bờ sông. Bài cầu siêu và Kệ
+phóng sinh thì không có câu nào đọc nơi cúng.
+
+- **Mở bài là hỏi "Bác đang cúng ở đâu?"** (`PlaceCard` trong `src/ui/screens/ChantScreen.tsx`): nói hay gõ, "Như lần
+  trước: …", "Tại nhà" (đọc "tại tư gia" và nơi ở), "Để sau". Lần nào mở cũng hỏi, trừ khi tụng tiếp chỗ dở. Hỏi trước
+  câu "Tụng tiếp", vì bấm "Tụng từ đầu" là chữ chạy tới câu thưa ngay.
+- **Hỏi bằng thẻ ở đáy màn hình, không tự mở bảng nói:** bảng mở khi bác chưa chạm gì thì Chrome không tính là một bước,
+  bấm quay lại là ra khỏi bài.
+- **Đổi nơi cúng:** nút "Nơi cúng: … Đổi" ở đầu bài, hay chạm vào tên nơi đó trong bài.
+- **Không đụng tới nơi ở trong Cài đặt.** Nơi cúng gần nhất nằm ở `nk.offeringPlace` (của riêng máy, không vào bản sao),
+  chỉ để gợi ý, không tự điền vào bài. Bác trả lời một lần thì dùng trong 6 giờ, kể cả qua nửa đêm; để trang mở lâu hơn
+  thì hỏi lại.
+- **Bác nói cả câu cũng hiểu** (`src/domain/offeringPlace.ts`): "tôi đang ở bờ sông Hàn ạ" thành "bờ sông Hàn"; "ở nhà",
+  "tư gia" là nhà bác. Cúng thí thực ở chùa thì đọc "tại nhà linh chùa Phật Quang" như trong sách.
+- **Hai bài không có chỗ đọc nơi cúng thì trang thêm một câu,** kèm ghi chú trong ngoặc (không đọc thành lời) là câu này
+  do Nghe Kinh thêm vào:
+  - Cầu siêu, đầu phần Lời nguyện: "Hôm nay là ngày…… tháng…… năm…… tại…… chúng con phát nguyện tụng bài sám cầu siêu
+    cho các hương linh chết nước."
+  - Kệ phóng sinh, sau ba câu "Nam Mô": "Hôm nay là ngày…… tháng…… năm…… tại…… chúng con phát nguyện phóng sinh."
+- **Điền lại giữa chừng thì chữ đứng yên ở câu đang tụng** (`sameWordAs` trong `src/domain/readingText.ts`). Trước đây
+  câu dài ra hay ngắn lại là chữ nhảy sang câu khác, Lương Hoàng Sám cũng bị khi đổi họ tên.
+
+Bản đồ: chưa làm, chờ người dùng quyết.
+
+- Google Maps cần khoá API và tài khoản có thanh toán ([Google](https://developers.google.com/maps/get-started)).
+- Cách khác, miễn phí: nút "Lấy chỗ bác đang đứng", lấy vị trí của máy rồi hỏi tên phường ở OpenStreetMap Nominatim. Thử
+  sáu chỗ công cộng đều ra đúng tên phường mới. Nhưng quy định của họ
+  ([Nominatim](https://operations.osmfoundation.org/policies/nominatim/)) chỉ cho cả trang 1 lượt hỏi mỗi giây, phải ghi
+  nguồn, phải tắt được ngay khi họ yêu cầu; và toạ độ của bác sẽ gửi ra máy chủ ngoài, trong khi trang đang nói mọi điều
+  bác ghi chỉ nằm trong máy.
+
+Đã thử trên bản build, bằng trình duyệt trên máy tính giả làm điện thoại (micro giả):
+
+- Đủ các đường: nói, gõ, không nghe được, "Tại nhà" khi có và chưa có nơi ở, "Như lần trước", "Để sau", xoá, tụng tiếp,
+  tụng từ đầu, đổi nơi khi chữ đang chạy, qua nửa đêm, để trang mở qua đêm, nút quay lại, bàn phím.
+- Mười khổ màn hình từ 320 tới 1440 px, cả màn ngang, năm cỡ chữ, tên nơi dài gần 150 chữ cái; axe-core nền tối và nền
+  sáng.
+- WebKit (bộ máy của Safari): 16 phép thử, cả khi máy không nghe được giọng nói.
+- Bảy bài tụng khác so từng dòng với bản trước, Văn khấn, Cài đặt, đổi số biến Chú Đại Bi: y như cũ.
+
+- [ ] Điện thoại thật: mở Kệ phóng sinh, bấm "Nói hay gõ nơi cúng", nói nơi đang đứng, xem câu thưa đọc đúng.
+- [ ] Người dùng xem lại lời hai câu thêm vào; muốn đổi hay bỏ thì sửa ở `public/data/van-cung/`.
+- [ ] Văn khấn: đổi họ tên giữa chừng thì chữ vẫn lùi một câu (có từ trước, `PrayerScreen.tsx` chưa dùng `sameWordAs`).
 
 ## Nhẹ máy, dễ nghe tiếp
 

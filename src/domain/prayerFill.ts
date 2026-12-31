@@ -5,10 +5,20 @@ import type { LineMark, ReadingLine } from './readingText';
 /**
  * Chỗ trống "……" trong văn khấn, lời kinh được điền giúp; tên dùng làm [LineMark.key] (PrayerBlank bên Android).
  * Có trong [EDITABLE_BLANKS] thì người dùng chạm vào để ghi (họ tên, năm sinh, nơi ở, pháp danh, thầy chủ lễ, nơi đến
- * lễ); ngày âm lịch tự điền, điều cầu nguyện chọn bằng nút ngay dưới dòng. Năm sinh thì chỉ Văn khấn Giao thừa có chỗ
- * trống riêng; ở các bài khác, có năm sinh thì đọc ngay sau tên, "…con là: Nguyễn Văn An, sinh năm 1955".
+ * lễ, nơi đang cúng); ngày âm lịch tự điền, điều cầu nguyện chọn bằng nút ngay dưới dòng. Năm sinh thì chỉ Văn khấn
+ * Giao thừa có chỗ trống riêng; ở các bài khác, có năm sinh thì đọc ngay sau tên, "…con là: Nguyễn Văn An, sinh năm
+ * 1955". Nơi đang cúng (PLACE) chỉ có ở văn cúng, xem offeringPlace.ts.
  */
-export type PrayerBlank = 'DATE' | 'NAME' | 'BIRTH_YEAR' | 'ADDRESS' | 'DHARMA_NAME' | 'MASTER' | 'WISH' | 'SHRINE';
+export type PrayerBlank =
+  | 'DATE'
+  | 'NAME'
+  | 'BIRTH_YEAR'
+  | 'ADDRESS'
+  | 'DHARMA_NAME'
+  | 'MASTER'
+  | 'WISH'
+  | 'SHRINE'
+  | 'PLACE';
 
 export const EDITABLE_BLANKS: ReadonlySet<PrayerBlank> = new Set([
   'NAME',
@@ -17,6 +27,7 @@ export const EDITABLE_BLANKS: ReadonlySet<PrayerBlank> = new Set([
   'DHARMA_NAME',
   'MASTER',
   'SHRINE',
+  'PLACE',
 ]);
 
 export function isEditableBlank(key: string): key is PrayerBlank {

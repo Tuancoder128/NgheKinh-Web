@@ -50,6 +50,30 @@
   }
 }
 
+/* Văn cúng: nơi đang cúng, chạm vào để đổi; tên nơi dài thì xuống hàng, góc bo vừa phải để không cắt vào chữ. */
+.chant-header__place {
+  max-width: 100%;
+  margin-top: 8px;
+  padding-block: 8px;
+  border-radius: 28px;
+  text-align: left;
+}
+
+.chant-header__place > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chant-header__place > .icon,
+.chant-header__place > .chant-header__change {
+  flex: none;
+}
+
+.chant-header__change {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .chant-header__hint {
   margin-top: 8px !important;
   color: var(--on-surface-variant);
@@ -148,6 +172,42 @@
   }
 
   .daily-ask__whole {
+    grid-column: auto;
+  }
+}
+
+/* Các nút ở thẻ hỏi nơi đang cúng (PlaceCard, chỉ có ở bản web): nói hay gõ, chỗ lần trước, rồi "Tại nhà" và "Để sau"
+   chung một hàng. Thẻ rộng, như khi xoay ngang, thì ba nút chung một hàng; có cả chỗ lần trước thì hai hàng hai nút. */
+.place-ask {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.place-ask > button {
+  min-height: 56px;
+  padding: 6px 12px;
+}
+
+.place-ask > button > .icon {
+  flex: none;
+}
+
+.place-ask__wide {
+  grid-column: 1 / -1;
+}
+
+@container ask (min-width: 38em) {
+  .place-ask {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .place-ask--again {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .place-ask__wide {
     grid-column: auto;
   }
 }

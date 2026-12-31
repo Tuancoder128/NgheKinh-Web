@@ -282,6 +282,13 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   mới của màn tụng thì có luôn; chỉ không chia theo "Mỗi ngày tụng". Lời không tụng (lời giới thiệu) để ở `intro`; câu chỉ
   dẫn, chữ "Hoặc" thì viết cả dòng trong ngoặc. Thêm bài thì xem lại cách chia dòng, và chỉ dùng lời người dùng đưa hay
   nguồn cho phép.
+- Văn cúng đọc nơi đang cúng (người dùng nhờ, 31/12/2026): mỗi lần mở bài đều hỏi "Bác đang cúng ở đâu?" (`PlaceCard`).
+  Đừng lấy nơi ở trong Cài đặt, trừ khi bác chọn "Tại nhà"; nơi lần trước (`nk.offeringPlace`) chỉ để gợi ý, không tự
+  điền. Bài nào có "tại……" thì được hỏi, nên thêm bài văn cúng thì cần một câu như vậy; ở bài cầu siêu và Kệ phóng sinh,
+  câu đó do trang thêm, có ghi chú trong ngoặc. Bản đồ, lấy vị trí của máy thì chưa làm: phải gửi toạ độ của bác ra máy
+  chủ ngoài, nên chờ người dùng quyết.
+- Lời điền vào chỗ trống đổi giữa chừng thì số chữ của bài đổi theo: chỗ đang tụng phải tính lại bằng `sameWordAs`
+  (`src/domain/readingText.ts`), như màn tụng đang làm, kẻo chữ nhảy sang câu khác.
 - Văn khấn chỉ có ở bản web (Văn khấn Giao thừa) ở `src/data/vanKhan.json`, viết như `prayers` trong `catalog.json`,
   không ghi thẳng vào đó (lý do như văn cúng, ngay trên). Trong Văn khấn Giao thừa, tên hai năm và các vị quan của năm
   lấy từ `src/domain/newYearEve.ts`: đừng viết sẵn một năm vào lời. Người dùng đưa lời này với tên "văn khấn ông Công

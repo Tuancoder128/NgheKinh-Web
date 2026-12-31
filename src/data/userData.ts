@@ -256,6 +256,26 @@ const isProfile = (value: unknown): value is PrayerProfile =>
   typeof value.askDismissed === 'boolean';
 export const prayerProfile = persisted('prayerProfile', EMPTY_PROFILE, isProfile);
 
+/** Nơi cúng bác cho biết (offeringPlace.ts) và lúc cho biết (Date.now()); [place] rỗng là bác bấm "Để sau". */
+export interface OfferingPlace {
+  readonly place: string;
+  readonly at: number;
+}
+
+const isOfferingPlace = (value: unknown): value is OfferingPlace | null =>
+  value === null || (isObject(value) && typeof value.place === 'string' && typeof value.at === 'number');
+
+/**
+ * Nơi cúng lần gần nhất (chỉ có ở bản web), để lần sau cúng ở đó thì chạm một cái là xong. Không tự điền vào bài: mỗi
+ * lần mở bài văn cúng đều hỏi lại (ChantScreen.tsx).
+ */
+export const lastOfferingPlace = persisted('offeringPlace', null as OfferingPlace | null, isOfferingPlace);
+
+/** Nhớ nơi cúng bác vừa cho biết; nơi rỗng là xoá nơi đã nhớ. */
+export function rememberOfferingPlace(given: OfferingPlace): void {
+  save(lastOfferingPlace, 'offeringPlace', given.place === '' ? null : given);
+}
+
 export function isFavorite(trackId: string): boolean {
   return favoriteSet.value.has(trackId);
 }
