@@ -22,7 +22,6 @@ import keyboardArrowRight from '@material-design-icons/svg/round/keyboard_arrow_
 import link from '@material-design-icons/svg/round/link.svg?raw';
 import menuBook from '@material-design-icons/svg/round/menu_book.svg?raw';
 import mic from '@material-design-icons/svg/round/mic.svg?raw';
-import myLocation from '@material-design-icons/svg/round/my_location.svg?raw';
 import openInNew from '@material-design-icons/svg/round/open_in_new.svg?raw';
 import pause from '@material-design-icons/svg/round/pause.svg?raw';
 import person from '@material-design-icons/svg/round/person.svg?raw';
@@ -129,7 +128,6 @@ const MATERIAL = {
   mic,
   moreHoriz,
   moreVert,
-  myLocation,
   notes,
   notificationsActive,
   notificationsNone,

@@ -2013,9 +2013,9 @@ hỏi, cho bác nói hoặc chọn trên bản đồ. Bản Android, iOS chưa c
 Vì sao: Nghi thức cúng thí thực đọc nơi ở trong Cài đặt, mà có khi bác cúng ở chùa hay ngoài bờ sông. Bài cầu siêu và Kệ
 phóng sinh thì không có câu nào đọc nơi cúng.
 
-- **Mở bài là hỏi "Bác đang cúng ở đâu?"** (`PlaceCard` trong `src/ui/screens/ChantScreen.tsx`): nói hay gõ, "Lấy chỗ
-  bác đang đứng", "Như lần trước: …", "Tại nhà" (đọc "tại tư gia" và nơi ở), "Để sau". Lần nào mở cũng hỏi, trừ khi tụng
-  tiếp chỗ dở. Hỏi trước câu "Tụng tiếp", vì bấm "Tụng từ đầu" là chữ chạy tới câu thưa ngay.
+- **Mở bài là hỏi "Bác đang cúng ở đâu?"** (`PlaceCard` trong `src/ui/screens/ChantScreen.tsx`): nói hay gõ, "Như lần
+  trước: …", "Tại nhà" (đọc "tại tư gia" và nơi ở), "Để sau". Lần nào mở cũng hỏi, trừ khi tụng tiếp chỗ dở. Hỏi trước
+  câu "Tụng tiếp", vì bấm "Tụng từ đầu" là chữ chạy tới câu thưa ngay.
 - **Hỏi bằng thẻ ở đáy màn hình, không tự mở bảng nói:** bảng mở khi bác chưa chạm gì thì Chrome không tính là một bước,
   bấm quay lại là ra khỏi bài.
 - **Đổi nơi cúng:** nút "Nơi cúng: … Đổi" ở đầu bài, hay chạm vào tên nơi đó trong bài.
@@ -2031,92 +2031,8 @@ phóng sinh thì không có câu nào đọc nơi cúng.
   - Kệ phóng sinh, sau ba câu "Nam Mô": "Hôm nay là ngày…… tháng…… năm…… tại…… chúng con phát nguyện phóng sinh."
 - **Điền lại giữa chừng thì chữ đứng yên ở câu đang tụng** (`sameWordAs` trong `src/domain/readingText.ts`). Trước đây
   câu dài ra hay ngắn lại là chữ nhảy sang câu khác, Lương Hoàng Sám cũng bị khi đổi họ tên.
-
-### Nút "Lấy chỗ bác đang đứng"
-
-Người dùng chọn cách này (31/12/2026), đồng ý gửi toạ độ của bác tới máy chủ OpenStreetMap. Không dùng Google Maps vì
-cần khoá API và tài khoản có thanh toán ([Google](https://developers.google.com/maps/get-started)).
-
-- **Có ở đâu:** thẻ hỏi đầu bài, và bảng nói mở từ nút "Đổi" hay từ tên nơi cúng trong bài. Chỉ ba bài văn cúng có.
-- **Bấm vào thì:** trình duyệt hỏi bác có cho xem vị trí không; trang hỏi bản đồ chỗ đó là phường, xã nào, rồi hiện tên,
-  như "phường An Hải, Đà Nẵng", để bác xem lại. Bác sửa, hay gõ thêm tên chùa, bờ sông; bấm "Đúng rồi, lưu" mới vào bài.
-- **Gửi đi những gì:** chỉ toạ độ, làm tròn còn khoảng 11 mét, vào lúc bác bấm. Trang không lưu toạ độ, chỉ nhớ tên nơi
-  cúng như khi nói hay gõ.
-- **Hỏi thế nào** (`src/app/whereAmI.ts`): hỏi ranh giới phường, xã trước (zoom 12). Bãi biển nằm ngoài ranh giới đó,
-  chỉ ra tên tỉnh, nên hỏi thêm lượt nữa theo con đường gần nhất (zoom 17). Mức khác thì không chắc: zoom 14 ở Chùa
-  Hương mất tên xã, zoom 17 ở Cầu Rồng ra cùng lúc hai phường.
-- **Ghi tên thế nào** (`src/domain/mapPlace.ts`): tìm theo chữ đầu của tên ("Phường", "Xã", "Đặc khu", "Tỉnh"), vì
-  OpenStreetMap để phường, tỉnh mỗi nơi ở một ô khác nhau. Ở nước ngoài thì ghi thành phố và nước.
-- **Không tìm được** thì bảng nói vì sao (chưa cho phép, máy không biết vị trí, mất mạng, bản đồ bận, chỗ không có tên),
-  các nút nói, gõ vẫn ở đó. Máy chặn sẵn thì hiện các bước bật lại, xem "Trên iPhone" ở dưới.
-- Thẻ hỏi có thêm một nút nên xếp gọn lại: màn thấp bỏ dòng giải thích, máy xoay ngang thì hai nút một hàng.
-
-Máy chủ này dùng chung, chạy nhờ quyên góp. Phải giữ đúng
-[quy định của họ](https://operations.osmfoundation.org/policies/nominatim/):
-
-- **Cả trang cộng lại không quá 1 lượt hỏi mỗi giây.** Chỉ hỏi khi bác bấm; mỗi máy hai lượt cách nhau hơn một giây; vẫn
-  đứng đó thì dùng lại tên vừa tìm; họ từ chối thì không hỏi dồn. Trang đông người dùng hơn thì phải dựng máy chủ trung
-  gian có nhớ đệm, hay đổi sang dịch vụ khác.
-- **Ghi nguồn** "© OpenStreetMap" ngay dưới tên tìm được.
-- **Tắt được ngay khi họ yêu cầu:** sửa `public/data/ban-do.json` thành `{ "reverse": null }` rồi commit, push. Trang
-  đọc lại tệp này mỗi lần bác bấm, và service worker không lưu sẵn nó (`globIgnores`), nên trang vừa đăng xong là mọi
-  máy theo, không phải chờ bác tải bản mới. Đổi sang máy chủ khác cùng kiểu Nominatim cũng ở tệp này.
-
-**Trên iPhone.** Người dùng báo hai lần là nút này không chạy trên iPhone, mở từ biểu tượng trên màn hình chính
-(31/12/2026). Lần đầu bảng chỉ báo "chưa được phép xem vị trí". Lần sau đã bật quyền cho Safari mà bấm vào "không có
-hiện tượng gì". Có bốn chỗ hỏng, hai chỗ đầu sửa ở lần đầu, hai chỗ sau ở lần sau:
-
-- **Xin vị trí muộn.** Trang chờ đọc `ban-do.json` xong mới xin, lúc đó đã ra khỏi cú chạm. Safari trên iPhone chỉ hỏi
-  bác khi trang xin ngay trong cú chạm, không thì từ chối luôn. Apple không ghi điều này; hai dự án khác gặp và sửa đúng
-  như vậy: [workincafe](https://github.com/gibouu/workincafe/pull/105),
-  [hushh](https://github.com/hushh-labs/hushh-research/pull/11926). Nay `askPosition()` chạy ngay khi bác bấm, rồi mới
-  đọc `ban-do.json`. Bản đồ đang tắt thì máy vẫn hỏi bác, nhưng không gửi gì đi.
-- **Bật quyền rồi bấm lại vẫn hỏng.** Safari nhớ lời từ chối tới khi đóng trang
-  ([mã nguồn WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/geolocation/Geolocation.cpp)); đo
-  bằng WebKit thì đúng vậy, còn Chrome thì không. Nay bị từ chối là trang mở sẵn một khung ẩn (`public/vi-tri.html`),
-  lần bấm sau xin ở khung đó, máy hỏi lại từ đầu.
-- **Chỉ thiếu một công tắc.** Trang mở từ biểu tượng có công tắc riêng, không theo dòng "Trang web Safari": Dịch vụ định
-  vị → Dịch vụ hệ thống → "In-App Web Browsing" (có từ [iOS 18.2](https://x.com/mysk_co/status/1882420224370344297)).
-  Một dự án khác gặp đúng cảnh này trên iPhone thật: công tắc đó tắt thì biểu tượng bị chặn, còn Safari vẫn xem được
-  ([RouteMaker](https://github.com/Macrophage87/RouteMaker/pull/611)). Nay trang chỉ thêm bước này. Trước các bước là
-  nút **"Mở bài này bằng Safari"**: bác chạm một cái là sang Safari, đúng bài đang mở, bấm "Lấy chỗ bác đang đứng" ở đó.
-- **Bấm lại mà màn hình y như cũ.** Máy từ chối trong vài phần nghìn giây, bảng hiện lại đúng những chữ vừa rồi, trông
-  như nút không ăn. Nay "Đang tìm…" hiện ít nhất 0,8 giây, rồi đầu bảng ghi "Vừa thử lại mà iPhone vẫn chặn." Lỗi khác
-  lặp lại (mất mạng, bản đồ bận) thì cũng ghi "Vừa thử lại mà vẫn chưa được."
-
-Nút sang Safari dùng đường dẫn `x-safari-https://…` (`leaveForSafariLink` trong `src/app/openInBrowser.ts`). Apple không
-ghi cách này, nhưng có dự án đã dùng được trên iPhone thật ([Cove](https://github.com/dwaipayan-g-6158/Cove/pull/26)).
-iOS 16 trở xuống không hiểu đường dẫn đó nên không có nút. Quá 3 giây mà Safari chưa mở ra thì trang nhắc bác nói hay
-gõ. Đừng khuyên bác xoá biểu tượng rồi thêm lại: ngày giỗ, chỗ đang tụng nằm trong đó, xoá là mất.
-
-Bị từ chối thì trang phân biệt như sau (`src/ui/placeHelp.ts` giữ lời chỉ):
-
-- Sau hơn một giây, lần đầu: bác vừa bấm không cho. Nhắc bấm lại rồi chọn "Cho phép".
-- Chưa tới một giây, hay iPhone từ chối lần nữa, hay cả phút không ai trả lời: máy chặn. Hiện các bước bật lại:
-
-| Bác đang mở ở đâu | Trang chỉ gì |
-| --- | --- |
-| iPhone: Safari | Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Trang web Safari |
-| iPhone: biểu tượng màn hình chính | nút "Mở bài này bằng Safari"; hay như trên, rồi Dịch vụ hệ thống → Duyệt web |
-| iPhone: Chrome, Zalo, Messenger… | như Safari, nhưng bấm dòng mang tên nơi đó |
-| Android: Chrome, biểu tượng màn hình chính | Chrome → ⋮ → Cài đặt → Cài đặt trang web → Vị trí → Không được phép |
-| Trong Zalo, Facebook… trên Android | mở trang bằng Chrome |
-| Trình duyệt khác | vào phần cài đặt của trình duyệt |
-
-Máy không để tiếng Việt thì tên các mục hiện bằng tiếng Anh. Nguồn (đọc 31/12/2026):
-[Apple](https://support.apple.com/vi-vn/102647),
-[dòng "Trang web Safari"](https://quantrimang.com/cong-nghe/ngan-yeu-cau-truy-cap-vi-tri-safari-185381),
-[bật như vậy thì hết, ở một trang khác](https://github.com/Remote-Falcon/remote-falcon-issue-tracker/issues/230),
-["Dịch vụ hệ thống" ở cuối danh sách](https://support.apple.com/vi-vn/guide/iphone/iph3dd5f9be/ios),
-[Chrome trên Android](https://support.google.com/chrome/answer/142065?hl=vi&co=GENIE.Platform%3DAndroid).
-Chưa thấy nơi nào ghi tên tiếng Việt của "In-App Web Browsing", nên trang chỉ ghi "dòng có chữ “Duyệt web”".
-
-Còn hỏng nữa thì xem nhật ký: chạm năm lần vào dòng "Phiên bản web" cuối tab Cài đặt, bấm lại nút này, rồi bấm "Chép
-nhật ký" ở cuối bảng. Nhật ký ghi đời máy, lời từ chối của trình duyệt và số mili giây; không ghi toạ độ, tên chỗ. Có
-người báo iOS 26.0.1 ([diễn đàn Apple](https://developer.apple.com/forums/thread/804381), mới đọc được đoạn trích) và
-iOS 26.6.2 ([RouteMaker](https://github.com/Macrophage87/RouteMaker/pull/598)) chặn vị trí ở trang mở từ biểu tượng, mở
-bằng Safari thì được. Ở iOS 27.3, một người thử trên iPhone thật thì mở từ biểu tượng vẫn lấy được vị trí
-([WebKit](https://bugs.webkit.org/show_bug.cgi?id=333241)).
+- **Màn thấp** (máy nhỏ, điện thoại xoay ngang) thì thẻ hỏi xếp gọn lại, bỏ dòng giải thích. Đo 76 khổ màn hình và cỡ
+  chữ: còn 2 khổ phải cuộn mới thấy hết nút, không xếp gọn thì 21.
 
 Đã thử trên bản build, bằng trình duyệt trên máy tính giả làm điện thoại (micro giả):
 
@@ -2126,28 +2042,31 @@ bằng Safari thì được. Ở iOS 27.3, một người thử trên iPhone th�
   sáng.
 - WebKit (bộ máy của Safari): 16 phép thử, cả khi máy không nghe được giọng nói.
 - Bảy bài tụng khác so từng dòng với bản trước, Văn khấn, Cài đặt, đổi số biến Chú Đại Bi: y như cũ.
-- Nút "Lấy chỗ bác đang đứng", với vị trí và bản đồ giả: tìm được, bãi biển, nước ngoài, giữa biển, chưa cho phép, máy
-  không biết vị trí, vị trí gần đúng, mất mạng, máy chủ tắt, từ chối, treo, "Thôi tìm", đóng bảng giữa chừng; tắt rồi
-  bật máy chủ khi trang đang mở. Thẻ hỏi phải cuộn ở ít khổ màn hình hơn bản trước.
-- Xin vị trí ngay trong cú chạm, ở cả hai nút; bị chặn, bật quyền rồi bấm lại là ra, không tải lại trang (WebKit và
-  Chrome); bác bấm không cho rồi bấm lại; lời chỉ ở chín nơi mở trang trên iPhone, iPad, ba nơi trên Android, và khi
-  iPhone để tiếng Anh; khung ẩn khi có service worker, khi nâng cấp từ bản trước, khi chạm thông báo nhắc tụng.
-- Giả làm iPhone mở từ biểu tượng (WebKit): bị chặn lần đầu, bấm lại, chạm nút sang Safari mà Safari mở ra hay không mở
-  ra, iOS 16; 320 tới 820 px, màn ngang, cỡ chữ lớn nhất, axe-core nền tối và nền sáng. Máy tính không thử được Safari
-  thật có mở ra không, và công tắc của iPhone.
-- Hỏi thật 26 chỗ công cộng: 23 chỗ ra đủ tên. Phố Hiến thiếu tên tỉnh, giữa vịnh Hạ Long chỉ ra "Vân Đồn", giữa Biển
-  Đông không có tên. Có lượt máy chủ treo hơn 12 giây mà hỏi lại thì trả lời trong 1 giây, nên trang chờ 7 giây rồi hỏi
-  lại một lần.
+- Sau khi bỏ nút lấy vị trí (mục dưới): chạy lại hết các đường trên, trang không xin vị trí ở chỗ nào. Nâng cấp từ bản
+  có nút thì ngày giỗ còn nguyên, tệp cũ được dọn khỏi máy.
 
 - [ ] Điện thoại thật: mở Kệ phóng sinh, bấm "Nói hay gõ nơi cúng", nói nơi đang đứng, xem câu thưa đọc đúng.
-- [ ] iPhone thật, mở từ biểu tượng: bấm "Lấy chỗ bác đang đứng" thì máy có hỏi không; bấm "Cho phép", xem tên phường có
-  đúng không. Bị chặn thì bấm "Mở bài này bằng Safari": Safari có mở đúng bài không, bấm lại ở đó có ra tên phường
-  không.
-- [ ] iPhone thật để tiếng Việt: Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Dịch vụ hệ thống, xem dòng
-  "In-App Web Browsing" ghi tiếng Việt thế nào. Bật lên rồi bấm lại ở trang mở từ biểu tượng: có ra tên phường không.
-- [ ] Android thật, và khi mở trang trong Zalo: bấm "Lấy chỗ bác đang đứng", xem tên phường có đúng không.
 - [ ] Người dùng xem lại lời hai câu thêm vào; muốn đổi hay bỏ thì sửa ở `public/data/van-cung/`.
 - [ ] Văn khấn: đổi họ tên giữa chừng thì chữ vẫn lùi một câu (có từ trước, `PrayerScreen.tsx` chưa dùng `sameWordAs`).
+
+### Nút "Lấy chỗ bác đang đứng": đã làm, rồi bỏ
+
+Làm và bỏ cùng ngày 31/12/2026. Nút này xin vị trí của máy, hỏi máy chủ OpenStreetMap chỗ đó là phường, xã nào, rồi điền
+vào bài. Trên iPhone, trang mở từ biểu tượng trên màn hình chính không lấy được vị trí, phải sang Safari mới được; người
+dùng thấy vậy rất khó dùng, bảo không có cách nào khác thì xoá.
+
+- **Hỏng ở iPhone, trang không sửa được.** Trang mở từ biểu tượng có quyền xem vị trí riêng, bật cho Safari không có tác
+  dụng. Máy từ chối mà không hỏi, hay cho rồi lại quên. Một người báo như vậy trên iOS 26, một người nữa trên iOS 27:
+  đặt lại quyền riêng tư của máy thì chạy, rồi ít lâu sau lại hỏi
+  ([diễn đàn Apple](https://developer.apple.com/forums/thread/804381)). Trang web cũng không mở được phần Cài đặt của
+  máy cho bác ([RouteMaker](https://github.com/Macrophage87/RouteMaker/pull/611)).
+- **Cách khác thì không hợp:** đoán theo địa chỉ mạng chỉ biết chừng vùng nào, không biết phường, xã; bản đồ để chạm
+  chọn thì bác phải dò từ cả nước tới đúng chỗ, lâu hơn nói một câu.
+- **Dùng thay:** "Nói hay gõ nơi cúng", và "Như lần trước" khi lại cúng ở chỗ cũ.
+- **Xem lại cách đã làm:** các commit `d39d756`, `c224244`, `0ae8ac2`. Muốn làm lại thì đọc
+  [quy định của máy chủ OpenStreetMap](https://operations.osmfoundation.org/policies/nominatim/) trước.
+- **Máy còn chạy bản có nút** thì bấm vào được báo bản đồ đang bận, không gửi toạ độ đi đâu, vì tệp ghi địa chỉ máy chủ
+  (`public/data/ban-do.json`) không còn.
 
 ## Nhẹ máy, dễ nghe tiếp
 

@@ -290,17 +290,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   Đừng lấy nơi ở trong Cài đặt, trừ khi bác chọn "Tại nhà"; nơi lần trước (`nk.offeringPlace`) chỉ để gợi ý, không tự
   điền. Bài nào có "tại……" thì được hỏi, nên thêm bài văn cúng thì cần một câu như vậy; ở bài cầu siêu và Kệ phóng sinh,
   câu đó do trang thêm, có ghi chú trong ngoặc.
-- Nút "Lấy chỗ bác đang đứng" ở văn cúng (`src/app/whereAmI.ts`) gửi toạ độ của bác tới Nominatim của OpenStreetMap;
-  người dùng đã đồng ý, chỉ cho ba bài văn cúng (31/12/2026). Phải giữ quy định của họ (link và cách làm ở README): chỉ
-  hỏi khi bác bấm, không tự hỏi, không gợi ý theo từng chữ gõ, không hỏi dồn, ghi nguồn cạnh tên, không lưu toạ độ. Họ
-  yêu cầu ngừng thì tắt ở `public/data/ban-do.json`; tệp này phải nằm ngoài phần lưu sẵn (`globIgnores`).
-- iPhone: xin vị trí (`askPosition`) phải nằm ngay trong cú chạm, đừng `await` gì trước đó, kẻo Safari từ chối mà không
-  hỏi bác. Safari nhớ lời từ chối tới khi đóng trang, nên lần sau xin ở khung ẩn `public/vi-tri.html`; tệp này phải
-  được lưu sẵn, kẻo service worker đưa cả trang vào khung. Lời chỉ cách bật quyền ở `src/ui/placeHelp.ts`. Trang mở từ
-  biểu tượng có công tắc vị trí riêng trong Dịch vụ hệ thống, bật cho Safari thôi chưa đủ: bị chặn thì mời "Mở bài này
-  bằng Safari" trước, các bước bật để sau. Đừng khuyên bác xoá biểu tượng rồi thêm lại: mất hết ngày giỗ, chỗ đang tụng.
-- Bấm một nút lần nữa mà vẫn hỏng thì màn hình phải khác lần trước (`again` ở `usePlaceFinder.ts`): y như cũ thì bác
-  tưởng nút không ăn (người dùng báo đúng như vậy, 31/12/2026).
+- Nút "Lấy chỗ bác đang đứng" ở văn cúng (xin vị trí của máy, hỏi tên phường ở OpenStreetMap) đã bỏ theo lời người dùng
+  (31/12/2026): trên iPhone, trang mở từ biểu tượng không lấy được vị trí, phải sang Safari. Đừng thêm lại; lý do và các
+  commit cũ ở README.
+- Bấm một nút lần nữa mà vẫn hỏng thì màn hình phải khác lần trước: y như cũ thì bác tưởng nút không ăn (người dùng báo
+  đúng như vậy, 31/12/2026).
 - Lời điền vào chỗ trống đổi giữa chừng thì số chữ của bài đổi theo: chỗ đang tụng phải tính lại bằng `sameWordAs`
   (`src/domain/readingText.ts`), như màn tụng đang làm, kẻo chữ nhảy sang câu khác.
 - Văn khấn chỉ có ở bản web (Văn khấn Giao thừa) ở `src/data/vanKhan.json`, viết như `prayers` trong `catalog.json`,

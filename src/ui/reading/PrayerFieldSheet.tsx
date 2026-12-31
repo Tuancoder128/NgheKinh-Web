@@ -1,20 +1,14 @@
 import { flushSync } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { canLeaveForSafari, leaveForSafariLink, watchLeaving } from '../../app/openInBrowser';
-import { askPosition, canFindPlace, type FoundPlace } from '../../app/whereAmI';
 import { MAX_PRAYER_FIELD_LENGTH, type PrayerProfile } from '../../data/userData';
 import { parseBirthYear } from '../../domain/birthYear';
 import { tidyPlace } from '../../domain/offeringPlace';
 import type { PrayerBlank } from '../../domain/prayerFill';
-import { InstallSteps } from '../components/InstallCard';
 import { Sheet, SheetCloseButton } from '../components/Sheet';
-import { Spinner } from '../components/Spinner';
 import { KeyboardMicButton, Listening, SpeechLog } from '../components/Voice';
 import { Icon } from '../Icon';
-import { ALLOW, ALLOW_PLACE_GUIDE, INSTEAD, PLACE_MESSAGES, type AllowPlaceGuide } from '../placeHelp';
 import { closeMicrophone, NO_VOICE_MESSAGE, onIphone, speechSupported, type SpeechRequest } from '../speech';
 import { useListening } from '../useListening';
-import { usePlaceFinder } from '../usePlaceFinder';
 import './PrayerFieldSheet.css';
 
 /** Các điều về người tụng, người khấn mà người dùng nói (hay gõ) cho trang nhớ. */
@@ -155,8 +149,6 @@ export interface FieldRequest<Key extends FieldKey = ProfileBlank> {
   readonly start: Key;
   /** Hỏi lần lượt từ [start] tới hết, có nút "Bỏ qua"; false thì lưu xong điều [start] là đóng bảng. */
   readonly guided: boolean;
-  /** Vị trí của máy, xin ngay lúc bác bấm nút (askPosition): mở bảng là tìm luôn chỗ bác đang đứng (nơi cúng). */
-  readonly position?: Promise<GeolocationPosition>;
 }
 
 /**
@@ -223,13 +215,10 @@ function FieldSheetContent<Key extends FieldKey>({
   const [pending, setPending] = useState<string | null>(null);
   // Chữ máy nghe được ở điều đang hỏi; null khi đang gõ chữ.
   const [heard, setHeard] = useState<string | null>(null);
-  // Chỗ bác đang đứng, máy vừa tìm được; null khi bác nói hay gõ.
-  const [found, setFound] = useState<FoundPlace | null>(null);
   // Lời báo chưa lưu được, như năm sinh chưa nghe ra.
   const [error, setError] = useState<string | null>(null);
   // Lời báo khi không nghe được giọng nói (chưa nghe rõ, micro chưa được phép, mất mạng…) ở [voiceError].
   const { state: listening, error: voiceError, offerKeyboardMic, start, stop, clearError } = useListening(open);
-  const finder = usePlaceFinder(open);
   // iPhone: đang nói bằng micro của bàn phím.
   const [dictating, setDictating] = useState(false);
   // Hỏi lần lượt đã hết: hiện "Đã ghi xong".
@@ -247,7 +236,6 @@ function FieldSheetContent<Key extends FieldKey>({
     setCurrent(field);
     setPending(null);
     setHeard(null);
-    setFound(null);
     setError(null);
     clearError();
     setDone(false);
@@ -258,7 +246,6 @@ function FieldSheetContent<Key extends FieldKey>({
   // Hiện chữ máy nghe được ở điều [field] để xem lại, đúng thì bấm lưu.
   const review = (field: Key, spoken: string) => {
     setHeard(spoken.trim());
-    setFound(null);
     setDictating(false);
     if (field === 'BIRTH_YEAR') {
       const year = parseBirthYear(spoken, currentYear);
@@ -307,24 +294,8 @@ function FieldSheetContent<Key extends FieldKey>({
   // Nghe điều [field]: hỏi lần lượt thì nghe xong là lưu và sang điều kế (bác nói liền một mạch), hỏi một điều thì hiện
   // chữ máy nghe được để xem lại.
   const listenTo = (field: Key) => {
-    finder.clearProblem();
     start(requestFor(field), (spoken) => (guided ? accept(field, spoken) : review(field, spoken)));
   };
-
-  // Tìm chỗ bác đang đứng: ra tên phường, xã thì hiện để bác xem lại, đúng thì lưu.
-  const findHere = (position: Promise<GeolocationPosition>) => {
-    clearError();
-    finder.start(position, (place) => {
-      setPending(place.name);
-      setFound(place);
-      setHeard(null);
-      setDictating(false);
-    });
-  };
-  // Trước khi vẽ, để bảng mở ra là đã "Đang tìm…".
-  useLayoutEffect(() => {
-    if (request.position) findHere(request.position);
-  }, []);
 
   // Nút micro: nghe bắt đầu ngay trong lúc bấm (trình duyệt điện thoại chỉ cho mở micro khi người dùng vừa chạm).
   const startListening = () => listenTo(current);
@@ -343,10 +314,8 @@ function FieldSheetContent<Key extends FieldKey>({
       setPending(dictate ? '' : value(current));
       setDictating(dictate);
       setHeard(null);
-      setFound(null);
       setError(null);
       clearError();
-      finder.clearProblem();
     });
   };
   const speakToKeyboard = offerKeyboardMic ? () => openEditor(true) : null;
@@ -373,11 +342,6 @@ function FieldSheetContent<Key extends FieldKey>({
     }
   };
 
-  const guide = finder.problem === 'blocked' ? ALLOW_PLACE_GUIDE : null;
-  const placeError =
-    finder.problem && !guide
-      ? `${finder.again ? 'Vừa thử lại mà vẫn chưa được. ' : ''}${PLACE_MESSAGES[finder.problem]}`
-      : null;
   const [before, part, after] = info.question;
   return (
     <div class="sheet-body field-sheet">
@@ -409,22 +373,15 @@ function FieldSheetContent<Key extends FieldKey>({
             <strong>{part}</strong>
             {after}
           </p>
-          {/* Đang tìm, đã ra chỗ bác đứng, hay đang chỉ cách bật quyền, thì khỏi cần ví dụ: màn nhỏ đỡ phải cuộn. */}
-          {!finder.finding && !found && !guide && (
-            <>
-              <p class="t-body-large field-sheet__muted">{info.example}</p>
-              <p class="t-body-medium field-sheet__muted">{info.note}</p>
-              {/* Trình duyệt không nghe được giọng nói: chỉ gõ chữ được. */}
-              {!speechSupported && <p class="t-body-large field-sheet__error">{NO_VOICE_MESSAGE}</p>}
-            </>
-          )}
+          <p class="t-body-large field-sheet__muted">{info.example}</p>
+          <p class="t-body-medium field-sheet__muted">{info.note}</p>
+          {/* Trình duyệt không nghe được giọng nói: chỉ gõ chữ được. */}
+          {!speechSupported && <p class="t-body-large field-sheet__error">{NO_VOICE_MESSAGE}</p>}
         </>
       )}
       {!done && (
         <div class="field-sheet__actions">
-          {finder.finding ? (
-            <FindingPlace onStop={finder.stop} />
-          ) : listening != null ? (
+          {listening != null ? (
             <Listening
               state={listening}
               prompt={`Đang nghe… bác nói ${info.spokenName} đi ạ`}
@@ -444,13 +401,9 @@ function FieldSheetContent<Key extends FieldKey>({
               info={info}
               saved={value(current)}
               voiceError={voiceError}
-              placeError={placeError}
-              guide={guide}
-              stillBlocked={finder.again}
               canListen={speechSupported}
               skipLabel={!guided ? null : next ? 'Bỏ qua' : 'Xong'}
               onListen={startListening}
-              onFindPlace={current === 'PLACE' && canFindPlace ? () => findHere(askPosition()) : null}
               onType={() => openEditor(false)}
               onKeyboardMic={speakToKeyboard}
               onSkip={finishStep}
@@ -467,10 +420,9 @@ function FieldSheetContent<Key extends FieldKey>({
               text={pending}
               dictating={dictating}
               heard={heard}
-              found={found}
               error={error}
               voiceError={voiceError}
-              confirmLabel={confirmLabel((heard ?? found) != null && error == null, next ? index + 2 : null)}
+              confirmLabel={confirmLabel(heard != null && error == null, next ? index + 2 : null)}
               canListen={speechSupported}
               onTextChange={(changed) => {
                 setPending(
@@ -582,42 +534,17 @@ function StepRow<Key extends FieldKey>({
   );
 }
 
-/** Đang tìm chỗ bác đang đứng. Lần đầu trình duyệt hỏi có cho xem vị trí không, nên dặn trước, và nói rõ gửi đi đâu. */
-function FindingPlace({ onStop }: { onStop: () => void }) {
-  return (
-    <div class="field-listening" aria-live="polite">
-      <span class="field-listening__mic field-listening__mic--opening">
-        <Spinner size={44} stroke={4} color="currentColor" />
-      </span>
-      <p class="t-title-large field-listening__heard">Đang tìm chỗ bác đang đứng…</p>
-      <p class="t-body-large">Máy có hỏi thì bác bấm {ALLOW} nhé.</p>
-      <p class="t-body-large field-sheet__muted">
-        Vị trí chỉ gửi tới bản đồ OpenStreetMap để hỏi tên phường, xã. Nghe Kinh không lưu lại.
-      </p>
-      <div class="field-sheet__row">
-        <button type="button" class="outlined-button pressable" onClick={onStop}>
-          <span class="t-title-medium">Thôi tìm</span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /**
- * Các nút khi chưa nói: điều đã lưu (nếu có), nút micro thật to, "Lấy chỗ bác đang đứng" (nơi cúng), "Gõ chữ", "Bỏ qua"
- * (khi hỏi lần lượt) và xoá điều đã lưu. Trình duyệt không nghe được giọng nói thì nút to là "Gõ chữ".
+ * Các nút khi chưa nói: điều đã lưu (nếu có), nút micro thật to, "Gõ chữ", "Bỏ qua" (khi hỏi lần lượt) và xoá điều đã
+ * lưu. Trình duyệt không nghe được giọng nói thì nút to là "Gõ chữ".
  */
 function StepActions({
   info,
   saved,
   voiceError,
-  placeError,
-  guide,
-  stillBlocked,
   canListen,
   skipLabel,
   onListen,
-  onFindPlace,
   onType,
   onKeyboardMic,
   onSkip,
@@ -626,18 +553,10 @@ function StepActions({
   info: FieldInfo;
   saved: string;
   voiceError: string | null;
-  /** Lời báo vì sao chưa tìm được chỗ bác đang đứng. */
-  placeError: string | null;
-  /** Máy chặn sẵn, không cho xem vị trí: các bước bật lại, thay cho lời báo. */
-  guide: AllowPlaceGuide | null;
-  /** Bác vừa bấm lại mà máy vẫn chặn. */
-  stillBlocked: boolean;
   canListen: boolean;
   /** Chữ trên nút bỏ qua điều này; null thì không có nút đó. */
   skipLabel: string | null;
   onListen: () => void;
-  /** Tìm chỗ bác đang đứng; null thì không có nút đó. */
-  onFindPlace: (() => void) | null;
   onType: () => void;
   /** Nói bằng micro của bàn phím; null thì không có nút đó. */
   onKeyboardMic: (() => void) | null;
@@ -652,8 +571,7 @@ function StepActions({
           <p class="t-title-large field-sheet__saved-value">{saved}</p>
         </div>
       )}
-      {(voiceError ?? placeError) && <p class="t-body-large field-sheet__error">{voiceError ?? placeError}</p>}
-      {guide && <BlockedPlace guide={guide} again={stillBlocked} />}
+      {voiceError && <p class="t-body-large field-sheet__error">{voiceError}</p>}
       {/* Nút thật to, cả bề ngang: người cao tuổi nói dễ hơn gõ chữ. */}
       <button
         type="button"
@@ -666,12 +584,6 @@ function StepActions({
         </span>
       </button>
       {onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
-      {onFindPlace && (
-        <button type="button" class="outlined-button pressable field-sheet__wide" onClick={onFindPlace}>
-          <Icon name="myLocation" />
-          <span class="t-title-medium">Lấy chỗ bác đang đứng</span>
-        </button>
-      )}
       <div class="field-sheet__row">
         {canListen && (
           <button type="button" class="outlined-button pressable" onClick={onType}>
@@ -695,63 +607,8 @@ function StepActions({
 }
 
 /**
- * Máy chặn, chưa cho xem vị trí: vì sao, và các bước bật lại. Trang mở từ biểu tượng trên iPhone thì mời mở bài này
- * bằng Safari trước, chạm một cái là xong; các bước gấp lại ở dưới, bật một lần thì từ đó bấm ngay ở đây cũng được.
- */
-function BlockedPlace({ guide, again }: { guide: AllowPlaceGuide; again: boolean }) {
-  const why = again ? <strong class="field-sheet__again">{guide.again}</strong> : guide.intro;
-  if (!canLeaveForSafari) {
-    return (
-      <div class="field-sheet__guide">
-        <p class="t-body-large">{why} Bác bật lại như sau:</p>
-        <InstallSteps steps={guide.steps} />
-      </div>
-    );
-  }
-  return (
-    <div class="field-sheet__guide">
-      <p class="t-body-large">{why} Bác mở bài này bằng Safari, rồi bấm “Lấy chỗ bác đang đứng” ở đó.</p>
-      <LeaveForSafari />
-      <details class="field-sheet__how">
-        <summary class="field-sheet__how-title pressable">
-          <Icon name="settings" />
-          <span class="t-title-medium">Cách bật để bấm ở đây cũng được</span>
-          <Icon name="keyboardArrowDown" class="field-sheet__how-arrow" />
-        </summary>
-        <InstallSteps steps={guide.steps} />
-      </details>
-    </div>
-  );
-}
-
-/** Nút mở bài này bằng Safari: một đường dẫn thật, trình duyệt tự đi. Safari chưa mở ra thì báo ngay dưới nút. */
-function LeaveForSafari() {
-  const [stuck, setStuck] = useState(false);
-  return (
-    <>
-      <a
-        class="tonal-button pressable field-sheet__wide field-sheet__safari"
-        href={leaveForSafariLink()}
-        onClick={() => {
-          setStuck(false);
-          watchLeaving(() => setStuck(true));
-        }}
-      >
-        <Icon name="explore" />
-        <span class="t-title-medium">Mở bài này bằng Safari</span>
-      </a>
-      {stuck && (
-        <p class="t-body-large field-sheet__error" role="status">
-          Safari chưa mở ra. Bác {INSTEAD} nhé.
-        </p>
-      )}
-    </>
-  );
-}
-
-/**
- * Ô chữ để gõ, hay để nói bằng micro của bàn phím iPhone ([dictating]), hay xem lại chữ máy vừa nghe được ([heard]) hay
- * tên chỗ máy vừa tìm được ([found]), kèm nút lưu to và nút nói lại.
+ * Ô chữ để gõ, hay để nói bằng micro của bàn phím iPhone ([dictating]), hay xem lại chữ máy vừa nghe được ([heard]),
+ * kèm nút lưu to và nút nói lại.
  */
 function FieldEditor({
   field,
@@ -759,7 +616,6 @@ function FieldEditor({
   text,
   dictating,
   heard,
-  found,
   error,
   voiceError,
   confirmLabel,
@@ -774,7 +630,6 @@ function FieldEditor({
   text: string;
   dictating: boolean;
   heard: string | null;
-  found: FoundPlace | null;
   /** Lời báo chưa lưu được, như năm sinh chưa nghe ra. */
   error: string | null;
   /** Lời báo khi bấm nói lại mà không nghe được. */
@@ -788,10 +643,10 @@ function FieldEditor({
   onKeyboardMic: (() => void) | null;
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
-  // Bấm "Gõ chữ" thì bàn phím hiện ngay; vừa nói xong, vừa tìm được chỗ đứng thì chỉ hiện chữ để xem lại. iPhone tự
-  // kéo ô chữ lên trên bàn phím.
+  // Bấm "Gõ chữ" thì bàn phím hiện ngay; vừa nói xong thì chỉ hiện chữ để xem lại. iPhone tự kéo ô chữ lên trên bàn
+  // phím.
   useLayoutEffect(() => {
-    if (heard == null && !found) input.current?.focus({ preventScroll: !onIphone() });
+    if (heard == null) input.current?.focus({ preventScroll: !onIphone() });
   }, []);
   // Bàn phím số của iPhone không có hình micro.
   const digitsOnly = field === 'BIRTH_YEAR' && !dictating;
@@ -804,7 +659,6 @@ function FieldEditor({
           {error != null ? `Máy nghe được: “${heard}”` : `Máy nghe được ${info.spokenName}:`}
         </p>
       )}
-      {found && <p class="t-body-large field-sheet__heard">Chỗ bác đang đứng là:</p>}
       {dictating && (
         <p class="t-body-large field-sheet__heard">
           Bác bấm hình micro ở góc dưới bàn phím rồi nói {info.spokenName}. Nói xong thì bấm “{confirmLabel}”.
@@ -831,21 +685,6 @@ function FieldEditor({
           }}
         />
       </label>
-      {found && (
-        <p class="t-body-large field-sheet__muted">
-          {found.rough && 'Máy chỉ biết gần đúng, bác xem lại tên phường, xã giúp nhé. '}
-          Bác gõ thêm tên chùa, bờ sông vào cũng được. Theo bản đồ{' '}
-          <a
-            class="map-credit"
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            © OpenStreetMap
-          </a>
-          .
-        </p>
-      )}
       {error && <p class="t-body-large field-sheet__error">{error}</p>}
       {voiceError && <p class="t-body-large field-sheet__error">{voiceError}</p>}
       <button
@@ -859,7 +698,7 @@ function FieldEditor({
       {canListen && (
         <button type="button" class="outlined-button pressable field-sheet__wide" onClick={onListen}>
           <Icon name="mic" />
-          <span class="t-title-medium">{heard != null ? 'Nói lại' : found ? 'Nói nơi cúng' : 'Nói thay vì gõ'}</span>
+          <span class="t-title-medium">{heard != null ? 'Nói lại' : 'Nói thay vì gõ'}</span>
         </button>
       )}
       {voiceError && !dictating && onKeyboardMic && <KeyboardMicButton onClick={onKeyboardMic} />}
@@ -868,12 +707,12 @@ function FieldEditor({
 }
 
 /**
- * Chữ trên nút lưu: "Đúng rồi, sang bước 2" khi xem lại chữ máy nghe được, tìm được ([reviewing]), "Lưu, sang bước 2"
- * khi gõ; điều cuối thì "Đúng rồi, lưu" hay "Lưu".
+ * Chữ trên nút lưu: "Đúng rồi, sang bước 2" khi xem lại chữ máy nghe được, "Lưu, sang bước 2" khi gõ; điều cuối thì
+ * "Đúng rồi, lưu" hay "Lưu".
  */
-function confirmLabel(reviewing: boolean, nextStep: number | null): string {
-  if (reviewing && nextStep != null) return `Đúng rồi, sang bước ${nextStep}`;
-  if (reviewing) return 'Đúng rồi, lưu';
+function confirmLabel(heard: boolean, nextStep: number | null): string {
+  if (heard && nextStep != null) return `Đúng rồi, sang bước ${nextStep}`;
+  if (heard) return 'Đúng rồi, lưu';
   if (nextStep != null) return `Lưu, sang bước ${nextStep}`;
   return 'Lưu';
 }

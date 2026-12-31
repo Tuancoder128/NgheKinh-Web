@@ -194,34 +194,21 @@
   flex: none;
 }
 
-.place-ask__wide,
-.place-ask__last {
+.place-ask__wide {
   grid-column: 1 / -1;
 }
 
-/* Chỗ rộng (điện thoại xoay ngang, máy tính): mỗi hàng hai nút, "Như lần trước" một hàng riêng; rộng hẳn thì "Như lần
-   trước" chung hàng với hai nút cuối. */
-@container ask (min-width: 30em) {
+@container ask (min-width: 38em) {
+  .place-ask {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .place-ask--again {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .place-ask__wide {
     grid-column: auto;
-  }
-
-  .place-ask__last {
-    grid-column: 1 / -1;
-  }
-}
-
-@container ask (min-width: 38em) {
-  .place-ask--again {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .place-ask--again > button {
-    grid-column: span 2;
-  }
-
-  .place-ask--again > .place-ask__wide {
-    grid-column: span 3;
   }
 }
 
