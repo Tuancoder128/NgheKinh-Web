@@ -76,7 +76,8 @@ export default defineConfig({
         // thẳng từ mạng chứ không thay bằng khung trang chính, để trang đó tự chuyển sang đúng bài.
         // Ảnh Đức Phật ở Trang chủ: lưu sẵn bản AVIF (138 KB). Bản WebP (300 KB) chỉ cho máy đời cũ không mở được AVIF
         // (iPhone trước iOS 16): máy nào dùng tới thì mới lưu (runtimeCaching).
-        globIgnores: ['s/**', 'images/duc-phat-bo-de.webp'],
+        // Địa chỉ máy chủ bản đồ: hỏi lại mỗi lần dùng, để tắt là mọi máy theo ngay (src/app/whereAmI.ts).
+        globIgnores: ['s/**', 'images/duc-phat-bo-de.webp', 'data/ban-do.json'],
         runtimeCaching: [
           {
             urlPattern: /\/images\/duc-phat-bo-de\.webp$/,

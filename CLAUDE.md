@@ -285,8 +285,11 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
 - Văn cúng đọc nơi đang cúng (người dùng nhờ, 31/12/2026): mỗi lần mở bài đều hỏi "Bác đang cúng ở đâu?" (`PlaceCard`).
   Đừng lấy nơi ở trong Cài đặt, trừ khi bác chọn "Tại nhà"; nơi lần trước (`nk.offeringPlace`) chỉ để gợi ý, không tự
   điền. Bài nào có "tại……" thì được hỏi, nên thêm bài văn cúng thì cần một câu như vậy; ở bài cầu siêu và Kệ phóng sinh,
-  câu đó do trang thêm, có ghi chú trong ngoặc. Bản đồ, lấy vị trí của máy thì chưa làm: phải gửi toạ độ của bác ra máy
-  chủ ngoài, nên chờ người dùng quyết.
+  câu đó do trang thêm, có ghi chú trong ngoặc.
+- Nút "Lấy chỗ bác đang đứng" ở văn cúng (`src/app/whereAmI.ts`) gửi toạ độ của bác tới Nominatim của OpenStreetMap;
+  người dùng đã đồng ý, chỉ cho ba bài văn cúng (31/12/2026). Phải giữ quy định của họ (link và cách làm ở README): chỉ
+  hỏi khi bác bấm, không tự hỏi, không gợi ý theo từng chữ gõ, không hỏi dồn, ghi nguồn cạnh tên, không lưu toạ độ. Họ
+  yêu cầu ngừng thì tắt ở `public/data/ban-do.json`; tệp này phải nằm ngoài phần lưu sẵn (`globIgnores`).
 - Lời điền vào chỗ trống đổi giữa chừng thì số chữ của bài đổi theo: chỗ đang tụng phải tính lại bằng `sameWordAs`
   (`src/domain/readingText.ts`), như màn tụng đang làm, kẻo chữ nhảy sang câu khác.
 - Văn khấn chỉ có ở bản web (Văn khấn Giao thừa) ở `src/data/vanKhan.json`, viết như `prayers` trong `catalog.json`,

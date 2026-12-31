@@ -1999,9 +1999,9 @@ hỏi, cho bác nói hoặc chọn trên bản đồ. Bản Android, iOS chưa c
 Vì sao: Nghi thức cúng thí thực đọc nơi ở trong Cài đặt, mà có khi bác cúng ở chùa hay ngoài bờ sông. Bài cầu siêu và Kệ
 phóng sinh thì không có câu nào đọc nơi cúng.
 
-- **Mở bài là hỏi "Bác đang cúng ở đâu?"** (`PlaceCard` trong `src/ui/screens/ChantScreen.tsx`): nói hay gõ, "Như lần
-  trước: …", "Tại nhà" (đọc "tại tư gia" và nơi ở), "Để sau". Lần nào mở cũng hỏi, trừ khi tụng tiếp chỗ dở. Hỏi trước
-  câu "Tụng tiếp", vì bấm "Tụng từ đầu" là chữ chạy tới câu thưa ngay.
+- **Mở bài là hỏi "Bác đang cúng ở đâu?"** (`PlaceCard` trong `src/ui/screens/ChantScreen.tsx`): nói hay gõ, "Lấy chỗ
+  bác đang đứng", "Như lần trước: …", "Tại nhà" (đọc "tại tư gia" và nơi ở), "Để sau". Lần nào mở cũng hỏi, trừ khi tụng
+  tiếp chỗ dở. Hỏi trước câu "Tụng tiếp", vì bấm "Tụng từ đầu" là chữ chạy tới câu thưa ngay.
 - **Hỏi bằng thẻ ở đáy màn hình, không tự mở bảng nói:** bảng mở khi bác chưa chạm gì thì Chrome không tính là một bước,
   bấm quay lại là ra khỏi bài.
 - **Đổi nơi cúng:** nút "Nơi cúng: … Đổi" ở đầu bài, hay chạm vào tên nơi đó trong bài.
@@ -2018,14 +2018,35 @@ phóng sinh thì không có câu nào đọc nơi cúng.
 - **Điền lại giữa chừng thì chữ đứng yên ở câu đang tụng** (`sameWordAs` trong `src/domain/readingText.ts`). Trước đây
   câu dài ra hay ngắn lại là chữ nhảy sang câu khác, Lương Hoàng Sám cũng bị khi đổi họ tên.
 
-Bản đồ: chưa làm, chờ người dùng quyết.
+### Nút "Lấy chỗ bác đang đứng"
 
-- Google Maps cần khoá API và tài khoản có thanh toán ([Google](https://developers.google.com/maps/get-started)).
-- Cách khác, miễn phí: nút "Lấy chỗ bác đang đứng", lấy vị trí của máy rồi hỏi tên phường ở OpenStreetMap Nominatim. Thử
-  sáu chỗ công cộng đều ra đúng tên phường mới. Nhưng quy định của họ
-  ([Nominatim](https://operations.osmfoundation.org/policies/nominatim/)) chỉ cho cả trang 1 lượt hỏi mỗi giây, phải ghi
-  nguồn, phải tắt được ngay khi họ yêu cầu; và toạ độ của bác sẽ gửi ra máy chủ ngoài, trong khi trang đang nói mọi điều
-  bác ghi chỉ nằm trong máy.
+Người dùng chọn cách này (31/12/2026), đồng ý gửi toạ độ của bác tới máy chủ OpenStreetMap. Không dùng Google Maps vì
+cần khoá API và tài khoản có thanh toán ([Google](https://developers.google.com/maps/get-started)).
+
+- **Có ở đâu:** thẻ hỏi đầu bài, và bảng nói mở từ nút "Đổi" hay từ tên nơi cúng trong bài. Chỉ ba bài văn cúng có.
+- **Bấm vào thì:** trình duyệt hỏi bác có cho xem vị trí không; trang hỏi bản đồ chỗ đó là phường, xã nào, rồi hiện tên,
+  như "phường An Hải, Đà Nẵng", để bác xem lại. Bác sửa, hay gõ thêm tên chùa, bờ sông; bấm "Đúng rồi, lưu" mới vào bài.
+- **Gửi đi những gì:** chỉ toạ độ, làm tròn còn khoảng 11 mét, vào lúc bác bấm. Trang không lưu toạ độ, chỉ nhớ tên nơi
+  cúng như khi nói hay gõ.
+- **Hỏi thế nào** (`src/app/whereAmI.ts`): hỏi ranh giới phường, xã trước (zoom 12). Bãi biển nằm ngoài ranh giới đó,
+  chỉ ra tên tỉnh, nên hỏi thêm lượt nữa theo con đường gần nhất (zoom 17). Mức khác thì không chắc: zoom 14 ở Chùa
+  Hương mất tên xã, zoom 17 ở Cầu Rồng ra cùng lúc hai phường.
+- **Ghi tên thế nào** (`src/domain/mapPlace.ts`): tìm theo chữ đầu của tên ("Phường", "Xã", "Đặc khu", "Tỉnh"), vì
+  OpenStreetMap để phường, tỉnh mỗi nơi ở một ô khác nhau. Ở nước ngoài thì ghi thành phố và nước.
+- **Không tìm được** thì bảng nói vì sao (chưa cho phép, máy không biết vị trí, mất mạng, bản đồ bận, chỗ không có tên),
+  các nút nói, gõ vẫn ở đó.
+- Thẻ hỏi có thêm một nút nên xếp gọn lại: màn thấp bỏ dòng giải thích, máy xoay ngang thì hai nút một hàng.
+
+Máy chủ này dùng chung, chạy nhờ quyên góp. Phải giữ đúng
+[quy định của họ](https://operations.osmfoundation.org/policies/nominatim/):
+
+- **Cả trang cộng lại không quá 1 lượt hỏi mỗi giây.** Chỉ hỏi khi bác bấm; mỗi máy hai lượt cách nhau hơn một giây; vẫn
+  đứng đó thì dùng lại tên vừa tìm; họ từ chối thì không hỏi dồn. Trang đông người dùng hơn thì phải dựng máy chủ trung
+  gian có nhớ đệm, hay đổi sang dịch vụ khác.
+- **Ghi nguồn** "© OpenStreetMap" ngay dưới tên tìm được.
+- **Tắt được ngay khi họ yêu cầu:** sửa `public/data/ban-do.json` thành `{ "reverse": null }` rồi commit, push. Trang
+  đọc lại tệp này mỗi lần bác bấm, và service worker không lưu sẵn nó (`globIgnores`), nên trang vừa đăng xong là mọi
+  máy theo, không phải chờ bác tải bản mới. Đổi sang máy chủ khác cùng kiểu Nominatim cũng ở tệp này.
 
 Đã thử trên bản build, bằng trình duyệt trên máy tính giả làm điện thoại (micro giả):
 
@@ -2035,8 +2056,16 @@ Bản đồ: chưa làm, chờ người dùng quyết.
   sáng.
 - WebKit (bộ máy của Safari): 16 phép thử, cả khi máy không nghe được giọng nói.
 - Bảy bài tụng khác so từng dòng với bản trước, Văn khấn, Cài đặt, đổi số biến Chú Đại Bi: y như cũ.
+- Nút "Lấy chỗ bác đang đứng", với vị trí và bản đồ giả: tìm được, bãi biển, nước ngoài, giữa biển, chưa cho phép, máy
+  không biết vị trí, vị trí gần đúng, mất mạng, máy chủ tắt, từ chối, treo, "Thôi tìm", đóng bảng giữa chừng; tắt rồi
+  bật máy chủ khi trang đang mở. Thẻ hỏi phải cuộn ở ít khổ màn hình hơn bản trước.
+- Hỏi thật 26 chỗ công cộng: 23 chỗ ra đủ tên. Phố Hiến thiếu tên tỉnh, giữa vịnh Hạ Long chỉ ra "Vân Đồn", giữa Biển
+  Đông không có tên. Có lượt máy chủ treo hơn 12 giây mà hỏi lại thì trả lời trong 1 giây, nên trang chờ 7 giây rồi hỏi
+  lại một lần.
 
 - [ ] Điện thoại thật: mở Kệ phóng sinh, bấm "Nói hay gõ nơi cúng", nói nơi đang đứng, xem câu thưa đọc đúng.
+- [ ] iPhone và Android thật: bấm "Lấy chỗ bác đang đứng", bấm "Cho phép", xem tên phường có đúng không; thử cả khi mở
+  trang trong Zalo.
 - [ ] Người dùng xem lại lời hai câu thêm vào; muốn đổi hay bỏ thì sửa ở `public/data/van-cung/`.
 - [ ] Văn khấn: đổi họ tên giữa chừng thì chữ vẫn lùi một câu (có từ trước, `PrayerScreen.tsx` chưa dùng `sameWordAs`).
 

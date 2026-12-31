@@ -138,6 +138,12 @@
   padding: 13px 15px;
 }
 
+/* Ghi nguồn cạnh tên chỗ bác đang đứng (quy định của OpenStreetMap). */
+.map-credit {
+  color: inherit;
+  white-space: nowrap;
+}
+
 /* Các điều đã ghi, khi hỏi lần lượt: nói xong điều nào là hiện ngay ở đây. */
 .field-saved {
   margin-top: 12px;

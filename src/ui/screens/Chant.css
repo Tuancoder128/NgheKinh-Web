@@ -194,21 +194,51 @@
   flex: none;
 }
 
-.place-ask__wide {
+.place-ask__wide,
+.place-ask__last {
   grid-column: 1 / -1;
 }
 
-@container ask (min-width: 38em) {
-  .place-ask {
-    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-  }
-
-  .place-ask--again {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
+/* Chỗ rộng (điện thoại xoay ngang, máy tính): mỗi hàng hai nút, "Như lần trước" một hàng riêng; rộng hẳn thì "Như lần
+   trước" chung hàng với hai nút cuối. */
+@container ask (min-width: 30em) {
   .place-ask__wide {
     grid-column: auto;
+  }
+
+  .place-ask__last {
+    grid-column: 1 / -1;
+  }
+}
+
+@container ask (min-width: 38em) {
+  .place-ask--again {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .place-ask--again > button {
+    grid-column: span 2;
+  }
+
+  .place-ask--again > .place-ask__wide {
+    grid-column: span 3;
+  }
+}
+
+/* Màn thấp (máy nhỏ, xoay ngang): gọn lại, để thấy đủ các nút mà không phải cuộn. */
+@media (max-height: 600px) {
+  .ask-card--place .ask-card__text {
+    display: none;
+  }
+
+  .place-ask {
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .place-ask > button {
+    min-height: 48px;
+    padding-block: 2px;
   }
 }
 

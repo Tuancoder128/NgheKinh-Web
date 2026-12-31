@@ -3,6 +3,7 @@ import { listenToSutra, takeChantSection, takeChantStart } from '../../app/actio
 import { focusCurrentTitle } from '../../app/focusTitle';
 import { back, openOverlay } from '../../app/nav';
 import { shareChant } from '../../app/share';
+import { canFindPlace } from '../../app/whereAmI';
 import { catalogIndex } from '../../data/catalog';
 import { showText } from '../../data/messages';
 import type { Chant, Source, Track } from '../../data/model';
@@ -652,10 +653,10 @@ export function ChantScreen({
 
   const fieldSheet = useOverlay(`chant-field-${screenKey}`);
   const [request, setRequest] = useState<FieldRequest<FieldKey> | null>(null);
-  const openFields = (start: FieldKey, guided: boolean) => {
+  const openFields = (start: FieldKey, guided: boolean, findPlace = false) => {
     // Họ tên, năm sinh, nơi ở cùng một bảng, có hàng ô các bước; pháp danh, thầy chủ lễ, nơi cúng một mình.
     const person: readonly FieldKey[] = PERSON_FIELDS;
-    setRequest({ id: Date.now(), fields: person.includes(start) ? person : [start], start, guided });
+    setRequest({ id: Date.now(), fields: person.includes(start) ? person : [start], start, guided, findPlace });
     fieldSheet.show();
   };
   /** Bác cho biết nơi đang cúng (rỗng là xoá): đọc trong bài, và nhớ để lần sau cúng ở đó thì chạm một cái là xong. */
@@ -708,6 +709,7 @@ export function ChantScreen({
     <PlaceCard
       last={lastPlace && lastPlace !== AT_HOME ? lastPlace : null}
       onSpeak={() => openFields('PLACE', false)}
+      onFind={() => openFields('PLACE', false, true)}
       onPick={(picked) => {
         saveOfferingPlace(picked);
         // Cúng ở nhà mà chưa ghi nơi ở: hỏi luôn, để đọc "tại tư gia…".
@@ -1013,23 +1015,25 @@ function ChantHeader({
 }
 
 /**
- * Mở một bài văn cúng là hỏi bác đang cúng ở đâu (chỉ có ở bản web): nói hay gõ, còn cúng ở nhà, hay lại ở chỗ lần
- * trước ([last]; null khi chưa có), thì chạm một cái là xong.
+ * Mở một bài văn cúng là hỏi bác đang cúng ở đâu (chỉ có ở bản web): nói hay gõ, hay để máy tìm chỗ bác đang đứng; còn
+ * cúng ở nhà, hay lại ở chỗ lần trước ([last]; null khi chưa có), thì chạm một cái là xong.
  */
 function PlaceCard({
   last,
   onSpeak,
+  onFind,
   onPick,
   onLater,
 }: {
   last: string | null;
   onSpeak: () => void;
+  onFind: () => void;
   onPick: (place: string) => void;
   onLater: () => void;
 }) {
   const id = useId();
   return (
-    <section class="ask-card" aria-labelledby={`${id}-title`}>
+    <section class="ask-card ask-card--place" aria-labelledby={`${id}-title`}>
       <p id={`${id}-title`} class="t-title-medium">
         Bác đang cúng ở đâu?
       </p>
@@ -1039,8 +1043,14 @@ function PlaceCard({
           <Icon name={speechSupported ? 'mic' : 'keyboard'} />
           <span>{speechSupported ? 'Nói hay gõ nơi cúng' : 'Ghi nơi cúng'}</span>
         </button>
+        {canFindPlace && (
+          <button type="button" class="outlined-button pressable place-ask__wide" onClick={onFind}>
+            <Icon name="myLocation" />
+            <span>Lấy chỗ bác đang đứng</span>
+          </button>
+        )}
         {last && (
-          <button type="button" class="outlined-button pressable place-ask__wide" onClick={() => onPick(last)}>
+          <button type="button" class="outlined-button pressable place-ask__last" onClick={() => onPick(last)}>
             <Icon name="replay" />
             <span class="clamp-2">Như lần trước: {last}</span>
           </button>

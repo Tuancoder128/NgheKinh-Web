@@ -27,8 +27,11 @@ const TAIL = /(?:[\s.,!?;:]+ạ)?[\s.,!?;:]*$/u;
 /** Chỉ nói "nhà", "nhà tôi", "tư gia", không kèm tên nơi nào ("nhà văn hoá thôn Đông" thì không phải). */
 const HOME = /^(?:nhà(?:\s+(?:riêng|tôi|con|cháu|em|mình|bác|chúng con|chúng tôi))?|(?:tư )?gia)$/iu;
 
-/** Chữ đầu viết hoa chỉ vì đứng đầu câu: "Bờ sông Hàn", "Thôn 3"; tên riêng như "Bến Tre" thì chữ sau cũng viết hoa. */
-const SENTENCE_CASE = /^(?:Chùa(?=\s)|\p{Lu}\p{Ll}*(?=\s[\p{Ll}\d]))/u;
+/**
+ * Chữ đầu viết hoa chỉ vì đứng đầu câu: "Bờ sông Hàn", "Thôn 3"; tên riêng như "Bến Tre" thì chữ sau cũng viết hoa, trừ
+ * vài thành phố nước ngoài: "Frankfurt am Main", "Rio de Janeiro".
+ */
+const SENTENCE_CASE = /^(?:Chùa(?=\s)|\p{Lu}\p{Ll}*(?=\s(?!(?:am|de)\s)[\p{Ll}\d]))/u;
 
 /**
  * Nơi cúng cho gọn, để đọc ngay sau chữ "tại": bỏ lời dẫn ("tôi đang ở…"), chữ "ạ", dấu câu ở cuối; ở nhà thì là
