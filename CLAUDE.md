@@ -53,6 +53,11 @@ Không thêm file test (`*.test.*`, `*.spec.*`, `__tests__/`) hay thư viện te
 Mọi bảng kéo lên đều có nút đỏ "✕ Đóng" (`SheetHeader` / `SheetCloseButton` trong `src/ui/components/Sheet.tsx`), kể
 cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đóng, chạm nền mờ, kéo xuống, phím Esc và nút quay lại.
 
+Tiêu đề của mọi popup (bảng kéo lên, hộp hỏi, thẻ hỏi, thẻ báo) phải in đậm, nổi bật (người dùng nhờ, 31/12/2026): dùng
+lớp `.popup-title` (`src/styles/theme.css`), popup nền riêng thì đặt màu ở `--popup-title`. Tiêu đề chỉ ghi đúng câu
+hỏi, lời nói thêm để ở dòng thường bên dưới. Phông `Popup Serif` chỉ dành cho lớp này: đừng nạp nét 800 dưới tên "Noto
+Serif", mọi chữ có chân nét 700 sẽ đậm lây.
+
 ## Trình đọc màn hình, bàn phím
 
 - Lớp phủ mới (bảng, hộp hỏi, màn phủ cả trang) phải mở bằng `useOverlay` / `openOverlay`: có lớp phủ thì `.screens`,
@@ -216,8 +221,8 @@ cả khi mẫu thiết kế vẽ khác. Bảng đóng được bằng nút Đón
   tính (900, 1440 px): ảnh có bị cắt mất chỗ chính không, nút, ô lịch có dãn ra quá không.
 - Tab Cài đặt cố ý không có các phần "Nguồn nội dung", "Kênh YouTube", "Video tuyển chọn" như bên Android (người dùng
   bảo bỏ, 23/12/2026): chép thêm phần mới từ bản Android thì đừng đưa ba phần này về. Danh sách ngày giỗ ở đây thu gọn
-  sẵn (`MemorialList folded`), và dòng "Developer" dưới dòng phiên bản, đều do người dùng nhờ (31/12/2026): đừng mở sẵn
-  danh sách, đừng bỏ dòng đó.
+  sẵn (`MemorialList folded`); cuối trang có dòng "Developer", và số phiên bản, ngày giờ, tên người làm trang in đậm,
+  nổi bật. Tất cả do người dùng nhờ (31/12/2026): đừng mở sẵn danh sách, đừng bỏ dòng đó.
 - Trang chủ cố ý khác bản Android (người dùng bảo, 24/12/2026): "Tụng kinh" đứng trên "Chủ đề"; dưới "Chủ đề" là "Văn
   khấn", rồi "Văn cúng" (có Kệ phóng sinh); "Gợi ý cho bác" ở dưới cùng. Trên "Tụng kinh" có năm nút (`HomeJump`): ba
   nút tới các mục ở xa, một nút mở màn niệm Phật, một nút "Ngày giỗ trong nhà" (người dùng nhờ để chung nhóm này,

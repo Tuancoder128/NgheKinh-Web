@@ -214,7 +214,8 @@
 
 /* Màn thấp (máy nhỏ, xoay ngang): gọn lại, để thấy đủ các nút mà không phải cuộn. */
 @media (max-height: 600px) {
-  .ask-card--place .ask-card__text {
+  .ask-card--place .ask-card__text,
+  .ask-card--daily .ask-card__text {
     display: none;
   }
 

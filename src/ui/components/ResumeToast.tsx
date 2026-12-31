@@ -50,7 +50,7 @@ export function ResumeToast() {
             <Icon name="playArrow" size={14} />
             Nghe tiếp từ {formatClock(current.positionMs)}
           </span>
-          <span class="resume-toast__title clamp-2">{track?.title}</span>
+          <span class="popup-title resume-toast__title clamp-3">{track?.title}</span>
           {track?.reciter && <span class="t-body-medium resume-toast__reciter">{track.reciter}</span>}
         </div>
         <span class="resume-toast__divider" />

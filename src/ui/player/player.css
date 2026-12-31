@@ -383,6 +383,7 @@
 /* ---- Bảng kéo lên của màn đang phát ---- */
 
 .sheet--player {
+  --popup-title: var(--player-gold);
   background: var(--pl-middle);
   color: var(--player-cream);
 }
@@ -441,11 +442,6 @@
 .player-sheet__title-text {
   flex: 1;
   min-width: 0;
-}
-
-.player-sheet__title-text h2 {
-  margin: 0;
-  color: var(--player-cream);
 }
 
 .player-sheet__subtitle {

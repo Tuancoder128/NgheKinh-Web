@@ -122,7 +122,7 @@ export function SheetHeader({ title, subtitle, onClose }: SheetHeaderProps) {
   return (
     <div class="sheet-header">
       <div class="sheet-header__text">
-        <h2 class="t-title-large">{title}</h2>
+        <h2 class="popup-title">{title}</h2>
         {subtitle && <p class="t-body-large sheet-header__subtitle">{subtitle}</p>}
       </div>
       <SheetCloseButton onClick={onClose} />

@@ -91,10 +91,10 @@
 }
 
 .resume-toast__title {
+  --popup-title: var(--player-gold);
   margin-top: 6px;
-  font: 600 1.125rem/1.4375rem var(--serif);
-  text-wrap: balance;
-  color: var(--player-cream);
+  font-size: 1.125rem;
+  line-height: 1.4375rem;
 }
 
 .resume-toast__reciter {

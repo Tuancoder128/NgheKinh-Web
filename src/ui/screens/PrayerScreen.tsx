@@ -298,7 +298,7 @@ export function AskNameCard({
   const id = useId();
   return (
     <section class="ask-card" aria-labelledby={`${id}-title`}>
-      <p id={`${id}-title`} class="t-title-medium">
+      <p id={`${id}-title`} class="popup-title">
         Bác {speechSupported ? 'nói' : 'ghi'} họ tên, năm sinh, nơi ở một lần nhé
       </p>
       <p class="t-body-large ask-card__text">Từ nay những điều này có sẵn trong {where}, bác chỉ việc đọc theo.</p>

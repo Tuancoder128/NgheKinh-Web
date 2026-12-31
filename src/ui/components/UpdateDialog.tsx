@@ -21,7 +21,7 @@ export function UpdateDialog() {
     <DialogFrame open={dialog.open} id={id} onDismiss={dialog.hide} large>
       <div class="update-dialog__body">
         <BodhiLeaf size={72} class="update-dialog__leaf" />
-        <h2 id={`${id}-title`} class="t-headline-medium update-dialog__title">
+        <h2 id={`${id}-title`} class="popup-title update-dialog__title">
           Nghe Kinh có bản mới
         </h2>
         <p id={`${id}-text`} class="update-dialog__text" role="status">

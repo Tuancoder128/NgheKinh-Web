@@ -703,7 +703,7 @@ function ReadingSingleLine({
 function CountdownOverlay({ count }: { count: number }) {
   return (
     <div class="reading-countdown" role="status" aria-live="assertive">
-      <p class="t-headline-small">Chuẩn bị tụng</p>
+      <p class="popup-title">Chuẩn bị tụng</p>
       <p class="reading-countdown__number">{count}</p>
     </div>
   );

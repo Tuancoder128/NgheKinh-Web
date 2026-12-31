@@ -3,7 +3,6 @@
  * kem, vàng kim. Giữ nguyên màu ở cả giao diện sáng lẫn tối.
  */
 .practice-calendar {
-  --practice-gold: #f2c25a;
   --practice-cream: #fbecd4;
   --practice-shade: rgba(43, 20, 5, 0.5);
   container: practice / inline-size;

@@ -14,7 +14,8 @@
 
 .update-dialog__title {
   margin: 0 0 12px;
-  text-wrap: balance;
+  font-size: 1.75rem;
+  line-height: 2.25rem;
 }
 
 .update-dialog__text {

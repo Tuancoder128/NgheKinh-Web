@@ -55,7 +55,7 @@
 }
 
 /* Câu đó đứng làm tên của cả một dòng (thẻ Hôm nay, danh sách): "Giỗ", "và" là chữ thường, nhường chỗ cho tên người.
-   Trang chỉ nạp phông có chân nét 600, là nét đậm nhất. */
+   Phông có chân của trang chỉ có nét 600 (nét 800 để riêng cho tiêu đề popup, .popup-title). */
 .t-title-large > .memorial-title {
   font: 400 1.125rem/1.875rem var(--sans);
   color: var(--on-surface-variant);

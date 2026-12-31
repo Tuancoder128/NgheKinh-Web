@@ -96,7 +96,7 @@ export function ConfirmDialog({
   const id = useId();
   return (
     <DialogFrame open={open} id={id} onDismiss={onDismiss}>
-      <h2 id={`${id}-title`} class="t-headline-small dialog__title">
+      <h2 id={`${id}-title`} class="popup-title dialog__title">
         {title}
       </h2>
       <div id={`${id}-text`} class="t-body-large dialog__text">

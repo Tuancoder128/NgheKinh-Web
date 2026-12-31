@@ -560,6 +560,18 @@
   background: linear-gradient(transparent, var(--background) 32px);
 }
 
+/* Màn thấp (máy nhỏ, xoay ngang): gọn lại, để thấy đủ các nút mà không phải cuộn. */
+@media (max-height: 600px) {
+  .ask-card {
+    padding-block: 10px 12px;
+  }
+
+  .ask-card__excerpt {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}
+
 .ask-card p {
   margin: 0;
 }

@@ -70,7 +70,7 @@ function PlayerSheetFrame({ open, onClose, title, subtitle, highlightSubtitle = 
       <div class="player-sheet__title">
         <GoldenLotus size={44} />
         <div class="player-sheet__title-text">
-          <h2 class="t-headline-small">{title}</h2>
+          <h2 class="popup-title">{title}</h2>
           {subtitle && (
             <p class={highlightSubtitle ? 'player-sheet__subtitle player-sheet__subtitle--highlight' : 'player-sheet__subtitle t-body-large'}>
               {subtitle}

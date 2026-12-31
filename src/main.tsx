@@ -55,6 +55,10 @@ startPushReminder();
 
 render(<App />, document.getElementById('app')!);
 
+// Tải sẵn nét chữ của tiêu đề popup (cả hai tệp: chữ a, chữ ạ), kẻo popup đầu tiên mở ra rồi chữ mới đổi phông, các nút
+// bên dưới xê dịch.
+window.addEventListener('load', () => void document.fonts.load('800 1em "Popup Serif"', 'aạ').catch(() => {}));
+
 // Xin giữ dữ liệu của bác (bài đã lưu, chỗ tụng dở, lịch công phu) lâu dài, không bị xoá khi máy thiếu chỗ.
 askToKeepData();
 

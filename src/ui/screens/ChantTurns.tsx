@@ -63,7 +63,7 @@ export function TurnsCard({
   const id = useId();
   return (
     <section class="ask-card" aria-labelledby={`${id}-title`}>
-      <p id={`${id}-title`} class="t-title-medium">
+      <p id={`${id}-title`} class="popup-title">
         Bác tụng mấy biến {title}?
       </p>
       <p class="t-body-large ask-card__text">{TIME_NOTE}</p>

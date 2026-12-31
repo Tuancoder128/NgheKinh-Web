@@ -347,7 +347,7 @@ function FieldSheetContent<Key extends FieldKey>({
     <div class="sheet-body field-sheet">
       {fields.length > 1 && (
         <>
-          <h2 class="t-headline-small field-sheet__title">Thông tin người khấn</h2>
+          <h2 class="popup-title">Thông tin người khấn</h2>
           <p class="t-body-large field-sheet__muted">
             {!speechSupported
               ? 'Máy hỏi lần lượt từng điều. Bác gõ đúng điều đang hỏi.'
@@ -368,7 +368,8 @@ function FieldSheetContent<Key extends FieldKey>({
         <DoneView onClose={onClose} />
       ) : (
         <>
-          <p class="t-headline-small field-sheet__question">
+          {/* Hỏi một điều thì câu hỏi là tiêu đề của bảng. */}
+          <p class={`${fields.length > 1 ? 't-headline-small' : 'popup-title'} field-sheet__question`}>
             {before}
             <strong>{part}</strong>
             {after}

@@ -93,6 +93,7 @@ export function SettingsScreen() {
   if (!index) return null;
   const { catalog } = index;
   const updated = catalog.updatedAt ? parseIsoDate(catalog.updatedAt) : null;
+  const built = buildLabel();
   return (
     <div class="screen-scroll">
       <div class="screen-content settings">
@@ -132,12 +133,18 @@ export function SettingsScreen() {
             </p>
           )}
         </SettingsCard>
-        <div class="t-body-medium settings__muted settings__version">
-          <p onClick={tapVersion}>
-            Phiên bản web {__APP_VERSION__}
-            {buildLabel() && ` · bản ngày ${buildLabel()}`}
+        <div class="t-body-medium settings__muted settings__version" onClick={tapVersion}>
+          <p>
+            Phiên bản web <strong>{__APP_VERSION__}</strong>
           </p>
-          <p>Developer: Vũ Văn Tuân</p>
+          {built && (
+            <p>
+              Bản ngày <strong>{built}</strong>
+            </p>
+          )}
+          <p>
+            Developer: <strong>Vũ Văn Tuân</strong>
+          </p>
         </div>
       </div>
     </div>

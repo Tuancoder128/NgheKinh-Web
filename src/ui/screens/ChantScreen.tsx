@@ -1030,7 +1030,7 @@ function PlaceCard({
   const id = useId();
   return (
     <section class="ask-card ask-card--place" aria-labelledby={`${id}-title`}>
-      <p id={`${id}-title`} class="t-title-medium">
+      <p id={`${id}-title`} class="popup-title">
         Bác đang cúng ở đâu?
       </p>
       <p class="t-body-large ask-card__text">Trong bài sẽ đọc đúng nơi này.</p>
@@ -1068,10 +1068,11 @@ const DAILY_CHOICES = [15, 30, 45, 60] as const;
 function DailyPortionCard({ minutes, onChoose }: { minutes: number; onChoose: (minutes: number) => void }) {
   const id = useId();
   return (
-    <section class="ask-card" aria-labelledby={`${id}-title`}>
-      <p id={`${id}-title`} class="t-title-medium">
-        Bài này dài {approxDurationLabel(minutes)}. Mỗi ngày bác muốn tụng bao lâu?
+    <section class="ask-card ask-card--daily" aria-labelledby={`${id}-title`}>
+      <p id={`${id}-title`} class="popup-title">
+        Mỗi ngày bác muốn tụng bao lâu?
       </p>
+      <p class="t-body-large ask-card__text">Bài này dài {approxDurationLabel(minutes)}.</p>
       <div class="daily-ask">
         {DAILY_CHOICES.map((choice) => (
           <button key={choice} type="button" class="filled-button pressable" onClick={() => onChoose(choice)}>
@@ -1101,10 +1102,8 @@ function ResumeCard({
 }) {
   return (
     <section class="ask-card" aria-label="Tụng tiếp chỗ dở lần trước">
-      <p class="t-title-medium clamp-3">
-        Lần trước tụng tới {percentLabel(offer.fraction)}
-        {offer.partTitle ? ` · ${offer.partTitle}` : ''}
-      </p>
+      <p class="popup-title">Lần trước tụng tới {percentLabel(offer.fraction)}</p>
+      {offer.partTitle && <p class="t-title-medium clamp-2 ask-card__text">{offer.partTitle}</p>}
       <p class="t-body-large clamp-2 ask-card__excerpt">“{offer.excerpt}”</p>
       <div class="ask-card__actions">
         <button type="button" class="outlined-button pressable" onClick={onStartOver}>

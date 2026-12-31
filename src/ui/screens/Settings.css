@@ -14,6 +14,13 @@
   padding-top: 8px;
 }
 
+/* Số phiên bản, ngày giờ, tên người làm trang: đậm, có màu, nổi lên giữa chữ phụ (người dùng nhờ, 31/12/2026). */
+.settings__version strong {
+  color: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
+  font-size: 1.125em;
+  font-weight: 700;
+}
+
 .settings__muted {
   color: var(--on-surface-variant);
 }

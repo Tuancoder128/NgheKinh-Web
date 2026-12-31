@@ -35,7 +35,7 @@ function OfflineContent() {
     <div class="net-banner__offline">
       <Icon name="wifiOff" size={28} class="net-banner__icon" />
       <div class="net-banner__text">
-        <p class="t-title-medium net-banner__title">Điện thoại đang không có mạng</p>
+        <p class="popup-title net-banner__title">Điện thoại đang không có mạng</p>
         <p class="t-body-large">
           {count > 0
             ? `Bác vẫn tụng kinh, đọc văn khấn và nghe được ${count} bài có sẵn trong máy. Muốn nghe bài khác, xem video thì bật Wi-Fi hoặc 4G nhé.`
@@ -59,7 +59,7 @@ function BackOnlineContent() {
   return (
     <div class="net-banner__online">
       <Icon name="wifi" size={28} class="net-banner__online-icon" />
-      <p class="t-title-medium net-banner__title">Điện thoại đã có mạng trở lại</p>
+      <p class="popup-title net-banner__title">Điện thoại đã có mạng trở lại</p>
     </div>
   );
 }

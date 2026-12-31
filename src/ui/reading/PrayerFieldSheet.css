@@ -10,10 +10,6 @@
   margin: 0;
 }
 
-.field-sheet__title {
-  margin: 0;
-}
-
 .field-sheet__step {
   margin-top: 16px !important;
   color: var(--primary);

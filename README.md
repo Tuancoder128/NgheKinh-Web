@@ -447,10 +447,10 @@ biểu tượng), xem "Còn lại" bên dưới.
   nay", tới hết phần nào, khoảng bao lâu; tụng xong buổi thì "Hôm nay bác đã tụng xong", mai tụng tiếp phần nào. Màn
   tụng tính phần lần tới rồi ghi lại (`nk.chantPlan`), Trang chủ không phải đọc cả lời bài.
 - **D8. Hỏi chia bài dài theo ngày:** lần đầu mở bài dài từ 90 phút (Kinh Địa Tạng khoảng 5 giờ 50 phút, Lương Hoàng
-  Sám khoảng 22 giờ, Kinh Dược Sư khoảng 2 giờ) mà chưa chọn số phút mỗi ngày: thẻ "Bài này dài …. Mỗi ngày bác muốn
-  tụng bao lâu?" với bốn nút 15, 30, 45 phút, 1 giờ và nút "Tụng cả bài, không chia". Chọn là đặt "Mỗi ngày tụng" như
-  ở Mục lục. Hỏi một lần thôi (`nk.dailyAsked`, có trong bản sao). Từ 25/12/2026 thẻ nằm ở đáy màn hình (xem "Dễ dùng,
-  dễ tụng hơn").
+  Sám khoảng 22 giờ, Kinh Dược Sư khoảng 2 giờ) mà chưa chọn số phút mỗi ngày: thẻ "Mỗi ngày bác muốn tụng bao lâu?"
+  với bốn nút 15, 30, 45 phút, 1 giờ và nút "Tụng cả bài, không chia". Chọn là đặt "Mỗi ngày tụng" như ở Mục lục. Hỏi
+  một lần thôi (`nk.dailyAsked`, có trong bản sao). Từ 25/12/2026 thẻ nằm ở đáy màn hình (xem "Dễ dùng, dễ tụng
+  hơn").
 - **Sửa thêm:** ở màn đọc, lời báo nổi trên hàng nút "Tự chạy" / "Câu tiếp", không che nút nữa (`--reading-controls`).
 
 Khoá mới của riêng máy, không vào bản sao: `installSnooze`, `visits`, `lastChant`, `chantPlan`, `standaloneWelcome`.
@@ -543,9 +543,9 @@ nhất thì phần chữ cuộn, hai nút vẫn hiện sẵn ở đáy hộp. Ph
   thử, 24/12/2026).
 - [ ] Xiaomi (mở từ biểu tượng, từ trình duyệt): hộp có hiện không, bấm "Tải lại" có ra bản mới không.
 
-Cuối tab Cài đặt ghi ngày giờ build của bản đang chạy ("Phiên bản web 1.0.0 · bản ngày 17/12/2026 19:52", giờ của
-máy), để biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho. Ngay dưới là dòng
-"Developer", ghi tên người làm trang (người dùng nhờ, 31/12/2026).
+Cuối tab Cài đặt ghi số phiên bản, ngày giờ build của bản đang chạy ("Bản ngày 17/12/2026 19:52", giờ của máy), để
+biết điện thoại đã nhận bản mới chưa: so với giờ lượt build xong ở tab Actions của kho. Ngay dưới là dòng "Developer",
+ghi tên người làm trang. Số phiên bản, ngày giờ và tên đều in đậm, nổi bật (người dùng nhờ, 31/12/2026).
 
 ## Mở bằng Chrome, Safari từ Zalo; thêm vào màn hình chính một chạm
 
@@ -2067,6 +2067,29 @@ dùng thấy vậy rất khó dùng, bảo không có cách nào khác thì xoá
   [quy định của máy chủ OpenStreetMap](https://operations.osmfoundation.org/policies/nominatim/) trước.
 - **Máy còn chạy bản có nút** thì bấm vào được báo bản đồ đang bận, không gửi toạ độ đi đâu, vì tệp ghi địa chỉ máy chủ
   (`public/data/ban-do.json`) không còn.
+
+## Tiêu đề popup in đậm, nổi bật
+
+Người dùng nhờ (31/12/2026): "Bác đang cúng ở đâu?" và tiêu đề của mọi popup phải in đậm, nổi bật; số phiên bản, ngày
+giờ, tên người làm trang ở cuối tab Cài đặt cũng vậy.
+
+- Mọi tiêu đề dùng chung lớp `.popup-title` (`src/styles/theme.css`): chữ có chân nét 800, 24 px, nâu ở giao diện sáng,
+  vàng ở giao diện tối. Trước đó mỗi nơi một kiểu; thẻ hỏi thì tiêu đề chỉ 16 px, như chữ bên trong.
+- Có ở: bảng kéo lên (`SheetHeader`, `PlayerSheets.tsx`, bảng nói hay gõ), hộp hỏi (`ConfirmDialog`), hộp có bản mới,
+  thẻ hỏi ở màn đọc (`.ask-card`), thẻ báo mạng, thẻ "Nghe tiếp từ …", lời "Chuẩn bị tụng". Popup nền riêng (màn đang
+  phát, lịch) thì đặt màu ở `--popup-title`.
+- Nét 800 là hai tệp phông thêm (21 KB, có trong bản lưu sẵn, tải trước lúc trang mở xong để popup đầu tiên không đổi
+  phông giữa chừng), mang tên riêng `Popup Serif`. Để chung tên "Noto Serif" thì mọi chữ có chân xin nét 700 cũng đậm
+  lây: chữ bài kinh khi bật "Chữ đậm", số đếm niệm Phật, nút "Aa".
+- Thẻ hỏi: tiêu đề chỉ còn đúng câu hỏi. "Bài này dài …" và tên phần đang tụng dở xuống dòng thường bên dưới.
+- Máy hẹp mà chọn chữ to: tiêu đề dừng ở 7,6% bề ngang, kẻo dài tới sáu dòng. Màn thấp (dưới 600 px): tiêu đề 20 px, thẻ
+  hỏi bớt lề, câu trích còn một dòng, ẩn "Bài này dài …" (dòng tiến độ ngay phía trên đã ghi).
+
+Đã thử bằng trình duyệt trên máy tính (Chrome, WebKit): 32 popup, hai giao diện, chín khổ máy và cỡ chữ từ 320 tới 1440
+px: tương phản ít nhất 5,0, không tràn, không bị nút đè, axe không có lỗi mới; bốn nền đọc. Ở 60 khổ máy và cỡ chữ, thẻ
+hỏi nào trước vừa màn hình thì nay vẫn vừa. Các màn khác giống bản trước từng điểm ảnh.
+
+- [ ] Điện thoại thật: nhìn lại vài popup, nhất là lúc chọn cỡ chữ to nhất.
 
 ## Nhẹ máy, dễ nghe tiếp
 

@@ -46,6 +46,7 @@
 
 /* Bảng lịch công phu: nền nâu sau tờ lịch giấy kem (--practice-brown ở theme.css), thanh nắm vàng mờ. */
 .sheet--practice {
+  --popup-title: var(--practice-gold);
   background: var(--practice-brown);
   color: #fbecd4;
 }
@@ -82,10 +83,6 @@
   flex: 1;
   min-width: 0;
   padding-top: 4px;
-}
-
-.sheet-header h2 {
-  margin: 0;
 }
 
 .sheet-header__subtitle {

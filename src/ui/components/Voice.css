@@ -9,6 +9,11 @@
   font-weight: 700;
 }
 
+.popup-title.field-sheet__question strong {
+  color: inherit;
+  font-weight: inherit;
+}
+
 .field-sheet__question {
   margin-bottom: 4px !important;
 }
